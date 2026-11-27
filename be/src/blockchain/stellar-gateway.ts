@@ -1,0 +1,52 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Asset, Contract, Networks, Operation, rpc, Transaction, TransactionBuilder, nativeToScVal } from '@stellar/stellar-sdk';
+import type { ChainAction, WalletBalanceView } from '@tourpay/shared-types';
+import { APP_CONFIG } from '../config/config.module';
+import type { AppConfig } from '../config/env';
+import { DemoConfigService } from './demo-config.service';
+export interface ChainResult { status:'SUCCESS'|'FAILED'|'NOT_FOUND'; ledger?:string; oldestLedgerCloseTime?:number; latestLedgerCloseTime?:number }
+export interface GatewayPort { prepare(actor:string,action:ChainAction):Promise<Transaction>; broadcast(tx:Transaction):Promise<void>; result(hash:string):Promise<ChainResult> }
+
+@Injectable()
+export class StellarGateway implements GatewayPort {
+  private readonly server:rpc.Server;
+  constructor(@Inject(APP_CONFIG) private readonly config:AppConfig,@Inject(DemoConfigService) private readonly demo:DemoConfigService) {
+    this.server=new rpc.Server(config.rpcUrl,{allowHttp:config.rpcUrl.startsWith('http:'),timeout:10000});
+  }
+  private async network() {
+    if((await this.server.getNetwork()).passphrase!==Networks.TESTNET) throw new Error('RPC is not Stellar testnet');
+  }
+  async prepare(actor:string,action:ChainAction):Promise<Transaction> {
+    await this.network();
+    const demo=this.demo.get();
+    if(!demo.ready || !demo.issuer || !demo.sacId) throw new Error('Demo asset is not configured');
+    const account=await this.server.getAccount(actor);
+    const builder=new TransactionBuilder(account,{fee:'100',networkPassphrase:Networks.TESTNET});
+    if(action.action==='ADD_TRUSTLINE') return builder.addOperation(Operation.changeTrust({asset:new Asset('DEMOUSD',demo.issuer),limit:'1000000'})).setTimeout(180).build();
+    const entry=(await this.server.getLedgerEntries(new Contract(demo.sacId).getFootprint())).entries[0]?.val;
+    if(entry?.type!=='contractData' || entry.contractData.val.type!=='scvContractInstance' || entry.contractData.val.instance.executable.type!=='contractExecutableStellarAsset') throw new Error('SAC executable could not be verified');
+    const call=new Contract(demo.sacId).call('transfer',nativeToScVal(actor,{type:'address'}),nativeToScVal(action.input.recipient,{type:'address'}),nativeToScVal(BigInt(action.input.amountAtomic),{type:'i128'}));
+    const tx=builder.addOperation(call).setTimeout(180).build();
+    const simulation=await this.server.simulateTransaction(tx);
+    if(!rpc.Api.isSimulationSuccess(simulation)) throw new Error('Transfer simulation failed. Check DEMOUSD balance and recipient trustline.');
+    return rpc.assembleTransaction(tx,simulation).build();
+  }
+  async broadcast(tx:Transaction):Promise<void> {
+    await this.network();
+    const response=await this.server.sendTransaction(tx);
+    if(response.status==='ERROR' || response.status==='TRY_AGAIN_LATER') throw new Error('RPC submission needs reconciliation');
+  }
+  async result(hash:string):Promise<ChainResult> {
+    const result=await this.server.getTransaction(hash);
+    return {status:result.status,ledger:'ledger' in result?String(result.ledger):undefined,oldestLedgerCloseTime:result.oldestLedgerCloseTime,latestLedgerCloseTime:result.latestLedgerCloseTime};
+  }
+  async balances(address:string):Promise<WalletBalanceView> {
+    const response=await fetch(`https://horizon-testnet.stellar.org/accounts/${encodeURIComponent(address)}`,{signal:AbortSignal.timeout(10000)});
+    if(response.status===404) return {address,funded:false,trustline:false,xlmBalance:'0',demoUsdBalance:'0'};
+    if(!response.ok) throw new Error('Cannot read testnet balances');
+    const account=await response.json() as {balances:Array<{asset_type:string;asset_code?:string;asset_issuer?:string;balance:string}>};
+    const demo=this.demo.get();
+    const asset=account.balances.find(row=>row.asset_code==='DEMOUSD' && row.asset_issuer===demo.issuer);
+    return {address,funded:true,trustline:!!asset,xlmBalance:account.balances.find(row=>row.asset_type==='native')?.balance ?? '0',demoUsdBalance:asset?.balance ?? '0'};
+  }
+}

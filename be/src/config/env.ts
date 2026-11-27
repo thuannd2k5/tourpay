@@ -1,5 +1,6 @@
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
+import { StrKey } from '@stellar/stellar-sdk';
 
 export interface AppConfig {
   host: string; port: number; databaseUrl: string; feOrigin: string;
@@ -25,7 +26,7 @@ export function validateEnv(env: Record<string, string | undefined>): AppConfig 
   if (networkPassphrase !== TESTNET) throw new Error('Only Stellar testnet is supported');
   const rpc = requireUrl(env.STELLAR_RPC_URL || 'https://soroban-testnet.stellar.org', 'STELLAR_RPC_URL', ['http:','https:']);
   for (const key of ['TOURPAY_CONTRACT_ID','DEMOUSD_SAC_ID']) {
-    if (env[key] && !/^C[A-Z2-7]{55}$/.test(env[key])) throw new Error(`${key} must have a Stellar contract address format`);
+    if (env[key] && !StrKey.isValidContract(env[key])) throw new Error(`${key} must have a valid Stellar contract address and checksum`);
   }
   return { host:env.HOST || '127.0.0.1', port:Number(rawPort), databaseUrl:database.toString(), feOrigin:origin.origin, networkPassphrase, rpcUrl:rpc.toString(), contractId:env.TOURPAY_CONTRACT_ID || undefined, sacId:env.DEMOUSD_SAC_ID || undefined };
 }

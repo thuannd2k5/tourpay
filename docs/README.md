@@ -32,7 +32,7 @@ Dùng liên kết phiên bản 1.3 ở đầu trang để tra cứu yêu cầu h
 
 - [Kế hoạch coding TourPay chi tiết theo giai đoạn](superpowers/plans/2026-11-27-tourpay-implementation.md)
 
-Kế hoạch có 10 mốc coding trong ba giai đoạn lớn và 22 đầu việc, bao gồm file dự kiến, interface liên kết, bước thực hiện, lệnh kiểm chứng và tiêu chí bàn giao. T01-T30 được ánh xạ tới task sở hữu logic. **Mốc 1 (TP01-TP03) hoàn tất kỹ thuật, chờ người dùng nghiệm thu; chưa bắt đầu Mốc 2.**
+Kế hoạch có 10 mốc coding trong ba giai đoạn lớn và 22 đầu việc, bao gồm file dự kiến, interface liên kết, bước thực hiện, lệnh kiểm chứng và tiêu chí bàn giao. T01-T30 được ánh xạ tới task sở hữu logic. **Mốc 1 (TP01-TP03) đã được người dùng nghiệm thu; Mốc 2 (TP04-TP06) đang kiểm chứng/nghiệm thu, chưa bắt đầu Mốc 3.**
 
 Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả tự kiểm tra, hướng dẫn chủ dự án chạy thử, rồi chờ nghiệm thu. Nếu có lỗi thì sửa và kiểm tra lại trong mốc đó. Chỉ qua mốc tiếp theo khi chủ dự án xác nhận chạy tốt và yêu cầu chuyển mốc; chi tiết nằm ở đầu file kế hoạch.
 
@@ -41,3 +41,6 @@ Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả
 - [Hướng dẫn cài/chạy dự án](../README.md)
 - [Môi trường và phiên bản công cụ](development.md)
 - [Mốc 1: đã làm, đã kiểm tra và hướng dẫn bạn chạy thử](milestones/01-foundation.md)
+- [Mốc 2: ví, DEMOUSD và giao dịch Testnet](milestones/02-wallet-testnet.md)
+- [Adapter ví và giới hạn tích hợp](wallet-integration.md)
+- [Tạo môi trường và cấp token Testnet](runbooks/testnet-setup.md)

@@ -1,6 +1,6 @@
 # Môi trường phát triển TourPay
 
-## Phiên bản khóa cho Mốc 1
+## Phiên bản khóa hiện tại
 
 | Công cụ / thư viện | Phiên bản |
 | --- | --- |
@@ -12,6 +12,7 @@
 | Rust | 1.95.0 |
 | soroban-sdk | 30.0.0 |
 | Stellar CLI | 30.0.1 |
+| Stellar JS SDK / Varial wallet SDK | 17.4.0 / 7.0.0 |
 | PostgreSQL container | 17-alpine |
 | Docker / Compose đã dùng | 28.5.1 / 2.40.0 |
 
@@ -23,7 +24,7 @@ Rust 1.100.0 có trên máy gặp lỗi metadata `core` trong derive `thiserror`
 
 ## Biến môi trường
 
-Copy `.env.example` thành `.env` ở gốc, chỉ khi chưa có. `DATABASE_URL` và `FE_ORIGIN` bắt buộc. `PORT` mặc định 3001; cấu hình được kiểm tra khi BE khởi động. Chỉ cho phép network passphrase testnet. Contract/SAC IDs để trống ở Mốc 1, sẽ được điền sau khi triển khai testnet; giá trị giả không được coi là ID đã deploy.
+Copy `.env.example` thành `.env` ở gốc, chỉ khi chưa có. `DATABASE_URL` và `FE_ORIGIN` bắt buộc. `PORT` mặc định 3001; cấu hình được kiểm tra khi BE khởi động. Chỉ cho phép network passphrase testnet. IDs tùy chọn kiểm tra StrKey/checksum khi có giá trị. DEMOUSD/SAC của Mốc 2 đọc từ `infrastructure/stellar/demo-public-config.json`; các ID env để trống từ Mốc 1 chưa thay thế nguồn config demo này. Contract quản lý quỹ chưa deploy; không điền giá trị giả.
 
 `NEXT_PUBLIC_API_URL` là URL trình duyệt truy cập BE; tuyệt đối không đưa password/secret vào biến `NEXT_PUBLIC_*`. Trong container BE, database host là `postgres:5432`; trên máy người dùng là `localhost:55432`. Tài khoản và password mẫu chỉ dùng cho database local, không dùng production.
 
@@ -37,7 +38,7 @@ npm run db:status --workspace=@tourpay/be
 npm run test:database
 ```
 
-Các model nền: User, Session, WalletChallenge, Trip, TripMember, TransactionIntent, ChainEvent, SyncCursor. Chưa có API CRUD nghiệp vụ hoặc bảng đóng góp/chi tiêu; sẽ bổ sung ở mốc sở hữu chức năng. ID quỹ và ledger lớn không đi qua JS number; DB dùng Decimal nguyên/BigInt phù hợp. Không coi membership metadata là quyền chi on-chain.
+Các model nền: User, Session, WalletChallenge, Trip, TripMember, TransactionIntent, ChainEvent, SyncCursor. Mốc 2 thêm hai migration cộng cột intent/capability/idempotency/signed-envelope/recovery và unique active intent mỗi ví/mạng. Chưa có bảng đóng góp/chi tiêu. ID quỹ và ledger lớn không đi qua JS number; DB dùng Decimal nguyên/BigInt phù hợp. Không coi membership metadata là quyền chi on-chain.
 
 Tests database dùng schema `tourpay_test_<uuid>` trong database local `tourpay`. Migration được chạy hai lần để kiểm tra áp dụng lặp an toàn; schema ứng dụng `public` không bị reset. Chỉ chạy test này với database dev riêng đã cấu hình.
 
@@ -55,7 +56,7 @@ BE container chạy migration trước khi khởi động. Truy cập cùng URL 
 
 `/health` là liveness API; `/health/ready` xác nhận API truy vấn được PostgreSQL. FE gọi trực tiếp NestJS qua TanStack Query và hiển thị readiness. Nếu BE dừng, FE phải hiện chưa kết nối thay vì giả trạng thái thành công.
 
-Mốc 1 chưa deploy contract, chưa kết nối ví, chưa triển khai giao diện Figma/PWA. Các source folders cho chức năng tương lai chỉ được thêm khi có code sở hữu trách nhiệm đó, tránh tạo module rỗng gây hiểu lầm.
+Trang readiness ở `/dev/health`; trang gốc Mốc 2 là kết nối ví Testnet. Ký desktop đã thử thật; mobile/PWA cài đặt chưa hoàn tất. Màn hình ví dùng foundations từ Figma đã chọn nhưng chưa đối chiếu đủ frame do hạn mức MCP. Xem [biên bản Mốc 2](milestones/02-wallet-testnet.md) và [runbook tài sản](runbooks/testnet-setup.md).
 
 ## Nguồn cấu hình
 

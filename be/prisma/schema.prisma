@@ -97,6 +97,14 @@ model TransactionIntent {
   status TransactionStatus @default(PREPARED)
   txHash String? @db.VarChar(64)
   unsignedXdr String?
+  clientRequestId String? @unique @db.Uuid
+  capabilityHash String? @db.VarChar(64)
+  payloadHash String? @db.VarChar(64)
+  broadcastAt DateTime?
+  signedXdr String?
+  lastBroadcastAt DateTime?
+  errorCode String?
+  confirmedLedger BigInt?
   expiresAt DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

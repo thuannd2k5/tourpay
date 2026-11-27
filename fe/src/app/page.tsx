@@ -1,9 +1,5 @@
-import { HealthCheck } from '../components/health-check';
+import Link from 'next/link';
+import { ConnectWallet } from '../features/wallet/connect-wallet';
 export default function Home() {
-  return <main className="mx-auto max-w-3xl px-5 py-16">
-    <p className="text-sm font-bold text-[#1033ff]">TOURPAY · MỐC 1</p>
-    <h1 className="mt-4 text-3xl font-bold">Kiểm tra nền tảng dự án</h1>
-    <p className="mt-4 leading-7 text-slate-600">Trang kiểm tra kết nối. Giao diện nghiệp vụ theo Figma sẽ được triển khai ở các mốc tiếp theo.</p>
-    <HealthCheck />
-  </main>;
+  return <main className="tp-shell"><header className="tp-header"><Link href="/" className="brand" aria-label="TourPay trang chủ">tourpay<span>.</span></Link><span className="demo-badge">Bản thử nghiệm</span></header><ConnectWallet/><footer className="tp-footer"><span>Ví ngân sách du lịch theo nhóm</span><Link href="/dev/health">Kiểm tra kết nối hệ thống</Link></footer></main>;
 }

@@ -12,7 +12,7 @@
 
 **Nguồn thiết kế duy nhất:** [TourPay Mobile - Quỹ du lịch + QR Demo](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478), file key `taFuWMPNXpu50xQrlI26dg`, node bắt đầu `2:478`. Dùng bản này cho cả desktop, mobile và PWA. Bản Figma web cũ không dùng để coding hoặc lập danh sách màn hình. Desktop được điều chỉnh bố cục responsive từ bản Mobile này, giữ hệ thống thành phần, màu sắc và luồng chức năng.
 
-**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) hoàn tất kỹ thuật, chờ người dùng nghiệm thu. FE/BE/database/contract scaffold đã khởi tạo; chưa bắt đầu Mốc 2. Chi tiết kiểm chứng và thao tác thử ở [bàn giao Mốc 1](../../milestones/01-foundation.md).
+**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) đã được người dùng nghiệm thu. Đang triển khai/kiểm chứng Mốc 2 (TP04–TP06); chưa chuyển Mốc 3. Xem [Mốc 1](../../milestones/01-foundation.md) và [biên bản Mốc 2](../../milestones/02-wallet-testnet.md).
 
 ## Quy trình thực hiện và nghiệm thu từng mốc
 
@@ -27,7 +27,7 @@ Quy trình do chủ dự án yêu cầu: chỉ thực hiện một mốc coding 
 
 Mỗi lần bàn giao có bốn phần: **Đã làm**, **Đã kiểm tra**, **Bạn chạy thử như sau**, **Kết quả mong đợi và trạng thái nghiệm thu**. Hướng dẫn chỉ yêu cầu public key hoặc thông tin lỗi đã che dữ liệu nhạy cảm; không yêu cầu người dùng gửi private key/seed phrase.
 
-Tình trạng hiện tại: **Mốc 1 chờ người dùng nghiệm thu**. Chưa có mốc coding nào được người dùng nghiệm thu; chưa chuyển Mốc 2.
+Tình trạng hiện tại: **Mốc 1 đã nghiệm thu; Mốc 2 đang kiểm chứng/nghiệm thu**. Chỉ chuyển Mốc 3 khi người dùng xác nhận mốc này chạy tốt và yêu cầu chuyển tiếp. Ký tiện ích ví thật, ký mobile và đối chiếu đầy đủ frame ví Figma phải được ghi rõ bằng chứng hoặc trạng thái còn mở.
 
 ## Global Constraints
 
@@ -183,10 +183,12 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** thực hiện `WalletAdapter` ở bảng 2.2; cung cấp ví/mạng hiện hành cho form. Chọn và khóa adapter theo SDK ví đang hỗ trợ; có thể thử ví extension trước, nhưng phải chứng minh đường ký trên mobile trước TP19.
 
-- [ ] Viết test giả lập người dùng từ chối kết nối/ký, sai mạng và đổi tài khoản giữa form; không gọi submit, xóa ngữ cảnh cũ.
-- [ ] Implement connect/address/network/disconnect/sign, hiển thị số dư và nhãn testnet; không xin seed phrase.
+- [x] Viết test giả lập người dùng từ chối kết nối/ký, sai mạng và đổi tài khoản giữa form; không gọi submit, xóa ngữ cảnh cũ.
+- [x] Implement connect/address/network/disconnect/sign, hiển thị số dư và nhãn testnet; không xin seed phrase.
 - [ ] Kiểm tra thật một lần ký trên desktop và một thiết bị mobile mục tiêu; ghi tên ví/SDK/cách kết nối vào tài liệu. QR kết nối ví và QR đơn hàng là hai luồng riêng.
-- [ ] Chạy `npm run test --workspace=@tourpay/fe -- wallet`, build FE; commit sau khi adapter có bằng chứng ký thật. Không thay bằng mock khi ghi nhận mốc này hoàn thành.
+- [x] Chạy `npm run test --workspace=@tourpay/fe -- wallet`, build FE; commit sau khi adapter có bằng chứng ký thật. Không thay bằng mock khi ghi nhận mốc này hoàn thành.
+
+**Bằng chứng hiện tại:** trustline và SAC transfer 1 DEMOUSD bằng extension người dùng đã thành công, số dư 999. TP04 vẫn còn mở ký mobile và đối chiếu frame ví Figma; không đánh dấu hoàn thành đầy đủ. Xem [biên bản Mốc 2](../../milestones/02-wallet-testnet.md).
 
 ### TP05: DEMOUSD và bộ ví demo
 
@@ -194,10 +196,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** script tạo/cấp tài sản ghi config công khai gồm network, issuer, SAC ID, public keys An/Linh/Minh/Vy/cửa hàng; không ghi secret. Số dư cấp ban đầu đủ chạy kịch bản; mỗi người chỉ góp 100 trong demo chính.
 
-- [ ] Chuẩn bị tài khoản issuer/distributor vận hành riêng và năm ví demo; cấp XLM test, trustline và DEMOUSD. Ví cửa hàng nhận tiền là ví riêng, không dùng issuer làm người nhận đơn.
-- [ ] Deploy/xác định SAC, kiểm tra symbol/issuer/network; đọc lại số dư bằng RPC/SDK và explorer.
-- [ ] Chạy lại setup phải nhận diện tài nguyên đã có, không tự phát hành thêm hoặc reset ví đang có giao dịch mà không nêu rõ chế độ.
-- [ ] Ghi các transaction hash/public IDs và cách tạo lại môi trường sau testnet reset; commit scripts/config mẫu, giữ secrets ngoài repo.
+- [x] Chuẩn bị tài khoản issuer/distributor vận hành riêng và năm ví demo; cấp XLM test, trustline và DEMOUSD. Ví cửa hàng nhận tiền là ví riêng, không dùng issuer làm người nhận đơn.
+- [x] Deploy/xác định SAC, kiểm tra symbol/issuer/network; đọc lại số dư bằng RPC/SDK và explorer.
+- [x] Chạy lại setup phải nhận diện tài nguyên đã có, không tự phát hành thêm hoặc reset ví đang có giao dịch mà không nêu rõ chế độ.
+- [x] Ghi các transaction hash/public IDs và cách tạo lại môi trường sau testnet reset; commit scripts/config mẫu, giữ secrets ngoài repo.
 
 ### TP06: Chuẩn bị, ký, gửi và đối soát giao dịch
 
@@ -205,10 +207,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `prepare(actor: string, action: ChainAction): Promise<PreparedTransaction>`; `submit(intentId: string, signedXdr: string): Promise<TransactionView>`; `reconcile(intentId: string): Promise<TransactionView>`; API mục 2.3.
 
-- [ ] Viết test: signed XDR khác recipient/amount/action bị từ chối; gửi lại cùng intent trả cùng hash; timeout sau broadcast giữ `UNKNOWN/PENDING`, không tạo intent tiền mới.
-- [ ] Implement build/simulate/fee/expiry, lưu intent; xác minh signed payload khớp unsigned intent. Tính và lưu hash trước broadcast; polling/reconcile cập nhật theo kết quả chain.
-- [ ] Viết test BE restart sau khi mạng nhận giao dịch: đọc intent/hash trong DB, tra lại và chỉ ghi thành công một lần. Chưa dùng BullMQ; dùng tác vụ NestJS có cursor/khóa DB, không dựa vào bộ nhớ tiến trình.
-- [ ] Chạy `npm run test:e2e --workspace=@tourpay/be -- transactions`; trình diễn qua adapter một giao dịch chuyển DEMOUSD thử với ví nguồn ký, không dùng khóa BE. Commit.
+- [x] Viết test: signed XDR khác recipient/amount/action bị từ chối; gửi lại cùng intent trả cùng hash; timeout sau broadcast giữ `UNKNOWN/PENDING`, không tạo intent tiền mới.
+- [x] Implement build/simulate/fee/expiry, lưu intent; xác minh signed payload khớp unsigned intent. Tính và lưu hash trước broadcast; polling/reconcile cập nhật theo kết quả chain.
+- [x] Viết test BE restart sau khi mạng nhận giao dịch: đọc intent/hash trong DB, tra lại và chỉ ghi thành công một lần. Chưa dùng BullMQ; dùng tác vụ NestJS có cursor/khóa DB, không dựa vào bộ nhớ tiến trình.
+- [x] Chạy `npm run test:e2e --workspace=@tourpay/be -- transactions`; trình diễn qua adapter một giao dịch chuyển DEMOUSD thử với ví nguồn ký, không dùng khóa BE. Commit.
 
 ### Mốc 3 — Người dùng, chuyến đi, quỹ và góp tiền
 

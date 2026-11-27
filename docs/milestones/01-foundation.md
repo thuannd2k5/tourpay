@@ -1,6 +1,6 @@
 # Mốc 1 - Nền tảng dự án
 
-**Trạng thái:** Hoàn tất kỹ thuật, **chờ người dùng nghiệm thu**. Chưa bắt đầu Mốc 2.
+**Trạng thái:** Đã được người dùng nghiệm thu trong chat và cho phép bắt đầu Mốc 2. Nội dung dưới đây là biên bản bàn giao tại thời điểm hoàn thành Mốc 1; tiến độ mới xem [Mốc 2](02-wallet-testnet.md).
 
 **Phạm vi:** TP01, TP02, TP03 trong [kế hoạch coding](../superpowers/plans/2026-11-27-tourpay-implementation.md). Thực hiện trên nhánh `codex/moc-1-nen-tang`, ngay tại thư mục dự án TourPay.
 

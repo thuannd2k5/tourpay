@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch theo nhóm trên Stellar testnet. FE Next.js responsive/PWA, BE NestJS REST API, PostgreSQL/Prisma và smart contract Rust/Soroban.
 
-**Phạm vi hiện tại: Mốc 1 - nền tảng.** Trang FE chỉ kiểm tra kết nối; chưa có đăng nhập ví, góp quỹ, phê duyệt hoặc thanh toán. Không coi scaffold contract là contract quản lý tiền đã hoàn thành.
+**Phạm vi hiện tại: Mốc 2 - ví và giao dịch Testnet, đang kiểm chứng/nghiệm thu.** Đã có kết nối Varial/Freighter trên desktop, số dư thật, trustline DEMOUSD, thử chuyển 1 DEMOUSD qua SAC và đối soát trạng thái. Chưa có phiên đăng nhập bằng ví, góp quỹ, phê duyệt hay QR đơn hàng. Contract TourPay vẫn là scaffold; SAC token đã triển khai riêng.
 
 ## Chạy trên Windows / PowerShell
 
@@ -32,7 +32,17 @@ npm run dev:be
 npm run dev:fe
 ```
 
-Mở [http://localhost:3000](http://localhost:3000). Trang kiểm tra phải hiển thị API `ready`, database `connected`. Health liveness: [http://localhost:3001/health](http://localhost:3001/health); readiness có truy vấn DB: [http://localhost:3001/health/ready](http://localhost:3001/health/ready).
+Mở [http://localhost:3000](http://localhost:3000) để kết nối ví Testnet. Trang kiểm tra nền tảng chuyển tới [http://localhost:3000/dev/health](http://localhost:3000/dev/health), phải hiển thị API `ready`, database `connected`. Health liveness: [http://localhost:3001/health](http://localhost:3001/health); readiness: [http://localhost:3001/health/ready](http://localhost:3001/health/ready).
+
+Môi trường DEMOUSD được tạo/cấp bằng CLI vận hành, tách khỏi BE:
+
+```powershell
+npm run demo:setup
+# Sau khi người dùng ký trustline trong app, thay G_PUBLIC_ADDRESS bằng địa chỉ công khai:
+npm run demo:seed -- G_PUBLIC_ADDRESS
+```
+
+Đọc [hướng dẫn Testnet](docs/runbooks/testnet-setup.md) trước khi tạo lại môi trường; script không cấp lặp token đã ghi nhận. Máy khác cần tạo môi trường riêng với `npm run demo:setup:new`, không chép private key từ máy này. Ký mobile chưa được chứng minh; PWA cài đặt và luồng quỹ/QR thuộc các mốc sau.
 
 ## Kiểm tra code
 
@@ -41,12 +51,13 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:database
+npm run test:e2e --workspace=@tourpay/be -- transactions
 npm run build
 cargo test -p tourpay
 stellar contract build
 ```
 
-`npm test` chạy kiểm thử tiền/chia chi phí và cấu hình, không cần database. `npm run test:database` cần PostgreSQL local; tạo schema kiểm thử riêng và xóa đúng schema đó khi xong, không reset bảng ứng dụng. Contract Mốc 1 chỉ có hàm đọc phiên bản, chưa có kiểm thử nghiệp vụ quỹ.
+`npm test` chạy kiểm thử tiền/chia chi phí, cấu hình, adapter, luồng giao dịch FE và signed envelope. Các test e2e cần PostgreSQL local, tạo schema riêng và dọn đúng schema đó, không reset bảng ứng dụng. Không chạy nhiều tiến trình Vitest đồng thời trên Windows vì chúng dùng chung cache. Contract TourPay chỉ có hàm đọc phiên bản, chưa có kiểm thử nghiệp vụ quỹ.
 
 ## Dừng dịch vụ
 
@@ -71,3 +82,4 @@ Docker FE/BE được cấu hình ở profile `app`; cách chạy được mô t
 - [Kế hoạch coding](docs/superpowers/plans/2026-11-27-tourpay-implementation.md)
 - [Hướng dẫn phát triển và phiên bản](docs/development.md)
 - [Nghiệm thu Mốc 1](docs/milestones/01-foundation.md)
+- [Kiểm chứng và nghiệm thu Mốc 2](docs/milestones/02-wallet-testnet.md)

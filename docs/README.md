@@ -9,7 +9,7 @@ Phiên bản hiện hành: **1.3**, cập nhật ngày **27/11/2026**.
 
 Phiên bản 1.2 cập nhật kiến trúc theo lựa chọn của chủ dự án: một FE Next.js + TypeScript/PWA responsive cho desktop và mobile; BE NestJS REST API riêng; PostgreSQL + Prisma; S3-compatible storage; Rust/Soroban và Stellar SDK; Tailwind CSS, TanStack Query, Docker và Docker Compose. Redis/BullMQ, worker riêng, CI/CD và giám sát nâng cao bổ sung khi cần.
 
-Tám nhóm yêu cầu, các quy tắc phê duyệt/giữ tiền, QR/quyết toán và 30 tình huống kiểm thử dự kiến tiếp tục có hiệu lực. Đây là tài liệu yêu cầu và kiến trúc; chưa khởi tạo mã nguồn ứng dụng hay triển khai blockchain. Các tiêu chí kiểm thử chưa phải kết quả kiểm thử đã chạy.
+Tám nhóm yêu cầu, các quy tắc phê duyệt/giữ tiền, QR/quyết toán và 30 tình huống kiểm thử dự kiến tiếp tục có hiệu lực. Bản tổng hợp v1.3 là baseline yêu cầu và kiến trúc; tiến độ lập trình hiện tại theo các biên bản mốc bên dưới. T01-T30 là tiêu chí cho chức năng tương lai, chưa phải kết quả kiểm thử blockchain đã chạy.
 
 Trong PDF:
 
@@ -32,6 +32,12 @@ Dùng liên kết phiên bản 1.3 ở đầu trang để tra cứu yêu cầu h
 
 - [Kế hoạch coding TourPay chi tiết theo giai đoạn](superpowers/plans/2026-11-27-tourpay-implementation.md)
 
-Kế hoạch có 10 mốc coding trong ba giai đoạn lớn và 22 đầu việc, bao gồm file dự kiến, interface liên kết, bước thực hiện, lệnh kiểm chứng và tiêu chí bàn giao. T01-T30 được ánh xạ tới task sở hữu logic. Hiện mới lập kế hoạch; chưa khởi tạo hoặc chạy mã ứng dụng theo kế hoạch này.
+Kế hoạch có 10 mốc coding trong ba giai đoạn lớn và 22 đầu việc, bao gồm file dự kiến, interface liên kết, bước thực hiện, lệnh kiểm chứng và tiêu chí bàn giao. T01-T30 được ánh xạ tới task sở hữu logic. **Mốc 1 (TP01-TP03) hoàn tất kỹ thuật, chờ người dùng nghiệm thu; chưa bắt đầu Mốc 2.**
 
 Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả tự kiểm tra, hướng dẫn chủ dự án chạy thử, rồi chờ nghiệm thu. Nếu có lỗi thì sửa và kiểm tra lại trong mốc đó. Chỉ qua mốc tiếp theo khi chủ dự án xác nhận chạy tốt và yêu cầu chuyển mốc; chi tiết nằm ở đầu file kế hoạch.
+
+## Triển khai và nghiệm thu
+
+- [Hướng dẫn cài/chạy dự án](../README.md)
+- [Môi trường và phiên bản công cụ](development.md)
+- [Mốc 1: đã làm, đã kiểm tra và hướng dẫn bạn chạy thử](milestones/01-foundation.md)

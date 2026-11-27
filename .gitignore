@@ -1,0 +1,15 @@
+node_modules/
+**/dist/
+**/.next/
+**/coverage/
+**/*.tsbuildinfo
+**/generated/
+target/
+.env
+.env.*
+!.env.example
+.superpowers/
+*.log
+.DS_Store
+.idea/
+.vscode/

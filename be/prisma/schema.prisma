@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TripState {
+  DRAFT
+  ACTIVE
+  SETTLING
+  CLOSED
+}
+
+enum TransactionStatus {
+  PREPARED
+  SUBMITTED
+  PENDING
+  SUCCESS
+  FAILED
+  UNKNOWN
+  EXPIRED
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  walletAddress String @unique @db.VarChar(56)
+  displayName String?
+  createdAt DateTime @default(now())
+  sessions Session[]
+  ownedTrips Trip[] @relation("TripOwner")
+  memberships TripMember[]
+  intents TransactionIntent[]
+}
+
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  tokenHash String @unique
+  userId String @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+
+model WalletChallenge {
+  id String @id @default(uuid()) @db.Uuid
+  nonce String @unique
+  walletAddress String @db.VarChar(56)
+  domain String
+  network String
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([walletAddress, expiresAt])
+}
+
+model Trip {
+  id String @id @default(uuid()) @db.Uuid
+  ownerId String @db.Uuid
+  owner User @relation("TripOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  name String
+  description String?
+  state TripState @default(DRAFT)
+  network String?
+  contractId String? @db.VarChar(56)
+  fundId Decimal? @db.Decimal(20, 0)
+  createdAt DateTime @default(now())
+  members TripMember[]
+  intents TransactionIntent[]
+  @@unique([network, contractId, fundId])
+  @@index([ownerId])
+}
+
+model TripMember {
+  id String @id @default(uuid()) @db.Uuid
+  tripId String @db.Uuid
+  userId String @db.Uuid
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  acceptedAt DateTime?
+  @@unique([tripId, userId])
+  @@index([userId])
+}
+
+model TransactionIntent {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  tripId String? @db.Uuid
+  trip Trip? @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  network String
+  action String
+  status TransactionStatus @default(PREPARED)
+  txHash String? @db.VarChar(64)
+  unsignedXdr String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([network, txHash])
+  @@index([userId, createdAt])
+  @@index([tripId])
+}
+
+model ChainEvent {
+  id String @id @default(uuid()) @db.Uuid
+  network String
+  txHash String @db.VarChar(64)
+  eventIndex Int
+  ledger BigInt
+  payload Json
+  projectedAt DateTime?
+  @@unique([network, txHash, eventIndex])
+  @@index([network, ledger])
+}
+
+model SyncCursor {
+  id String @id @default(uuid()) @db.Uuid
+  network String
+  contractId String @db.VarChar(56)
+  lastLedger BigInt
+  updatedAt DateTime @updatedAt
+  @@unique([network, contractId])
+}

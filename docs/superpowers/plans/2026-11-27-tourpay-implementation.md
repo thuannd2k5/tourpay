@@ -12,7 +12,7 @@
 
 **Nguồn thiết kế duy nhất:** [TourPay Mobile - Quỹ du lịch + QR Demo](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478), file key `taFuWMPNXpu50xQrlI26dg`, node bắt đầu `2:478`. Dùng bản này cho cả desktop, mobile và PWA. Bản Figma web cũ không dùng để coding hoặc lập danh sách màn hình. Desktop được điều chỉnh bố cục responsive từ bản Mobile này, giữ hệ thống thành phần, màu sắc và luồng chức năng.
 
-**Ngày lập:** 27/11/2026. **Trạng thái:** Kế hoạch đề xuất triển khai; tất cả checkbox chưa thực hiện. Hiện repository có tài liệu; chưa có FE, BE hay contract ứng dụng. Các đường dẫn bên dưới là file dự kiến tạo, không phải mã đã có.
+**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) hoàn tất kỹ thuật, chờ người dùng nghiệm thu. FE/BE/database/contract scaffold đã khởi tạo; chưa bắt đầu Mốc 2. Chi tiết kiểm chứng và thao tác thử ở [bàn giao Mốc 1](../../milestones/01-foundation.md).
 
 ## Quy trình thực hiện và nghiệm thu từng mốc
 
@@ -27,7 +27,7 @@ Quy trình do chủ dự án yêu cầu: chỉ thực hiện một mốc coding 
 
 Mỗi lần bàn giao có bốn phần: **Đã làm**, **Đã kiểm tra**, **Bạn chạy thử như sau**, **Kết quả mong đợi và trạng thái nghiệm thu**. Hướng dẫn chỉ yêu cầu public key hoặc thông tin lỗi đã che dữ liệu nhạy cảm; không yêu cầu người dùng gửi private key/seed phrase.
 
-Tình trạng hiện tại: **chưa bắt đầu Mốc 1**. Chưa có mốc coding nào được người dùng nghiệm thu.
+Tình trạng hiện tại: **Mốc 1 chờ người dùng nghiệm thu**. Chưa có mốc coding nào được người dùng nghiệm thu; chưa chuyển Mốc 2.
 
 ## Global Constraints
 
@@ -147,11 +147,11 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** cung cấp `GET /health -> { status: "ok" }`; FE local cổng 3000, BE 3001, PostgreSQL 5432. Tên workspace `@tourpay/fe`, `@tourpay/be`, `@tourpay/shared-types`, `@tourpay/validators`.
 
-- [ ] Kiểm tra Node/npm/Rust/Stellar CLI/Docker; chọn bộ phiên bản tương thích và ghi vào `docs/development.md`, lockfiles và toolchain. Khóa Prisma hỗ trợ `be/prisma/schema.prisma`; không lấy lệnh migration khác major để dùng lẫn.
-- [ ] Tạo workspace theo spec; cấu hình env mẫu, CORS theo FE origin và scripts `dev:fe`, `dev:be`, `build`, `lint`, `typecheck`, `test` ở gốc. Không thêm Redis bắt buộc.
-- [ ] Chạy `docker compose up -d postgres`, `npm run dev:be`, `npm run dev:fe`; mở FE và gọi `GET http://localhost:3001/health` phải trả `status=ok`.
-- [ ] Chạy `npm run build`, `npm run lint`, `npm run typecheck`, `cargo test -p tourpay`, `stellar contract build`; phải thành công. Đây là kiểm tra khởi tạo, chưa là kiểm thử nghiệp vụ.
-- [ ] Nếu chưa có Git, khởi tạo repository và commit phần scaffold cùng tài liệu hướng dẫn; không commit `.env` hoặc secret ví.
+- [x] Kiểm tra Node/npm/Rust/Stellar CLI/Docker; chọn bộ phiên bản tương thích và ghi vào `docs/development.md`, lockfiles và toolchain. Khóa Prisma hỗ trợ `be/prisma/schema.prisma`; không lấy lệnh migration khác major để dùng lẫn.
+- [x] Tạo workspace theo spec; cấu hình env mẫu, CORS theo FE origin và scripts `dev:fe`, `dev:be`, `build`, `lint`, `typecheck`, `test` ở gốc. Không thêm Redis bắt buộc.
+- [x] Chạy `docker compose up -d postgres`, `npm run dev:be`, `npm run dev:fe`; mở FE và gọi `GET http://localhost:3001/health` phải trả `status=ok`.
+- [x] Chạy `npm run build`, `npm run lint`, `npm run typecheck`, `cargo test -p tourpay`, `stellar contract build`; phải thành công. Đây là kiểm tra khởi tạo, chưa là kiểm thử nghiệp vụ.
+- [x] Nếu chưa có Git, khởi tạo repository và commit phần scaffold cùng tài liệu hướng dẫn; không commit `.env` hoặc secret ví.
 
 ### TP02: Tiền, kiểu dùng chung và quy tắc chia chi phí
 
@@ -159,10 +159,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `parseMoney(input: string): AtomicAmount`; `formatMoney(amount: AtomicAmount): string`; `splitEven(amount: AtomicAmount, orderedMembers: string[]): Allocation[]`; `validateAllocations(amount, allocations, members): void`. Các kiểu theo bảng 2.2.
 
-- [ ] Viết test thất bại: `parseMoney("10.01") === "100100000"`; từ chối `"1.001"`, `"1e3"`, số âm, chuỗi rỗng. Chia 10,00 cho A/B/C phải ra 3,34/3,33/3,33; tổng vẫn 10,00.
-- [ ] Chạy `npm run test --workspace=@tourpay/validators` để thấy thiếu implementation; viết tối thiểu bằng `bigint`, kiểm tra tổng/địa chỉ/phạm vi, không dùng float cho tiền.
-- [ ] Kiểm thử tiền vượt `Number.MAX_SAFE_INTEGER`, phần chia trùng ví, người ngoài nhóm và tổng sai; tất cả bị xử lý đúng.
-- [ ] Chạy lại test, `npm run typecheck`, rồi commit. Validator TS hỗ trợ UX/API; Rust sẽ kiểm tra độc lập ở TP09.
+- [x] Viết test thất bại: `parseMoney("10.01") === "100100000"`; từ chối `"1.001"`, `"1e3"`, số âm, chuỗi rỗng. Chia 10,00 cho A/B/C phải ra 3,34/3,33/3,33; tổng vẫn 10,00.
+- [x] Chạy `npm run test --workspace=@tourpay/validators` để thấy thiếu implementation; viết tối thiểu bằng `bigint`, kiểm tra tổng/địa chỉ/phạm vi, không dùng float cho tiền.
+- [x] Kiểm thử tiền vượt `Number.MAX_SAFE_INTEGER`, phần chia trùng ví, người ngoài nhóm và tổng sai; tất cả bị xử lý đúng.
+- [x] Chạy lại test, `npm run typecheck`, rồi commit. Validator TS hỗ trợ UX/API; Rust sẽ kiểm tra độc lập ở TP09.
 
 ### TP03: Database nền và cấu hình môi trường
 
@@ -170,10 +170,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `PrismaService` cung cấp kết nối DB; schema nền `User`, `Session`, `WalletChallenge`, `Trip`, `TripMember`, `TransactionIntent`, `ChainEvent`, `SyncCursor`. Unique wallet public key; unique network + transaction hash + event index cho projector.
 
-- [ ] Viết test DB: hai user không thể dùng cùng ví; intent/event trùng không tạo bản ghi mới; dữ liệu một trip không gắn nhầm trip khác.
-- [ ] Tạo migration; lưu tiền dạng decimal nguyên đủ rộng hoặc chuỗi kiểm tra, không dùng float; không dùng DB số thực làm tiền.
-- [ ] Cấu hình `DATABASE_URL`, `FE_ORIGIN`, `STELLAR_NETWORK_PASSPHRASE`, `STELLAR_RPC_URL`, `TOURPAY_CONTRACT_ID`, `DEMOUSD_SAC_ID` và biến S3 mẫu. Validate cấu hình thiếu/sai từ lúc khởi động.
-- [ ] Cung cấp script `npm run db:migrate --workspace=@tourpay/be` dùng đúng CLI Prisma đã khóa; chạy trên DB trống rồi chạy lại không phá dữ liệu. Chạy `npm run test:e2e --workspace=@tourpay/be -- database` và commit.
+- [x] Viết test DB: hai user không thể dùng cùng ví; intent/event trùng không tạo bản ghi mới; dữ liệu một trip không gắn nhầm trip khác.
+- [x] Tạo migration; lưu tiền dạng decimal nguyên đủ rộng hoặc chuỗi kiểm tra, không dùng float; không dùng DB số thực làm tiền.
+- [x] Cấu hình `DATABASE_URL`, `FE_ORIGIN`, `STELLAR_NETWORK_PASSPHRASE`, `STELLAR_RPC_URL`, `TOURPAY_CONTRACT_ID`, `DEMOUSD_SAC_ID` và biến S3 mẫu. Validate cấu hình thiếu/sai từ lúc khởi động.
+- [x] Cung cấp script `npm run db:migrate --workspace=@tourpay/be` dùng đúng CLI Prisma đã khóa; chạy trên DB trống rồi chạy lại không phá dữ liệu. Chạy `npm run test:e2e --workspace=@tourpay/be -- database` và commit.
 
 ### Mốc 2 — Ví và đường giao dịch thật
 
@@ -468,7 +468,7 @@ Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm ch
 - Auth: phiên backend không thay chữ ký on-chain; ví đổi/mạng đổi làm mất ngữ cảnh ký cũ; test thiếu auth độc lập với mock.
 - Đồng thời: reserve kiểm tra trên contract; cùng đơn được chống trùng ở registry chung; projector/job có idempotency.
 - Quyết toán: phase SETTLING khóa phát sinh chi/góp, snapshot bất biến, tất cả xác nhận, ledger thu nợ riêng và trạng thái hoàn riêng.
-- Phạm vi công việc hiện tại: chỉ lập kế hoạch và tài liệu; chưa khởi tạo workspace, cài dependency, viết contract hay chạy bộ test sản phẩm.
+- Phạm vi hiện tại: chỉ TP01–TP03 đã triển khai và kiểm chứng; trạng thái chờ người dùng nghiệm thu Mốc 1. Các task TP04–TP22 chưa thực hiện.
 
 ## 8. Nguồn triển khai để tra cứu theo phiên bản đã khóa
 

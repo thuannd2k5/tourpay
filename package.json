@@ -1,0 +1,21 @@
+{
+  "name": "tourpay", "version": "0.1.0", "private": true,
+  "engines": { "node": ">=24.22.3 <25", "npm": ">=10.8.3" },
+  "packageManager": "npm@10.8.3",
+  "workspaces": ["fe", "be", "packages/*"],
+  "scripts": {
+    "dev:fe": "npm run dev --workspace=@tourpay/fe",
+    "dev:be": "npm run dev --workspace=@tourpay/be",
+    "build:packages": "npm run build --workspace=@tourpay/shared-types && npm run build --workspace=@tourpay/validators",
+    "build": "npm run build:packages && npm run build --workspace=@tourpay/be && npm run build --workspace=@tourpay/fe",
+    "lint": "eslint .",
+    "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",
+    "test": "npm run build:packages && npm run test --workspaces --if-present",
+    "test:database": "npm run test:e2e --workspace=@tourpay/be -- database",
+    "db:generate": "npm run db:generate --workspace=@tourpay/be",
+    "db:migrate": "npm run db:migrate --workspace=@tourpay/be",
+    "postinstall": "npm run db:generate"
+  },
+  "overrides": { "effect": "3.22.5", "esbuild": "0.28.2" },
+  "devDependencies": { "@eslint/js": "10.0.1", "eslint": "10.15.0", "eslint-config-next": "16.4.6", "typescript": "5.9.3", "typescript-eslint": "8.74.0", "vitest": "5.1.2", "@types/node": "24.10.1" }
+}

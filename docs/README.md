@@ -1,9 +1,11 @@
 # Tài liệu dự án TourPay
 
-Phiên bản hiện hành: **1.2**, cập nhật ngày **27/11/2026**.
+Phiên bản hiện hành: **1.3**, cập nhật ngày **27/11/2026**.
 
 - [Bản Markdown để đọc, tìm kiếm và chỉnh sửa](TourPay_Tong_hop_du_an_va_yeu_cau.md)
-- [Bản PDF v1.2 để xem và chia sẻ - 23 trang](TourPay_Tong_hop_du_an_va_yeu_cau_v1_2.pdf)
+- [Bản PDF v1.3 để xem và chia sẻ - 23 trang](TourPay_Tong_hop_du_an_va_yeu_cau_v1_3.pdf)
+
+**Nguồn thiết kế duy nhất:** [TourPay Mobile - Quỹ du lịch + QR Demo](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478). Áp dụng bản này cho desktop, mobile và PWA; desktop điều chỉnh bố cục responsive từ cùng hệ thống giao diện. Không dùng bản Figma web cũ để coding hoặc kiểm kê màn hình. Quyết định này được cập nhật trong tài liệu v1.3 và kế hoạch coding.
 
 Phiên bản 1.2 cập nhật kiến trúc theo lựa chọn của chủ dự án: một FE Next.js + TypeScript/PWA responsive cho desktop và mobile; BE NestJS REST API riêng; PostgreSQL + Prisma; S3-compatible storage; Rust/Soroban và Stellar SDK; Tailwind CSS, TanStack Query, Docker và Docker Compose. Redis/BullMQ, worker riêng, CI/CD và giám sát nâng cao bổ sung khi cần.
 
@@ -22,11 +24,14 @@ Các bản PDF trước được giữ để đối chiếu:
 
 - `TourPay_Tong_hop_du_an_va_yeu_cau.pdf`: bản 1.0.
 - `TourPay_Tong_hop_du_an_va_yeu_cau_v1_1.pdf`: bản 1.1, đã được thay thế bởi 1.2. Phần API nghiệp vụ Next.js Route Handlers trong bản này đã đổi thành NestJS API riêng.
+- `TourPay_Tong_hop_du_an_va_yeu_cau_v1_2.pdf`: bản 1.2, đã được thay thế bởi 1.3; quyết định chỉ dùng Figma Mobile cho toàn bộ giao diện được ghi ở 1.3.
 
-Dùng liên kết phiên bản 1.2 ở đầu trang để tra cứu yêu cầu hiện hành.
+Dùng liên kết phiên bản 1.3 ở đầu trang để tra cứu yêu cầu hiện hành.
 
 ## Kế hoạch coding
 
 - [Kế hoạch coding TourPay chi tiết theo giai đoạn](superpowers/plans/2026-11-27-tourpay-implementation.md)
 
 Kế hoạch có 10 mốc coding trong ba giai đoạn lớn và 22 đầu việc, bao gồm file dự kiến, interface liên kết, bước thực hiện, lệnh kiểm chứng và tiêu chí bàn giao. T01-T30 được ánh xạ tới task sở hữu logic. Hiện mới lập kế hoạch; chưa khởi tạo hoặc chạy mã ứng dụng theo kế hoạch này.
+
+Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả tự kiểm tra, hướng dẫn chủ dự án chạy thử, rồi chờ nghiệm thu. Nếu có lỗi thì sửa và kiểm tra lại trong mốc đó. Chỉ qua mốc tiếp theo khi chủ dự án xác nhận chạy tốt và yêu cầu chuyển mốc; chi tiết nằm ở đầu file kế hoạch.

@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch xuyên biên giới theo nhóm
 
-Phiên bản 1.2  |  Ngày tổng hợp 27/11/2026
+Phiên bản 1.3  |  Ngày tổng hợp 27/11/2026
 
 TourPay hỗ trợ nhóm du lịch góp quỹ, theo dõi chi tiêu, phê duyệt thanh toán và quyết toán cuối chuyến. Phiên bản triển khai hướng tới giao dịch bằng token thử nghiệm trên Stellar testnet, trong đó smart contract kiểm soát quỹ và điều kiện chi tiền.
 
@@ -22,8 +22,8 @@ Tài liệu ghi lại các yêu cầu đã được chủ dự án thống nhấ
 
 | Hạng mục | Tình trạng theo công việc đã thực hiện |
 | --- | --- |
-| Thiết kế web | Đã tạo file Figma gồm 57 màn hình và prototype. |
-| Thiết kế app | Đã tạo file Figma mới gồm 75 màn hình, có QR và Cửa hàng demo. |
+| Thiết kế web cũ | Tài sản lịch sử, không dùng làm nguồn code giao diện hiện hành. |
+| Thiết kế giao diện hiện hành | Chỉ dùng TourPay Mobile - Quỹ du lịch + QR Demo (taFuWMPNXpu50xQrlI26dg), áp dụng cho desktop/mobile/PWA. |
 | Backend và cơ sở dữ liệu | Chưa được lập trình hoặc triển khai trong phần công việc của cuộc trao đổi. |
 | Contract và token testnet | Chưa viết lib.rs, chưa phát hành tài sản demo hay deploy contract cho TourPay. |
 
@@ -219,7 +219,7 @@ Quỹ và thành viên; tài sản chấp nhận; đóng góp từng ví; yêu c
 
 Onboarding và ví; danh sách và tổng quan chuyến đi; thành viên và đóng góp; quỹ và giao dịch; chi tiêu/hóa đơn/chia chi phí; phê duyệt; QR và cửa hàng demo; báo cáo/quyết toán; thông báo/hồ sơ/cài đặt. Nhánh ngân hàng và MoneyGram hiển thị rõ là mô phỏng.
 
-Bản app dùng màu chủ đạo #1033FF tham khảo Basal Pay, nền trắng/xanh nhạt và font Be Vietnam Pro. Basal Pay là tham khảo trải nghiệm và màu sắc; chưa có thỏa thuận hay tích hợp dịch vụ của nền tảng này.
+Nguồn giao diện duy nhất: TourPay Mobile - Quỹ du lịch + QR Demo (taFuWMPNXpu50xQrlI26dg), điểm bắt đầu 2:478. Một FE responsive áp dụng cùng thiết kế cho desktop/mobile/PWA; desktop điều chỉnh bố cục theo màn hình rộng, giữ thành phần, màu sắc và luồng của bản này. Không dùng bản Figma web cũ. Màu #1033FF, nền trắng/xanh nhạt, font Be Vietnam Pro theo định hướng thiết kế.
 
 ## Trách nhiệm backend dự kiến
 
@@ -412,7 +412,7 @@ Các định hướng nghiệp vụ và mười lựa chọn kỹ thuật đã �
 
 ## Lịch sử cập nhật tài liệu
 
-1.0: tổng hợp yêu cầu và thiết kế. 1.1: chốt mười quyết định, quy tắc tiền và T01-T30. 1.2: tách FE Next.js/PWA và BE NestJS; bổ sung cấu trúc dự án, stack, lưu trữ, luồng giao dịch và ba giai đoạn. Đây là cập nhật tài liệu; chưa tạo mã nguồn hoặc deploy sản phẩm.
+1.0: tổng hợp yêu cầu. 1.1: chốt nghiệp vụ và T01-T30. 1.2: tách FE Next.js/PWA, BE NestJS và cập nhật stack. 1.3: chỉ dùng Figma TourPay Mobile (taFuWMPNXpu50xQrlI26dg) cho desktop/mobile/PWA, loại bản web cũ khỏi nguồn coding. Chưa khởi tạo mã nguồn hoặc deploy sản phẩm.
 
 ## Nguồn kỹ thuật bổ sung
 
@@ -577,9 +577,9 @@ Các liên kết dưới đây tập hợp tài sản thiết kế và nguồn h
 
 ## Thiết kế của dự án
 
-[Figma web gồm 57 màn hình](https://www.figma.com/design/FC88qwu09yz1c9IlB2zRoF?node-id=7-2)
+Nguồn thiết kế duy nhất cho coding: file TourPay Mobile dưới đây. Bản Figma web cũ không dùng để triển khai, trộn component hoặc lập danh sách màn hình. Desktop được triển khai responsive từ chính thiết kế Mobile này.
 
-[Figma app gồm 75 màn hình và luồng QR demo](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478)
+[Figma TourPay Mobile - nguồn duy nhất cho desktop/mobile/PWA](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478)
 
 [Prototype app có sáu điểm bắt đầu](https://www.figma.com/proto/taFuWMPNXpu50xQrlI26dg?node-id=2-478&scaling=scale-down)
 

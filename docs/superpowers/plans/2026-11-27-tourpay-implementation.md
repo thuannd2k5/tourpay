@@ -8,9 +8,26 @@
 
 **Tech Stack:** Next.js, TypeScript, Tailwind CSS, TanStack Query, PWA; NestJS, PostgreSQL, Prisma; Rust/Soroban, Stellar SDK, DEMOUSD classic asset + SAC; Docker/Compose. Redis/BullMQ, worker riêng và CI/CD nâng cao bổ sung khi cần.
 
-**Spec:** [Tổng hợp dự án và yêu cầu v1.2](../../TourPay_Tong_hop_du_an_va_yeu_cau.md).
+**Spec:** [Tổng hợp dự án và yêu cầu v1.3](../../TourPay_Tong_hop_du_an_va_yeu_cau.md).
+
+**Nguồn thiết kế duy nhất:** [TourPay Mobile - Quỹ du lịch + QR Demo](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478), file key `taFuWMPNXpu50xQrlI26dg`, node bắt đầu `2:478`. Dùng bản này cho cả desktop, mobile và PWA. Bản Figma web cũ không dùng để coding hoặc lập danh sách màn hình. Desktop được điều chỉnh bố cục responsive từ bản Mobile này, giữ hệ thống thành phần, màu sắc và luồng chức năng.
 
 **Ngày lập:** 27/11/2026. **Trạng thái:** Kế hoạch đề xuất triển khai; tất cả checkbox chưa thực hiện. Hiện repository có tài liệu; chưa có FE, BE hay contract ứng dụng. Các đường dẫn bên dưới là file dự kiến tạo, không phải mã đã có.
+
+## Quy trình thực hiện và nghiệm thu từng mốc
+
+Quy trình do chủ dự án yêu cầu: chỉ thực hiện một mốc coding tại một thời điểm. Sau khi hoàn thành phần triển khai và tự kiểm tra trong mốc, bàn giao để chủ dự án chạy thử; chỉ chuyển sang mốc tiếp theo khi chủ dự án xác nhận chạy tốt và yêu cầu chuyển mốc. Quy tắc này áp dụng cho cả lần triển khai đầu và lần quay lại sau khi sửa lỗi.
+
+1. Triển khai các task thuộc mốc hiện tại; tự chạy những kiểm tra phù hợp và xử lý lỗi phát hiện được trước khi bàn giao.
+2. Báo cáo những phần đã làm, thay đổi chính, file liên quan, kết quả kiểm tra đã chạy và phần chưa kiểm chứng. Không ghi kiểm thử thủ công của người dùng là đã đạt khi người dùng chưa thử.
+3. Cung cấp hướng dẫn chạy thử cụ thể: điều kiện môi trường, thư mục chạy lệnh, lệnh khởi động, URL cần mở, tài khoản/ví demo nếu có, từng thao tác, kết quả mong đợi và cách dừng dịch vụ khi cần. Với mốc hạ tầng chưa có UI, hướng dẫn kiểm tra health/build/database/contract tương ứng.
+4. Ghi mốc ở trạng thái `Chờ người dùng nghiệm thu`, dừng công việc triển khai và chờ phản hồi. Không tự thực hiện task của mốc sau; im lặng hoặc hết thời gian chờ không phải là nghiệm thu. Người dùng báo chạy tốt nhưng chưa yêu cầu chuyển mốc thì chỉ ghi nhận nghiệm thu.
+5. Nếu người dùng báo lỗi, khắc phục trong mốc hiện tại, chạy lại kiểm tra liên quan và gửi hướng dẫn kiểm tra lại. Không chuyển mốc trong khi lỗi của mốc hiện tại chưa được giải quyết.
+6. Khi người dùng xác nhận chạy tốt và yêu cầu qua mốc tiếp, ghi mốc hiện tại đã nghiệm thu rồi bắt đầu đúng mốc tiếp theo trong kế hoạch.
+
+Mỗi lần bàn giao có bốn phần: **Đã làm**, **Đã kiểm tra**, **Bạn chạy thử như sau**, **Kết quả mong đợi và trạng thái nghiệm thu**. Hướng dẫn chỉ yêu cầu public key hoặc thông tin lỗi đã che dữ liệu nhạy cảm; không yêu cầu người dùng gửi private key/seed phrase.
+
+Tình trạng hiện tại: **chưa bắt đầu Mốc 1**. Chưa có mốc coding nào được người dùng nghiệm thu.
 
 ## Global Constraints
 
@@ -28,6 +45,7 @@
 - Không có quyền trưởng nhóm/admin bỏ qua phê duyệt, tự rút quỹ hoặc nâng cấp contract đang giữ quỹ trong demo.
 - Backend, database, cache và queue không phải nguồn quyết định quyền chuyển tiền. Không lưu private key thành viên tại BE hoặc repository.
 - Một FE responsive/PWA; NestJS là API nghiệp vụ dùng chung. Không xây lại API nghiệp vụ bằng Next.js Route Handlers.
+- Chỉ triển khai giao diện theo file Figma `taFuWMPNXpu50xQrlI26dg`; desktop/mobile/PWA dùng chung nguồn này. Không lấy màn hình hoặc component từ bản Figma web cũ.
 - Redis/BullMQ và worker riêng không bắt buộc bản đầu; vẫn phải có đối soát giao dịch và quản lý TTL.
 
 ## Review Focus
@@ -337,7 +355,7 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `GET/PATCH /v1/me`, `GET /v1/notifications`, `PATCH /v1/notifications/:id/read`; notification chỉ phản ánh sự kiện được kiểm chứng, không điều khiển quyền chi.
 
-- [ ] Lập bảng từng màn/nhánh Figma → route/component/API/contract task/trạng thái; bao phủ 57 màn web và 75 màn app ở mức inventory, gộp màn trùng nghiệp vụ vào cùng FE responsive. Không coi số màn là số route bắt buộc.
+- [ ] Lập bảng màn/nhánh chỉ từ file Figma `taFuWMPNXpu50xQrlI26dg` → route/component/API/contract task/trạng thái. Mỗi màn có cách bố trí mobile/desktop trong cùng FE responsive/PWA; không nhập inventory 57 màn web cũ. Kiểm kê số màn thực tế khi đọc Figma, không coi số màn là số route bắt buộc.
 - [ ] Hoàn thiện onboarding, hồ sơ, thông báo trong app, cài đặt, loading/empty/error/forbidden, từ chối ký và session hết hạn; liên kết đúng các luồng đã xây.
 - [ ] Đánh dấu ngân hàng/MoneyGram/tỷ giá đối tác là mô phỏng ngay trong nhánh liên quan; không hiển thị chuyển fiat thật.
 - [ ] Kiểm tra navigation desktop/mobile, back từ QR/duyệt/quyết toán không gửi giao dịch lại; chạy `npm run test:e2e --workspace=@tourpay/fe -- app-navigation`; commit.
@@ -429,13 +447,13 @@ TP20 là lần chạy tổng hợp và ghi bằng chứng; không thay kiểm th
 - [ ] QR cửa hàng nhận 40 thật và chỉ một lần trên toàn contract, kể cả thử từ quỹ khác.
 - [ ] Hoàn ứng 40 không cộng thêm 40 chi phí; quyết toán cần đủ người xác nhận, thu nợ trước, hoàn đúng và không hoàn trùng.
 - [ ] T01–T30 có kết quả và bằng chứng; frontend mock hoặc trạng thái DB tự sửa không được tính là đạt phần blockchain.
-- [ ] Các màn/nhánh Figma có ánh xạ trong `docs/ui-coverage.md`, có trạng thái loading/empty/error và quyền truy cập phù hợp.
+- [ ] Các màn/nhánh của duy nhất Figma `taFuWMPNXpu50xQrlI26dg` có ánh xạ trong `docs/ui-coverage.md`, có bố cục desktop/mobile/PWA và trạng thái loading/empty/error, quyền truy cập phù hợp; không dùng bản web cũ.
 - [ ] Có đối soát/retry an toàn, TTL/restore, public config và runbook khôi phục; không có secret trong Git/FE/log.
 - [ ] Ngân hàng/MoneyGram vẫn được ghi là mô phỏng; chưa tuyên bố hỗ trợ tiền thật hoặc mainnet.
 
 ## 6. Cách theo dõi tiến độ và phạm vi ưu tiên
 
-Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm chứng → Hoàn tất`; chỉ đánh dấu checkbox sau khi lệnh/kiểm tra thực tế đạt. Mỗi task là một commit có thể review; không gom việc đổi schema, thay ABI và UI không liên quan vào cùng commit lớn.
+Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm chứng → Hoàn tất kỹ thuật`; chỉ đánh dấu checkbox sau khi lệnh/kiểm tra thực tế đạt. Một mốc chỉ chuyển từ `Hoàn tất kỹ thuật → Chờ người dùng nghiệm thu → Đã nghiệm thu` theo phản hồi thực tế của chủ dự án. Đánh dấu xong các task không tự cho phép chuyển mốc. Mỗi task là một commit có thể review; không gom việc đổi schema, thay ABI và UI không liên quan vào cùng commit lớn.
 
 **Ba điểm có thể demo sớm:** sau TP08 có góp quỹ thật; sau TP11 có chi qua hai lượt duyệt; sau TP14 có cửa hàng nhận tiền QR. Sau TP16 có trọn chu trình tiền; TP17–TP21 hoàn thiện tính dùng được, giao diện, vận hành và bàn giao.
 
@@ -445,7 +463,7 @@ Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm ch
 
 ## 7. Tự rà soát kế hoạch trước khi thực hiện
 
-- Phạm vi: tám nhóm yêu cầu và mười quyết định đã được nối tới task; stack FE/BE đúng v1.2; T01–T30 có bảng ánh xạ.
+- Phạm vi: tám nhóm yêu cầu và mười quyết định đã được nối tới task; stack FE/BE theo v1.2, nguồn Figma duy nhất theo v1.3; T01–T30 có bảng ánh xạ.
 - Dữ liệu: amount/ID trên JSON là chuỗi; `netAtomic` được phép âm có chủ ý; tên DTO/action/interface dùng thống nhất giữa các task.
 - Auth: phiên backend không thay chữ ký on-chain; ví đổi/mạng đổi làm mất ngữ cảnh ký cũ; test thiếu auth độc lập với mock.
 - Đồng thời: reserve kiểm tra trên contract; cùng đơn được chống trùng ở registry chung; projector/job có idempotency.

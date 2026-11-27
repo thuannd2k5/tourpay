@@ -3,6 +3,7 @@ node_modules/
 **/.next/
 **/coverage/
 **/*.tsbuildinfo
+**/next-env.d.ts
 **/generated/
 target/
 .env

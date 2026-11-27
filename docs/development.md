@@ -17,6 +17,8 @@
 
 Dependency JS/Rust khóa bằng `package-lock.json`/`Cargo.lock`; dùng `npm ci`, không tự đổi major khi cài. Prisma 7 dùng `prisma/schema.prisma`, cấu hình URL tại `be/prisma.config.ts`, generated client CommonJS tại `be/src/generated/prisma` và `@prisma/adapter-pg`. Không dùng hướng dẫn Prisma 8 để chạy migration của dự án này.
 
+`fe/next-env.d.ts` do Next.js tự sinh, không theo dõi trong Git. `dev`, `build` hoặc `next typegen` sẽ tạo lại file này; script typecheck FE chạy `next typegen` trước TypeScript để vẫn dùng được trên checkout mới. Không cần commit lại file khi chuyển giữa dev/build.
+
 Rust 1.100.0 có trên máy gặp lỗi metadata `core` trong derive `thiserror` của dependency Soroban; cùng source đã build/test được bằng 1.95.0. Pin chỉ áp dụng cho dự án, không thay default Rust của máy. Cài bằng `rustup toolchain install 1.95.0 --profile minimal --component rustfmt --target wasm32v1-none` nếu máy chưa có.
 
 ## Biến môi trường

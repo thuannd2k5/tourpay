@@ -1,8 +1,8 @@
 import type { DemoNetworkView, WalletBalanceView, PreparedTransaction, TransactionView } from '@tourpay/shared-types';
 import type { IntentApi } from './transaction-flow';
-const apiUrl=process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+import { currentApiBaseUrl } from './api-origin';
 export async function apiRequest<T>(path:string,options?:RequestInit):Promise<T> {
-  const response=await fetch(`${apiUrl}${path}`,{...options,cache:'no-store',signal:AbortSignal.timeout(20000)});
+  const response=await fetch(`${currentApiBaseUrl()}${path}`,{...options,credentials:'include',cache:'no-store',signal:AbortSignal.timeout(20000)});
   if(!response.ok) {
     const body=await response.json().catch(()=>null) as {message?:string}|null;
     throw new Error(body?.message ?? 'Không kết nối được API. Hãy thử kiểm tra lại.');

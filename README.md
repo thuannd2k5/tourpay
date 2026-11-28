@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch theo nhóm trên Stellar testnet. FE Next.js responsive/PWA, BE NestJS REST API, PostgreSQL/Prisma và smart contract Rust/Soroban.
 
-**Phạm vi hiện tại: Mốc 2 - ví và giao dịch Testnet, đang kiểm chứng/nghiệm thu.** Đã có kết nối Varial/Freighter trên desktop, số dư thật, trustline DEMOUSD, thử chuyển 1 DEMOUSD qua SAC và đối soát trạng thái. Chưa có phiên đăng nhập bằng ví, góp quỹ, phê duyệt hay QR đơn hàng. Contract TourPay vẫn là scaffold; SAC token đã triển khai riêng.
+**Phạm vi hiện tại: Mốc 2 - ví và giao dịch Testnet, chờ nghiệm thu bản trình bày cập nhật.** Đã có kết nối Varial/Freighter desktop, WalletConnect iPhone/Safari, số dư thật, trustline DEMOUSD, thử chuyển 1 DEMOUSD qua SAC và đối soát trạng thái. Người dùng đã thử thành công chuyển tiền, từ chối ký và tải lại Safari. [Đã đối chiếu giao diện ví với Figma](docs/design/02-wallet-figma-review.md). Chưa bắt đầu Mốc 3: phiên đăng nhập bằng ví, góp quỹ, phê duyệt và QR đơn hàng chưa triển khai. Contract TourPay vẫn là scaffold; SAC token đã triển khai riêng.
 
 ## Chạy trên Windows / PowerShell
 

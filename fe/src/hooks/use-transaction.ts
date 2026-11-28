@@ -9,7 +9,7 @@ export function useTransaction(address:string,adapter:WalletAdapter) {
   const [flow]=useState(()=>{
     const key=`tourpay:testnet:intent:${address}`,legacy=sessionStorage.getItem(key);
     if(!localStorage.getItem(key) && legacy) localStorage.setItem(key,legacy);
-    return new TransactionFlow(intentApi,localStorage,address,adapter.contextGuard(address));
+    return new TransactionFlow(intentApi,localStorage,address,adapter.contextGuard(address),adapter.reuseSignedXdr!==false);
   });
   const queryClient=useQueryClient();
   const status=useQuery({queryKey:['wallet',address,'transaction'],queryFn:()=>flow.reconcile(),retry:false,refetchInterval:query=>query.state.data && ['SUBMITTED','PENDING','UNKNOWN'].includes(query.state.data.status)?3000:false});

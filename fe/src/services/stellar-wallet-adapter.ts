@@ -13,6 +13,7 @@ export class StellarWalletAdapter implements WalletAdapter {
   private listeners=new Set<(session:WalletSession|null)=>void>();
   private stopWatch?:()=>void;
   constructor(private readonly port:WalletPort) {}
+  get reuseSignedXdr():boolean {return this.port.reuseSignedXdr!==false;}
 
   private publish(session:WalletSession|null) { this.session=session;for(const listener of this.listeners) listener(session); }
   private invalidate() { this.revision++;this.publish(null); }

@@ -1,9 +1,9 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+import { currentApiBaseUrl } from '../services/api-origin';
 export function HealthCheck() {
   const {data, isPending, error, refetch} = useQuery({queryKey:['health'], queryFn: async () => {
-    const response = await fetch(`${apiUrl}/health/ready`, {cache:'no-store'});
+    const response = await fetch(`${currentApiBaseUrl()}/health/ready`, {credentials:'include',cache:'no-store'});
     if (!response.ok) throw new Error('Backend hoặc database chưa sẵn sàng');
     return response.json() as Promise<{status:string; database:string}>;
   }, retry: false});

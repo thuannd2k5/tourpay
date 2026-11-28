@@ -7,7 +7,7 @@ export interface IntentApi {
 interface StoredIntent {clientRequestId:string;token:string;action:ChainAction;prepared?:PreparedTransaction;signedXdr?:string;view?:TransactionView}
 const terminal=(view?:TransactionView)=>!!view && ['SUCCESS','FAILED','EXPIRED'].includes(view.status);
 export class TransactionFlow {
-  constructor(private api:IntentApi,private storage:Storage,private actor:string,private assertCurrent:()=>Promise<void>) {}
+  constructor(private api:IntentApi,private storage:Storage,private actor:string,private assertCurrent:()=>Promise<void>,private reuseSignedXdr=true) {}
   private key() {return `tourpay:testnet:intent:${this.actor}`;}
   private read():StoredIntent|null {const value=this.storage.getItem(this.key());return value ? JSON.parse(value) as StoredIntent : null;}
   private save(record:StoredIntent,replace=false) {
@@ -26,6 +26,7 @@ export class TransactionFlow {
   private async execute(action:ChainAction,sign:(xdr:string,network:string)=>Promise<string>):Promise<TransactionView> {
     await this.assertCurrent();
     let record=this.read();
+    if(record && !this.reuseSignedXdr && record.signedXdr) {delete record.signedXdr;this.save(record);}
     if(record && !terminal(record.view) && JSON.stringify(record.action)!==JSON.stringify(action)) throw new Error('An unfinished transaction must be reconciled first');
     if(record?.view && !terminal(record.view) && record.view.status!=='PREPARED') throw new Error('An unfinished transaction must be reconciled first');
     if(!record || terminal(record.view)) {
@@ -34,9 +35,10 @@ export class TransactionFlow {
     }
     if(!record.prepared) {record.prepared=await this.api.prepare(this.actor,record.clientRequestId,record.action,record.token);this.save(record);}
     await this.assertCurrent();
-    if(!record.signedXdr) {record.signedXdr=await sign(record.prepared.unsignedXdr,record.prepared.networkPassphrase);this.save(record);}
+    let signedXdr=record.signedXdr;
+    if(!signedXdr) {signedXdr=await sign(record.prepared.unsignedXdr,record.prepared.networkPassphrase);if(this.reuseSignedXdr) {record.signedXdr=signedXdr;this.save(record);}}
     await this.assertCurrent();
-    record.view=await this.api.submit(record.prepared.intentId,record.signedXdr,record.token);
+    record.view=await this.api.submit(record.prepared.intentId,signedXdr,record.token);
     if(record.view.status!=='PREPARED') delete record.signedXdr;
     this.save(record);
     return record.view;

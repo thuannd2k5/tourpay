@@ -1,6 +1,7 @@
 export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
 export interface WalletSession { address: string; networkPassphrase: string }
 export interface WalletAdapter {
+  readonly reuseSignedXdr?:boolean;
   connect(): Promise<WalletSession>;
   signTransaction(xdr: string, networkPassphrase: string): Promise<string>;
   signMessage(message: string): Promise<string>;
@@ -9,6 +10,7 @@ export interface WalletAdapter {
   contextGuard(address:string):()=>Promise<void>;
 }
 export interface WalletPort {
+  readonly reuseSignedXdr?:boolean;
   isConnected(): Promise<{isConnected:boolean;error?:unknown}>;
   requestAccess(): Promise<{address:string;error?:unknown}>;
   getAddress(): Promise<{address:string;error?:unknown}>;

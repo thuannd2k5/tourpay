@@ -1,6 +1,6 @@
 # Tích hợp ví TourPay — Mốc 2
 
-SDK đã khóa: `@stellar/varial-sdk 7.0.0` (ví Varial, tên mới của Freighter), `@stellar/stellar-sdk 17.4.0`. Adapter nội bộ: `WalletAdapter` tại `fe/src/services/wallet-adapter.ts`. Đường kết nối hiện tại là extension trên Chrome/Edge desktop, không phải WalletConnect.
+SDK đã khóa: `@stellar/varial-sdk 7.0.0` (ví Varial, tên mới của Freighter), `@stellar/stellar-sdk 17.4.0`; mobile thêm `@walletconnect/sign-client 2.26.1`. Adapter nội bộ: `WalletAdapter` tại `fe/src/services/wallet-adapter.ts`. Desktop dùng extension; lựa chọn WalletConnect cho ví iPhone đã thêm, đang kiểm chứng thực tế. Xem [runbook iPhone](runbooks/iphone-wallet.md).
 
 Adapter xin quyền kết nối, đọc địa chỉ/mạng, ký giao dịch, ký message và ngắt kết nối. Trước và sau cửa sổ ký đều kiểm tra lại địa chỉ và passphrase. Khi thay ví/mạng, context và cache ví bị xóa; kết quả ký từ context cũ không được submit. `signMessage` mới là khả năng adapter, chưa phải đăng nhập; challenge/session thuộc TP07.
 
@@ -22,7 +22,7 @@ FE có “Tiếp tục giao dịch đang mở” khi cần ký/gửi lại cùng
 - Không hỗ trợ tài khoản multisig/fee-bump/đổi khóa ký trong bản thử này; ví demo ký bằng khóa public account thông thường.
 - Số tiền dùng chuỗi đơn vị nguyên, BE kiểm tra cent và số dương. Phí XLM tách khỏi DEMOUSD.
 - Chuyển thử là ví cá nhân → cửa hàng, chưa qua quỹ TourPay, chưa có phê duyệt hoặc QR đơn hàng.
-- Mobile: bố cục responsive đã thử; **chưa có đường ký ví trên thiết bị mobile thật**. Checklist TP04 chưa đóng. Interface kế hoạch yêu cầu chứng minh trước TP19; cần thống nhất cách kết nối mobile và kiểm chứng thiết bị trước khi đánh dấu phần này hoàn thành.
-- Figma: chỉ dùng file `taFuWMPNXpu50xQrlI26dg`. Đã đọc component foundations tại node `2:478`: Be Vietnam Pro, nền `#eef0ff`, primary `#1033ff`, text `#0a1440`, card radius 20, button height 48/radius 14. MCP hết hạn mức trước khi truy xuất frame ví. Bố cục ví hiện tại dùng các foundations này; **chưa xác nhận khớp hoàn toàn frame ví**, không lấy bản web cũ thay thế.
+- Mobile: đã có adapter/QR WalletConnect, iPhone ký trustline/chuyển SAC thành công qua HTTPS, người dùng đã xác nhận chuyển từ Safari, từ chối ký và tải lại/phục hồi đúng. Từng bị Varial chặn HTTP và gặp vòng lặp email Quick Tunnel; dùng HTTPS tạm công khai cho buổi test sau khi chủ dự án đồng ý. Bằng chứng ở biên bản Mốc 2. PWA cài đặt chưa thử, thuộc TP19.
+- Figma: chỉ dùng file `taFuWMPNXpu50xQrlI26dg`. Đã đọc component foundations tại node `2:478`: Be Vietnam Pro, nền `#eef0ff`, primary `#1033ff`, text `#0a1440`, card radius 20, button height 48/radius 14. Đã đối chiếu trực tiếp prototype các frame ví `2:198`, `2:233`, `2:268` và chỉnh trình bày theo các thành phần dùng chung. MCP hết hạn mức đọc lớp riêng của frame ví; không tuyên bố khớp từng pixel toàn bộ app. [Ảnh, khác biệt có chủ đích và kết quả kiểm chứng](design/02-wallet-figma-review.md).
 
 Nguồn SDK: [tài liệu ví Stellar](https://github.com/stellar/freighter-developer-docs). Cách thử thực tế và bằng chứng riêng cho CLI/extension ở [biên bản Mốc 2](milestones/02-wallet-testnet.md).

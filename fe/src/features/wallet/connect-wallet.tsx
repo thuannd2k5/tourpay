@@ -1,34 +1,58 @@
 'use client';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TxStatus } from '@tourpay/shared-types';
 import { readBalances, readDemoConfig } from '../../services/api-client';
 import { useTransaction } from '../../hooks/use-transaction';
-import { useWallet } from './wallet-provider';
+import { useWallet, type WalletMethod } from './wallet-provider';
+import { WalletConnectPairing } from './walletconnect-pairing';
 const statusLabels:Record<TxStatus,string>={PREPARED:'Chờ ký và gửi giao dịch',SUBMITTED:'Đã gửi · đang đối soát',PENDING:'Đang chờ mạng xác nhận',UNKNOWN:'Chưa xác định · cần kiểm tra lại',SUCCESS:'Giao dịch thành công',FAILED:'Giao dịch thất bại trên mạng',EXPIRED:'Giao dịch hết hạn, chưa được mạng ghi nhận'};
 function message(error:unknown) {
   const value=error instanceof Error?error.message:'Không thực hiện được thao tác';
+  if(/requires HTTPS/.test(value)) return 'Ví iPhone cần mở TourPay bằng địa chỉ HTTPS thử nghiệm. Kết nối từ localhost HTTP chưa hỗ trợ ký trên Varial Mobile.';
   if(/Failed to fetch|NetworkError|fetch failed/i.test(value)) return 'Tạm mất kết nối API. Bấm Làm mới để đọc lại số dư; không cần ký lại giao dịch đã thành công.';
-  if(/select Testnet/.test(value)) return 'Hãy chuyển ví sang Testnet rồi kết nối lại.';
+  if(/select Testnet|switch.*Testnet/i.test(value)) return 'Hãy chuyển ví sang Testnet rồi kết nối lại.';
   if(/Install or unlock/.test(value)) return 'Hãy cài hoặc mở khóa Varial / Freighter trên trình duyệt này.';
   if(/rejected|denied|declined/i.test(value)) return 'Bạn đã từ chối thao tác trong ví. Có thể thử lại khi sẵn sàng.';
   if(/changed|cancelled/i.test(value)) return 'Ví hoặc mạng đã thay đổi. Hãy kết nối lại.';
   if(/unfinished/i.test(value)) return 'Có giao dịch chưa hoàn tất. Hãy kiểm tra trạng thái trước khi tạo giao dịch mới.';
   return value;
 }
-function WalletIcon() {return <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h15v13H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13v3M19 11h-5v5h7v-5h-2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/><circle cx="17" cy="13.5" r=".8" fill="currentColor"/></svg>;}
 export function ConnectWallet() {
-  const {adapter,session}=useWallet();
+  const {adapter,session,pairingUri,method,selectWallet}=useWallet();
   const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null);
-  async function connect() {setBusy(true);setError(null);try{await adapter.connect();}catch(error){setError(error);}finally{setBusy(false);}}
-  return <div className="wallet-layout"><section className="tp-card connection-card">
-    <div className="wallet-icon"><WalletIcon/></div><p className="eyebrow">VÍ CÁ NHÂN</p>
-    <h1>Kết nối ví của bạn</h1><p className="description">Chuẩn bị DEMOUSD để cùng nhóm khám phá chuyến đi tiếp theo.</p>
-    <div className="network-label"><span/> Stellar Testnet</div>
-    {session ? <><p className="connection-status">Đã kết nối</p><p className="public-address">{session.address}</p><button className="tp-button secondary" disabled={busy} onClick={()=>void adapter.disconnect()}>Ngắt kết nối</button></> : <><button className="tp-button primary" disabled={busy} onClick={()=>void connect()}>{busy?'Đang mở ví…':'Kết nối Varial / Freighter'}</button><p className="support-text">Sử dụng tiện ích ví trên Chrome hoặc Edge máy tính.</p><a className="text-link" href="https://chromewebstore.google.com/detail/varial-wallet/bcacfldlkkdogcmkkibnjlakofdplcbk" target="_blank" rel="noreferrer">Cài đặt ví Varial ↗</a><p className="support-text">Trên điện thoại: phần ký giao dịch chưa được hỗ trợ trong bản này.</p></>}
-    {error!=null && <p role="alert" className="tp-error">{message(error)}</p>}
-    <p className="support-text safety-note">Chỉ dùng tài sản thử nghiệm. Khóa riêng và cụm từ khôi phục được giữ trong ví của bạn.</p>
-  </section>{session ? <WalletActions key={session.address} address={session.address}/> : <section className="tp-card steps-card"><p className="eyebrow">BẮT ĐẦU VỚI TOURPAY</p><h2>Sẵn sàng cho chuyến đi</h2><ol className="setup-steps"><li><span>01</span><div><strong>Kết nối ví Testnet</strong><p>Chọn đúng tài khoản và mạng trong ví.</p></div></li><li><span>02</span><div><strong>Cho phép nhận DEMOUSD</strong><p>Ký xác nhận thêm tài sản vào ví.</p></div></li><li><span>03</span><div><strong>Thử gửi đến cửa hàng demo</strong><p>Xem trạng thái và số dư sau khi mạng xác nhận.</p></div></li></ol></section>}</div>;
+  async function connect(method:WalletMethod) {setBusy(true);setError(null);try{const target=await selectWallet(method);await target.connect();}catch(error){setError(error);}finally{setBusy(false);}}
+  const cancel=useCallback(()=>{void adapter.disconnect();},[adapter]);
+  const connectionFailed=error!=null && !session;
+  return <>
+    <div className="wallet-page-heading">
+      <h1>{session?'Kết nối thành công':connectionFailed?'Lỗi kết nối ví':'Kết nối ví'}</h1>
+      <p>Đi cùng nhau · Chi rõ ràng</p>
+    </div>
+    <div className="wallet-layout"><section className="connection-card" aria-label="Kết nối ví cá nhân">
+      <div className={`wallet-hero${connectionFailed?' connection-failed':''}`}>
+        <p>{session?'KẾT NỐI THÀNH CÔNG':connectionFailed?'CHƯA KẾT NỐI':'VÍ CÁ NHÂN'}</p>
+        <h2>{session?'Ví đã sẵn sàng':connectionFailed?'Thử lại nhé':'Kết nối an toàn'}</h2>
+        <p>{session?`${session.address.slice(0,6)}…${session.address.slice(-4)} · Stellar Testnet`:connectionFailed?'Kiểm tra lại ví và kết nối của bạn.':'Tài khoản demo · Mạng thử nghiệm'}</p>
+      </div>
+      {connectionFailed?<div className="wallet-information-card wallet-notice" role="alert"><h3>Kết nối chưa hoàn tất</h3><p>{message(error)}</p></div>:<><div className="wallet-information-card">
+        {session?<><p className="connection-status">Đã kết nối{method==='walletconnect'?' · Ví điện thoại':''}</p><p className="public-address">{session.address}</p></>:<><h3>Ví TourPay Testnet</h3><p>Kết nối ví để đọc số dư DEMOUSD của bạn.</p></>}
+        <div className="network-label"><span/> Stellar Testnet</div>
+      </div>
+      <div className="wallet-information-card wallet-notice">
+        <h3>{session?'Bạn kiểm soát mọi giao dịch':'Không yêu cầu khóa bí mật'}</h3>
+        <p>{session?'Luôn kiểm tra số tiền và người nhận trước khi ký.':'Khóa riêng và cụm từ khôi phục được giữ trong ví của bạn.'}</p>
+      </div></>}
+      {session ? <button className="tp-button secondary" disabled={busy} onClick={()=>void adapter.disconnect()}>Ngắt kết nối</button> : <>
+        <button className="tp-button secondary wallet-connect-mobile" disabled={busy} onClick={()=>void connect('walletconnect')}>{busy && method==='walletconnect'?'Đang chờ ví điện thoại…':connectionFailed?'Thử lại · iPhone / WalletConnect':'Kết nối ví iPhone / WalletConnect'}</button>
+        <button className="tp-button primary wallet-connect-extension" disabled={busy} onClick={()=>void connect('extension')}>{busy && method==='extension'?'Đang mở ví…':connectionFailed?'Thử lại · Varial / Freighter':'Kết nối Varial / Freighter'}</button>
+        <p className="support-text extension-help">Tiện ích ví trên Chrome hoặc Edge máy tính. <a className="text-link" href="https://chromewebstore.google.com/detail/varial-wallet/bcacfldlkkdogcmkkibnjlakofdplcbk" target="_blank" rel="noreferrer">Cài đặt ví ↗</a></p>
+        {busy && !pairingUri && <button className="text-link check-status" onClick={cancel}>Hủy kết nối</button>}
+      </>}
+      {pairingUri && <WalletConnectPairing key={pairingUri.split('@')[0]} uri={pairingUri} onCancel={cancel}/>}
+      {error!=null && !connectionFailed && <p role="alert" className="tp-error">{message(error)}</p>}
+    </section>{session ? <WalletActions key={session.address} address={session.address}/> : <section className="tp-card steps-card"><p className="eyebrow">BẮT ĐẦU VỚI TOURPAY</p><h2>Sẵn sàng cho chuyến đi</h2><ol className="setup-steps"><li><span>01</span><div><strong>Kết nối ví Testnet</strong><p>Chọn đúng tài khoản và mạng trong ví.</p></div></li><li><span>02</span><div><strong>Cho phép nhận DEMOUSD</strong><p>Ký xác nhận thêm tài sản vào ví.</p></div></li><li><span>03</span><div><strong>Thử gửi đến cửa hàng demo</strong><p>Xem trạng thái và số dư sau khi mạng xác nhận.</p></div></li></ol></section>}</div>
+  </>;
 }
 function WalletActions({address}:{address:string}) {
   const {adapter}=useWallet();
@@ -53,7 +77,7 @@ function WalletActions({address}:{address:string}) {
     </>}
     <div aria-live="polite" className="transaction-status">
       {transaction.busy && <p>Đang xử lý… Hãy kiểm tra cửa sổ ví nếu có yêu cầu ký.</p>}
-      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3>{view.txHash && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
+      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3>{view.txHash && view.status!=='PREPARED' && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
       {transaction.pendingAction && (!view || view.status==='PREPARED') && <button className="tp-button secondary" disabled={transaction.busy} onClick={()=>void execute('resume')}>Tiếp tục giao dịch đang mở</button>}
       {(view || transaction.pendingAction) && <button className="text-link check-status" disabled={transaction.busy} onClick={()=>void transaction.refresh()}>Kiểm tra trạng thái giao dịch</button>}
       {(localError || transaction.error) && <p role="alert" className="tp-error">{message(localError || transaction.error)}</p>}

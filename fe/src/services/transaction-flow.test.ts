@@ -53,4 +53,18 @@ describe('recoverable transaction flow',()=>{
     await expect(f.flow.run(action,async()=> 'signed')).rejects.toThrow(/context changed/);
     expect(f.calls.submit).toBe(1);
   });
+  it('requests a fresh mobile signature on an unaccepted signed retry',async()=>{
+    const f=fixture();let signatures=0;f.control.submitTimeout=true;
+    const flow=new TransactionFlow(f.api,sessionStorage,'wallet-A',f.guard,false);
+    const sign=async()=>{signatures++;return 'signed';};
+    await expect(flow.run(action,sign)).rejects.toThrow('submit timeout');
+    await expect(flow.run(action,sign)).rejects.toThrow('submit timeout');
+    expect(signatures).toBe(2);expect(new Set(f.ids).size).toBe(1);
+  });
+  it('does not let an extension reuse an unaccepted mobile signature',async()=>{
+    const f=fixture();let signatures=0;f.control.submitTimeout=true;const sign=async()=>{signatures++;return 'signed';};
+    await expect(new TransactionFlow(f.api,sessionStorage,'wallet-A',f.guard,false).run(action,sign)).rejects.toThrow();
+    await expect(new TransactionFlow(f.api,sessionStorage,'wallet-A',f.guard,true).run(action,sign)).rejects.toThrow();
+    expect(signatures).toBe(2);
+  });
 });

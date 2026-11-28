@@ -13,7 +13,7 @@ function fixture() {
   const requests:string[]=[];
   const port:WalletPort={isConnected:async()=>({isConnected:true}),requestAccess:async()=>({address:state.address}),getAddress:async()=>({address:state.address}),getNetworkDetails:async()=>({networkPassphrase:state.networkPassphrase}),signTransaction:async()=>({signedTxXdr:'',signerAddress:state.address,error:{message:'User declined'}}),signMessage:async()=>({signedMessage:null,signerAddress:state.address}),disconnect:async()=>({}),watch:cb=>{watcher=cb;return()=>{watcher=undefined;};}};
   vi.stubGlobal('fetch',async(url:string,options?:RequestInit)=>{
-    const path=new URL(url).pathname;requests.push(path);
+    const path=new URL(url,window.location.origin).pathname.replace(/^\/api\/backend/,'');requests.push(path);
     const value=path.endsWith('/demo/config')?{ready:true,networkPassphrase:TESTNET_PASSPHRASE,assetCode:'DEMOUSD',issuer:Keypair.random().publicKey(),sacId:'C',merchantAddress:Keypair.random().publicKey()}:path.endsWith('/balances')?{address:state.address,funded:true,trustline:false,xlmBalance:'10000',demoUsdBalance:'0'}:path==='/v1/transaction-intents'?{intentId:'intent-1',unsignedXdr:'unsigned',networkPassphrase:TESTNET_PASSPHRASE,expiresAt:new Date(Date.now()+180000).toISOString()}:{intentId:'intent-1',status:'PREPARED',txHash:'a'.repeat(64),errorCode:null};
     if(options?.body) JSON.parse(String(options.body));
     return new Response(JSON.stringify(value),{status:200});

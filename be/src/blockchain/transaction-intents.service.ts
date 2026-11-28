@@ -1,15 +1,16 @@
-import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Networks } from '@stellar/stellar-sdk';
 import type { PrepareIntentInput, PreparedTransaction, TransactionView } from '@tourpay/shared-types';
 import { IntentRepository, type IntentRecord } from './intent-repository';
 import { StellarGateway, type GatewayPort } from './stellar-gateway';
 import { validateAction, verifySignedEnvelope } from './transaction-validation';
+import {FundsService} from '../modules/funds/funds.service';
 const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 const uuid=(value:unknown):value is string=>typeof value==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 @Injectable()
 export class TransactionIntentsService {
-  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort) {}
+  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort,@Optional() @Inject(FundsService) private readonly funds?:FundsService) {}
   private token(token:unknown):string {if(typeof token!=='string' || !/^[0-9a-f]{64}$/.test(token)) throw new BadRequestException('A 32-byte intent access token is required');return token;}
   private authorize(row:IntentRecord,token:string) {
     const expected=row.capabilityHash;
@@ -35,8 +36,9 @@ export class TransactionIntentsService {
     }
     await this.repository.expirePrepared(input.actor);
     if(await this.repository.findActive(input.actor)) throw new ConflictException('This wallet has an unfinished transaction. Reconcile it before preparing another.');
+    if('tripId' in action.input){if(!this.funds)throw new ForbiddenException('Fund actions unavailable');await this.funds.authorize(input.actor,action as import('@tourpay/shared-types').FundAction);}
     const tx=await this.gateway.prepare(input.actor,action);
-    const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action};
+    const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action,...('tripId' in action.input?{tripId:action.input.tripId,actionInput:{...action.input}}: {})};
     try {return this.prepared(await this.repository.create(data));}
     catch(error) {if(error && typeof error==='object' && 'code' in error && error.code==='P2002') throw new ConflictException('A concurrent transaction is already prepared for this wallet');throw error;}
   }

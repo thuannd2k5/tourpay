@@ -6,6 +6,7 @@ node_modules/
 **/next-env.d.ts
 **/generated/
 target/
+contracts/tourpay/test_snapshots/
 .env
 .env.*
 !.env.example

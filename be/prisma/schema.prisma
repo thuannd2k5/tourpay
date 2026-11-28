@@ -75,6 +75,8 @@ model Trip {
   network String?
   contractId String? @db.VarChar(56)
   fundId Decimal? @db.Decimal(20, 0)
+  fundSyncedLedger BigInt?
+  chainCheckedAt DateTime?
   createdAt DateTime @default(now())
   members TripMember[]
   intents TransactionIntent[]
@@ -138,6 +140,7 @@ model SyncCursor {
   network String
   contractId String @db.VarChar(56)
   lastLedger BigInt
+  eventCursor String?
   updatedAt DateTime @updatedAt
   @@unique([network, contractId])
 }

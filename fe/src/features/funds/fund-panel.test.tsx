@@ -1,0 +1,43 @@
+import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest';
+import {render,screen,cleanup,waitFor} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import type {FundContext,TripView} from '@tourpay/shared-types';
+import {FundPanel,displayFundAmount} from './fund-panel';
+import {TripDetail} from '../trips/trips-client';
+const state=vi.hoisted(()=>({address:'owner',wallet:'owner',execute:vi.fn(),busy:false,pendingAction:null}));
+vi.mock('../auth/auth-provider',()=>({useAuth:()=>({session:{userId:'u1',address:state.address}})}));
+vi.mock('../wallet/wallet-provider',()=>({useWallet:()=>({session:state.wallet?{address:state.wallet}:null,adapter:{}})}));
+vi.mock('../../hooks/use-transaction',()=>({useTransaction:()=>({execute:state.execute,busy:state.busy,pendingAction:state.pendingAction,refresh:vi.fn(),view:null,error:null})}));
+const trip:TripView={id:'trip1',name:'Chuyến đi',description:null,destination:null,startDate:null,endDate:null,ownerAddress:'owner',proposedFundId:'12',suggestedContributionAtomic:'1000000000',state:'ACTIVE',fundId:'12',contractId:'contract',members:['owner','b','c'].map(address=>({address,displayName:null,accepted:true,role:address==='owner'?'OWNER':'MEMBER'}))};
+const context=():FundContext=>({contractId:'contract',history:[],fund:{id:'12',ownerAddress:'owner',state:'ACTIVE',memberAddresses:['owner','b','c'],invitedAddresses:[],contributions:[{address:'owner',amountAtomic:'1000000000'}],balanceAtomic:'4000000000',reservedAtomic:'0',ledger:'123'}});
+function mount(data:FundContext){vi.stubGlobal('fetch',async()=>new Response(JSON.stringify(data)));const client=new QueryClient({defaultOptions:{queries:{retry:false}}});render(<QueryClientProvider client={client}><FundPanel trip={trip}/></QueryClientProvider>);return client;}
+describe('fund actions UI',()=>{
+  beforeEach(()=>{state.address='owner';state.wallet='owner';state.execute.mockReset();state.busy=false;state.pendingAction=null;});afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+  it('uses authoritative balance and submits only the explicitly entered whole-cent contribution',async()=>{
+    const client=mount(context());await screen.findByText('400.00');expect(state.execute).not.toHaveBeenCalled();
+    const input=screen.getByLabelText(/^Số tiền góp · DEMOUSD/);await userEvent.clear(input);await userEvent.type(input,'12.35');await userEvent.click(screen.getByRole('button',{name:'Ký góp quỹ'}));
+    expect(state.execute).toHaveBeenCalledWith({action:'CONTRIBUTE',input:{tripId:'trip1',fundId:'12',contractId:'contract',amountAtomic:'123500000'}});
+    client.clear();
+  });
+  it('rejects amounts with extra decimals without asking the wallet to sign',async()=>{
+    const client=mount(context());const input=await screen.findByLabelText(/^Số tiền góp · DEMOUSD/);await userEvent.clear(input);await userEvent.type(input,'1.234');await userEvent.click(screen.getByRole('button',{name:'Ký góp quỹ'}));await screen.findByRole('alert');expect(state.execute).not.toHaveBeenCalled();client.clear();
+  });
+  it('keeps activation disabled until enough members accepted every invitation',async()=>{
+    const data=context();data.fund={...data.fund!,state:'DRAFT',memberAddresses:['owner','b'],invitedAddresses:['c']};const client=mount(data);
+    expect((await screen.findByRole('button',{name:'Kích hoạt và khóa danh sách'})).hasAttribute('disabled')).toBe(true);expect(state.execute).not.toHaveBeenCalled();client.clear();
+  });
+  it('shows read-only data when the connected wallet does not match the signed session',async()=>{
+    state.wallet='other';const client=mount(context());await screen.findByText('400.00');expect(screen.queryByRole('button',{name:'Ký góp quỹ'})).toBeNull();expect(state.execute).not.toHaveBeenCalled();client.clear();
+  });
+  it('refreshing balances never starts a contribution',async()=>{
+    const client=mount(context());await screen.findByText('400.00');await userEvent.click(screen.getByRole('button',{name:'Làm mới quỹ'}));await waitFor(()=>expect(state.execute).not.toHaveBeenCalled());client.clear();
+  });
+  it('formats aggregate balances larger than an individual classic account limit exactly',()=>expect(displayFundAmount('10000000000000000000')).toBe('1000000000000.00'));
+  it('refreshes trip state and members when the fund read verifies a newer on-chain projection',async()=>{
+    let verified=false;const data=context(),draft={...trip,name:'Chuyến đi',state:'DRAFT',members:[{address:'owner',accepted:false,role:'OWNER'}]},active={...draft,state:'ACTIVE',fundId:'12',contractId:'contract',members:['owner','b','c'].map(address=>({address,accepted:true,role:address==='owner'?'OWNER':'MEMBER'}))};
+    vi.stubGlobal('fetch',async(url:string)=>{if(url.endsWith('/fund')){verified=true;return new Response(JSON.stringify(data));}return new Response(JSON.stringify(verified?active:draft));});
+    const client=new QueryClient({defaultOptions:{queries:{retry:false}}});render(<QueryClientProvider client={client}><TripDetail id="trip1"/></QueryClientProvider>);
+    await screen.findByText('400.00');await screen.findByText('ĐANG DIỄN RA');await screen.findByRole('heading',{name:'Thành viên · 3'});client.clear();
+  });
+});

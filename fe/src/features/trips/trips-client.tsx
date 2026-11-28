@@ -7,6 +7,7 @@ import type { TripInput,TripView } from '@tourpay/shared-types';
 import { formatMoney } from '@tourpay/validators';
 import { tripsApi } from '../../services/trips-api';
 import { useAuth } from '../auth/auth-provider';
+import {FundPanel} from '../funds/fund-panel';
 const states={DRAFT:'Bản nháp',ACTIVE:'Đang diễn ra',SETTLING:'Đang quyết toán',CLOSED:'Đã kết thúc'};
 const errorText=(error:unknown)=>error instanceof Error?error.message:'Không tải được dữ liệu. Hãy thử lại.';
 export function SignInRequired(){return <section className="trip-stack"><div className="wallet-page-heading"><h1>Đăng nhập TourPay</h1><p>Kết nối và đăng nhập bằng ví để xem chuyến đi của bạn.</p></div><Link href="/" className="tp-button primary">Kết nối và đăng nhập bằng ví</Link></section>;}
@@ -50,7 +51,7 @@ export function TripDetail({id}:{id:string}){
   if(editing)return <section className="trip-stack"><div className="wallet-page-heading"><h1>Chỉnh sửa chuyến đi</h1></div><TripForm initial={trip} onCancel={()=>setEditing(false)} onSaved={()=>{setEditing(false);void query.refetch();void client.invalidateQueries({queryKey:['trips']});}}/></section>;
   return <section className="trip-stack"><div className="wallet-page-heading"><h1>Tổng quan chuyến đi</h1><p>{trip.destination??'Hành trình của bạn'}{trip.startDate?` · ${trip.startDate} – ${trip.endDate}`:''}</p></div><div className="wallet-hero"><p>{states[trip.state].toUpperCase()}</p><h2>{trip.name}</h2><p>{trip.description??'Một chuyến đi. Một quỹ chung.'}</p></div>
     <div className="wallet-information-card"><h3>Thành viên · {trip.members.length}</h3><ul className="trip-members">{trip.members.map(m=><li key={m.address}><strong>{m.displayName??`${m.address.slice(0,6)}…${m.address.slice(-4)}`}</strong><span>{m.role==='OWNER'?'Trưởng nhóm':'Thành viên'} · {m.accepted?'Đã xác nhận':'Chờ xác nhận trên Stellar'}</span><details><summary>Địa chỉ ví</summary><p className="public-address">{m.address}</p></details></li>)}</ul></div>
-    {!trip.fundId&&<div className="wallet-information-card wallet-notice"><h3>Chuyến đi đang ở bản nháp</h3><p>Chưa có quỹ được xác nhận trên Stellar. Số tiền dự kiến chưa phải tiền đã góp.</p></div>}
+    <FundPanel trip={trip}/>
     {trip.ownerAddress===auth.session.address&&<button className="tp-button secondary" onClick={()=>setEditing(true)}>Chỉnh sửa chuyến đi</button>}
     <button className="text-link" disabled={query.isFetching} onClick={()=>void query.refetch()}>Làm mới chuyến đi</button>
   </section>;

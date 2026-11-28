@@ -26,7 +26,9 @@
     "postinstall": "npm run db:generate",
     "demo:setup": "tsx infrastructure/stellar/setup-demo-asset.ts",
     "demo:setup:new": "tsx infrastructure/stellar/setup-demo-asset.ts --new-environment",
-    "demo:seed": "tsx infrastructure/stellar/seed-demo-wallets.ts"
+    "demo:seed": "tsx infrastructure/stellar/seed-demo-wallets.ts",
+    "demo:deploy:funds": "tsx infrastructure/stellar/deploy-funds.ts",
+    "demo:prove:funds": "tsx infrastructure/stellar/prove-funds.ts"
   },
   "overrides": {
     "effect": "3.22.5",

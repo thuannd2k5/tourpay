@@ -12,7 +12,7 @@
 
 **Nguồn thiết kế duy nhất:** [TourPay Mobile - Quỹ du lịch + QR Demo](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478), file key `taFuWMPNXpu50xQrlI26dg`, node bắt đầu `2:478`. Dùng bản này cho cả desktop, mobile và PWA. Bản Figma web cũ không dùng để coding hoặc lập danh sách màn hình. Desktop được điều chỉnh bố cục responsive từ bản Mobile này, giữ hệ thống thành phần, màu sắc và luồng chức năng.
 
-**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) đã được người dùng nghiệm thu. Đang triển khai/kiểm chứng Mốc 2 (TP04–TP06); chưa chuyển Mốc 3. Xem [Mốc 1](../../milestones/01-foundation.md) và [biên bản Mốc 2](../../milestones/02-wallet-testnet.md).
+**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) đã được người dùng nghiệm thu. Mốc 2 (TP04–TP06) đã nghiệm thu theo yêu cầu bắt đầu Mốc 3 ngày 28/11/2026. Mốc 3 (TP07–TP08) đã triển khai và tự kiểm chứng, chờ chủ dự án chạy thử; chưa chuyển Mốc 4. Xem [Mốc 1](../../milestones/01-foundation.md) và [biên bản Mốc 2](../../milestones/02-wallet-testnet.md).
 
 ## Quy trình thực hiện và nghiệm thu từng mốc
 
@@ -27,7 +27,7 @@ Quy trình do chủ dự án yêu cầu: chỉ thực hiện một mốc coding 
 
 Mỗi lần bàn giao có bốn phần: **Đã làm**, **Đã kiểm tra**, **Bạn chạy thử như sau**, **Kết quả mong đợi và trạng thái nghiệm thu**. Hướng dẫn chỉ yêu cầu public key hoặc thông tin lỗi đã che dữ liệu nhạy cảm; không yêu cầu người dùng gửi private key/seed phrase.
 
-Tình trạng hiện tại: **Mốc 1 đã nghiệm thu; Mốc 2 đang kiểm chứng/nghiệm thu**. Chỉ chuyển Mốc 3 khi người dùng xác nhận mốc này chạy tốt và yêu cầu chuyển tiếp. Ký tiện ích ví thật, ký mobile và đối chiếu đầy đủ frame ví Figma phải được ghi rõ bằng chứng hoặc trạng thái còn mở.
+Tình trạng hiện tại: **Mốc 1 và Mốc 2 đã nghiệm thu; Mốc 3 chờ chủ dự án chạy thử/nghiệm thu.** Bằng chứng và hướng dẫn tại [Mốc 3](../../milestones/03-trips-funds.md). Không bắt đầu Mốc 4 trước yêu cầu chuyển mốc.
 
 ## Global Constraints
 
@@ -188,7 +188,7 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 - [x] Kiểm tra thật một lần ký trên desktop và một thiết bị mobile mục tiêu; ghi tên ví/SDK/cách kết nối vào tài liệu. QR kết nối ví và QR đơn hàng là hai luồng riêng. Desktop extension và Chrome desktop + WalletConnect tới Varial iPhone đã có hash trustline/SAC trong biên bản; Safari là mục riêng bên dưới.
 - [x] Chạy `npm run test --workspace=@tourpay/fe -- wallet`, build FE; commit sau khi adapter có bằng chứng ký thật. Không thay bằng mock khi ghi nhận mốc này hoàn thành.
 
-**Bằng chứng hiện tại:** trustline và SAC transfer bằng extension người dùng đã thành công; Varial iPhone qua WalletConnect trên Chrome máy tính cũng đã ký trustline và chuyển SAC. Người dùng xác nhận chuyển từ Safari trên chính iPhone, từ chối ký và tải lại/phục hồi đều đạt. Số dư mới nhất 995, đã xác nhận có lần chủ động ký thêm 1 DEMOUSD ngoài bài thử từ chối/tải lại. Đã đối chiếu/chỉnh trình bày các frame ví bằng token/component MCP và prototype trực tiếp; chờ người dùng xem bản trình bày mới và nghiệm thu mốc, không tự chuyển Mốc 3. Phiên bản iOS/Varial cụ thể chưa cung cấp, ghi rõ là thiếu thông tin khi bàn giao. Xem [biên bản Mốc 2](../../milestones/02-wallet-testnet.md) và [đối chiếu Figma](../../design/02-wallet-figma-review.md).
+**Bằng chứng hiện tại:** trustline và SAC transfer bằng extension người dùng đã thành công; Varial iPhone qua WalletConnect trên Chrome máy tính cũng đã ký trustline và chuyển SAC. Người dùng xác nhận chuyển từ Safari trên chính iPhone, từ chối ký và tải lại/phục hồi đều đạt. Số dư mới nhất 995, đã xác nhận có lần chủ động ký thêm 1 DEMOUSD ngoài bài thử từ chối/tải lại. Đã đối chiếu/chỉnh trình bày các frame ví bằng token/component MCP và prototype trực tiếp; chủ dự án đã yêu cầu bắt đầu Mốc 3 ngày 28/11/2026, tương ứng nghiệm thu Mốc 2. Phiên bản iOS/Varial cụ thể chưa cung cấp, ghi rõ là thiếu thông tin khi bàn giao. Xem [biên bản Mốc 2](../../milestones/02-wallet-testnet.md) và [đối chiếu Figma](../../design/02-wallet-figma-review.md).
 
 **Bổ sung thực thi TP04 — iPhone, 28/11/2026:** Chủ dự án dùng iPhone, đã tạo ví Varial Mobile và gửi public key `GBI72JREMS5LMDLIR2YUO54Z6SHNES6FID4BNXUQOCFHBELCXHRZRD2D`; Horizon xác nhận có 10.000 XLM Testnet. Tiếp tục phạm vi ký mobile của TP04, không chuyển Mốc 3.
 
@@ -232,10 +232,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** challenge trả `{ challengeId, message, expiresAt }`; verify nhận `{ challengeId, address, signature }`; `TripService.create(owner, input): Promise<TripView>`; list/detail chỉ cho người có quyền. Metadata không tự tạo quyền on-chain.
 
-- [ ] Viết test nonce dùng một lần, hết hạn sau 5 phút, sai domain/network/address bị từ chối; user A không đọc/sửa trip riêng của B. Năm phút là mặc định triển khai phiên đề xuất, không đổi hạn yêu cầu chi.
-- [ ] Implement xác minh chữ ký bằng thư viện ví/Stellar phù hợp, challenge ràng buộc domain/network/address; session cookie HttpOnly, kiểm tra origin cho request thay đổi và CORS chính xác. Áp dụng SessionGuard cho API metadata riêng tư, prepare/submit/tra intent; chỉ chủ intent được truy cập, địa chỉ actor phải khớp ví phiên. Không coi connect ví là đã đăng nhập.
-- [ ] Làm onboarding/kết nối, danh sách/tạo/chi tiết chuyến đi, thông tin thành viên; đổi ví phải kết thúc phiên cũ và xóa cache user cũ.
-- [ ] Chạy `npm run test:e2e --workspace=@tourpay/be -- auth`, `-- trips`; kiểm tra hai phiên trình duyệt không lộ dữ liệu; commit.
+- [x] Viết test nonce dùng một lần, hết hạn sau 5 phút, sai domain/network/address bị từ chối; user A không đọc/sửa trip riêng của B. Năm phút là mặc định triển khai phiên đề xuất, không đổi hạn yêu cầu chi.
+- [x] Implement xác minh chữ ký bằng thư viện ví/Stellar phù hợp, challenge ràng buộc domain/network/address; session cookie HttpOnly, kiểm tra origin cho request thay đổi và CORS chính xác. Áp dụng SessionGuard cho API metadata riêng tư, prepare/submit/tra intent; chỉ chủ intent được truy cập, địa chỉ actor phải khớp ví phiên. Không coi connect ví là đã đăng nhập.
+- [x] Làm onboarding/kết nối, danh sách/tạo/chi tiết chuyến đi, thông tin thành viên; đổi ví phải kết thúc phiên cũ và xóa cache user cũ.
+- [x] Chạy `npm run test:e2e --workspace=@tourpay/be -- auth`, `-- trips`; kiểm tra hai phiên trình duyệt không lộ dữ liệu; commit.
 
 ### TP08: Contract quỹ/thành viên/góp tiền và UI quỹ đầu tiên
 
@@ -243,11 +243,13 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `create_fund(env, actor, fund_id)`, `invite_member(env, actor, fund_id, member)`, `accept_invite(env, actor, fund_id)`, `activate_fund(env, actor, fund_id)`, `contribute(env, actor, fund_id, amount: i128)`; getter `get_fund -> FundView`. Constructor lưu SAC được phép.
 
-- [ ] Viết test Rust T01/T02/T03/T17/T19/T20/T21: 2 hoặc 11 người không kích hoạt; chưa ký tham gia không đủ điều kiện; sau kích hoạt không đổi người; tiền nhóm A không vào nhóm B.
-- [ ] Implement contract gọi SAC để chuyển góp từ ví actor có auth; chỉ ghi nhận khi chuyển thành công. Chặn 0/âm/quá 2 số lẻ/overflow. Hạch toán per-fund, không lấy toàn bộ số dư contract làm tiền của một quỹ. `fund_id` đã tồn tại không được tạo đè; chỉ ví trưởng nhóm của đúng quỹ được mời/kích hoạt, người được mời tự ký chấp nhận.
-- [ ] Thêm test gửi token thẳng contract: không tự cộng contribution/balance nhóm nào, vẫn đọc được chênh lệch để đối soát; không có hàm admin tự rút phần chênh.
-- [ ] Kiểm tra auth bằng ca thiếu chữ ký/sai actor; không chỉ dựa toàn bộ test vào `mock_all_auths`. Chạy `cargo test -p tourpay funds`, `stellar contract build` rồi deploy testnet bản dùng cho luồng này.
-- [ ] Nối BE đọc/project event; FE mời/tham gia/kích hoạt/góp tiền. Trip metadata được tạo ở trạng thái draft; chỉ gắn quỹ/kích hoạt thành công sau khi xác minh giao dịch tạo quỹ, không coi việc INSERT Trip là đã có quỹ on-chain. Chạy 4 người góp 100 → quỹ 400 DEMOUSD thật. Ghi hash/balance, commit.
+- [x] Viết test Rust T01/T02/T03/T17/T19/T20/T21: 2 hoặc 11 người không kích hoạt; chưa ký tham gia không đủ điều kiện; sau kích hoạt không đổi người; tiền nhóm A không vào nhóm B.
+- [x] Implement contract gọi SAC để chuyển góp từ ví actor có auth; chỉ ghi nhận khi chuyển thành công. Chặn 0/âm/quá 2 số lẻ/overflow. Hạch toán per-fund, không lấy toàn bộ số dư contract làm tiền của một quỹ. `fund_id` đã tồn tại không được tạo đè; chỉ ví trưởng nhóm của đúng quỹ được mời/kích hoạt, người được mời tự ký chấp nhận.
+- [x] Thêm test gửi token thẳng contract: không tự cộng contribution/balance nhóm nào, vẫn đọc được chênh lệch để đối soát; không có hàm admin tự rút phần chênh.
+- [x] Kiểm tra auth bằng ca thiếu chữ ký/sai actor; không chỉ dựa toàn bộ test vào `mock_all_auths`. Chạy `cargo test -p tourpay funds`, `stellar contract build` rồi deploy testnet bản dùng cho luồng này.
+- [x] Nối BE đọc/project event; FE mời/tham gia/kích hoạt/góp tiền. Trip metadata được tạo ở trạng thái draft; chỉ gắn quỹ/kích hoạt thành công sau khi xác minh giao dịch tạo quỹ, không coi việc INSERT Trip là đã có quỹ on-chain. Chạy 4 người góp 100 → quỹ 400 DEMOUSD thật. Ghi hash/balance, commit.
+
+**Kết quả Mốc 3:** TP07 checkpoint `95f5efb`; Rust 12 tests, unit 137 tests, DB/API 35 tests; proof on-chain và giới hạn demo ở biên bản Mốc 3. Các dấu hoàn tất trên là triển khai/tự kiểm chứng, chưa thay nghiệm thu thủ công của chủ dự án.
 
 ### Mốc 4 — Duyệt chi và chuyển tiền
 

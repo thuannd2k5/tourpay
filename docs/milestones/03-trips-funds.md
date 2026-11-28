@@ -1,30 +1,64 @@
 # Mốc 3 — Người dùng, chuyến đi, quỹ và góp tiền
 
-**Trạng thái: đang triển khai.** Chủ dự án đã nghiệm thu Mốc 2 bằng yêu cầu bắt đầu Mốc 3 ngày 28/11/2026. TP07 đã qua kiểm tra kỹ thuật; TP08 (contract giữ quỹ, thành viên, kích hoạt và góp tiền) đang tiếp tục. Chưa bàn giao hoặc nghiệm thu toàn bộ Mốc 3.
+**Trạng thái: đã triển khai và tự kiểm chứng, chờ chủ dự án chạy thử/nghiệm thu.** Cập nhật 28/11/2026. Mốc 2 đã nghiệm thu bằng yêu cầu bắt đầu Mốc 3. Chưa bắt đầu Mốc 4. TP07 checkpoint: `95f5efb`; nhánh làm việc: `codex/moc-3-funds`.
 
-## TP07 đã làm
+## Đã làm
 
-- Đăng nhập bằng chữ ký thông điệp SEP-53. Challenge có nonce ngẫu nhiên dùng một lần, ràng buộc origin, Testnet, địa chỉ ví và thời hạn 5 phút. Chữ ký sai không tiêu thụ nonce; dùng lại đồng thời chỉ một lần thành công.
-- Session 12 giờ, token chỉ lưu hash trong PostgreSQL; cookie HttpOnly/SameSite=Lax và Secure trên HTTPS. Origin của request phải nằm trong cấu hình cho phép, không lấy hostname tùy ý từ header proxy. Đăng xuất thu hồi session.
-- API tạo/gửi/đọc intent yêu cầu phiên đúng chủ sở hữu, bên cạnh capability Mốc 2. Có capability của người khác vẫn không truy cập được. Worker đối soát sử dụng đường nội bộ, không vượt quyền API.
-- FE phân biệt kết nối ví và đăng nhập. Đổi ví/đăng xuất xóa dữ liệu riêng; kiểm tra context trước/sau ký. Tuần tự hóa verify/logout để phản hồi cũ không để lại cookie của ví trước. Cookie có thể khôi phục phiên đọc khi tải lại trang; ký giao dịch vẫn cần đúng ví đã kết nối.
-- Tạo/danh sách/chi tiết/sửa metadata chuyến đi; chỉ người sở hữu hoặc thành viên được xem, chỉ trưởng nhóm sửa. Trường tài chính/quyền hạn không nhận từ biểu mẫu metadata. PATCH giữ lại trường chưa sửa.
-- Bản nháp chưa gắn quỹ đã xác nhận, chưa ACTIVE và chưa coi thành viên đã ký tham gia. ID quỹ dự kiến riêng phục vụ giao dịch tạo quỹ sau đó; không suy ra quỹ on-chain từ việc lưu chuyến đi.
-- Mức góp dự kiến là thông tin tham khảo, dùng đơn vị nguyên khi lưu; không bắt các thành viên góp bằng nhau.
+- Đăng nhập bằng chữ ký thông điệp SEP-53: nonce ngẫu nhiên dùng một lần, ràng buộc origin/Testnet/địa chỉ, hạn 5 phút; chữ ký sai không tiêu thụ nonce. Session 12 giờ, cookie HttpOnly/SameSite=Lax/Secure khi HTTPS; DB chỉ giữ hash token.
+- Phân biệt kết nối ví và đăng nhập. Đổi ví/đăng xuất xóa cache riêng, ngăn chữ ký từ context cũ; verify/logout tuần tự. Tải lại khôi phục phiên đọc; ký tiếp cần kết nối lại đúng ví.
+- Danh sách/tạo/chi tiết/sửa metadata chuyến đi: chỉ chủ hoặc thành viên được xem, chỉ chủ sửa. Bản nháp có mã quỹ dự kiến, không tự coi đã tạo quỹ hay đã xác nhận tham gia. Mức góp dự kiến chỉ là gợi ý.
+- Contract quỹ cố định DEMOUSD SAC: chủ tạo/mời, ví được mời tự ký chấp nhận; kích hoạt khi 3–10 thành viên đã chấp nhận và không còn lời mời chờ. Kích hoạt khóa danh sách trước lần góp đầu tiên.
+- Thành viên tự ký góp số tiền tùy chọn, tối đa 2 số lẻ; contract kiểm tra số dương/cent/overflow và chuyển SAC thành công rồi mới hạch toán. Số dư, đóng góp và tiền giữ riêng từng quỹ; token chuyển thẳng contract không tự thành đóng góp.
+- API intent yêu cầu session đúng actor/chủ intent và capability. Giao dịch quỹ khớp trip/mã quỹ/contract, không nhận contract tùy ý. Xác minh executable Wasm, SAC và chủ quỹ khi đọc; lỗi RPC không trả số dư 0.
+- Project thành viên/quỹ từ chain theo ledger tăng dần; snapshot cũ bị từ chối. Events/cursor lưu bền vững trong cùng transaction, deduplicate; worker khóa DB, batch giới hạn và retry. Chưa đồng bộ được thì giữ dữ liệu đã xác minh.
+- UI mời/tham gia/kích hoạt/góp tiền, số dư và lịch sử có link Testnet. Từ chối ký có thể tiếp tục cùng intent; tải lại không tự ký/góp lần mới. Lỗi chuẩn bị xác định cho phép sửa yêu cầu, timeout giữ nguyên idempotency key.
 
-## Kiểm chứng TP07
+## Bằng chứng Testnet
+
+| Nội dung | Kết quả |
+| --- | --- |
+| Contract | `CCN3EIPJZRNO5ZURV24DECXRPEQJRBIQ2ZSZLIRY42VRZUIC4FZ7QEMQ` |
+| Wasm SHA-256 | `d42529fb3ee990248e6dd5e2019a0c7ecbf8039382db8a7494f9fed467d11afc` |
+| Deploy | [892998e2…45ea02](https://stellar.expert/explorer/testnet/tx/892998e2031a5900b6fcc5cf01e94f0eebae55ec3d97aa10cef2dad38a45ea02), ledger 5965680 |
+| Quỹ thử | `11484069828866100355`, chủ ví demo An |
+| Góp quỹ | An/Linh/Minh/Vy mỗi ví 100 DEMOUSD; quỹ 400, mỗi người ghi nhận 100 |
+| Đối soát | SAC thực giữ 400 = tổng hạch toán 400, chênh lệch 0 tại ledger 5965956 |
+| Lịch sử | 12 sự kiện: tạo, 3 mời, 3 chấp nhận, kích hoạt, 4 góp |
+
+[Public deployment](../../infrastructure/stellar/fund-deployment.json) lưu contract/hash/ledger. [Public proof](../../infrastructure/stellar/fund-proof.json) lưu toàn bộ hash và số dư. Ví An còn 899 do đã chuyển thử 1 ở Mốc 2 trước khi góp 100; ba ví còn lại 900. Không diễn giải các số dư trước đó là lần góp mới.
+
+Bằng chứng 4 ví dùng CLI ký bằng các alias vận hành Testnet, khóa ở ngoài Git và ngoài BE. Không dùng khóa ví cá nhân của chủ dự án. Chạy lại `npm run demo:prove:funds` đối soát journal/hash cũ, không góp thêm 100 lần nữa.
+
+## Đã kiểm tra
 
 | Kiểm tra | Kết quả |
 | --- | --- |
-| Unit tests toàn repo | 116/116: FE 52, BE 29, validators 35 |
-| Database/API trên schema test riêng | 29/29; giữ nguyên database ứng dụng |
+| Rust | 12/12, gồm thiếu/sai auth, auth lồng SAC thực tế, giới hạn thành viên, khóa danh sách, rollback, overflow, cách ly quỹ và token gửi thẳng |
+| Unit | 137/137: FE 64, BE 38, validators 35 |
+| DB/API trên schema riêng | 35/35: auth, riêng tư trip/intent, projection tăng ledger, dedup/restart cursor và rollback page lỗi |
 | Lint, typecheck, build FE/BE | Đạt |
-| Browser 320/390/1440 | Đăng nhập qua API thật bằng chữ ký khóa kiểm tra, tạo bản nháp, hủy sửa, tải lại khôi phục phiên, hai phiên không đọc chuyến đi của nhau; không tràn ngang |
+| Browser auth/trip | Chữ ký khóa kiểm tra trong bộ nhớ qua API thật; tạo/sửa/hủy/tải lại, hai phiên không đọc trip của nhau |
+| Browser quỹ | Đọc contract thật: 400, 12 events; chuẩn bị góp đúng 100, từ chối ký không broadcast; reload không tự góp |
+| Responsive | 320/390/1440 không tràn ngang; ảnh trong [đối chiếu UI](../design/03-trips-funds-figma-review.md) |
+| Review độc lập | Hai lỗi phục hồi chuẩn bị và fund ID 0 chặn cursor đã có kiểm thử RED→GREEN; không còn lỗi chặn được tìm thấy |
 
-Browser dùng extension giả lập trong ngữ cảnh riêng để ký thông điệp bằng khóa kiểm tra trong bộ nhớ; backend kiểm tra chữ ký thật. Không tạo giao dịch blockchain, không thay bằng chứng người dùng ký thông điệp trong Varial. Dữ liệu kiểm tra riêng được dọn sau khi xác minh quyền sở hữu và không gắn quỹ. Hai migration mới chỉ bổ sung cột/index; không sửa migration đã áp dụng hoặc reset dữ liệu.
+Browser quỹ dùng session fixture kiểm tra cho ví vận hành và extension giả lập từ chối ký; không thay bằng chứng người dùng ký đăng nhập/thao tác quỹ trong Varial. Ba migration Mốc 3 chỉ bổ sung dữ liệu, không sửa migration cũ/reset database. Dữ liệu QA trip/session/intent chưa broadcast được dọn theo đúng ID tạo trong kiểm tra.
 
-## Giao diện và phạm vi tiếp theo
+## Cách chủ dự án nghiệm thu
 
-Chỉ dùng bản Figma Mobile đã chọn. Kế thừa các thành phần/thông số MCP đã đối chiếu ở Mốc 2, xem prototype trực tiếp các màn Chuyến đi `2:338`, Tạo chuyến đi `2:408`, Tổng quan `2:478`. MCP vẫn chạm giới hạn Starter, nên chưa có dữ liệu layer riêng cho hai frame mới; không tuyên bố khớp từng pixel. Đăng nhập email mô phỏng trong prototype được thay bằng chữ ký ví đúng kiến trúc đã chốt. Điều hướng chỉ nối chức năng đã triển khai.
+1. Chạy API/FE theo [README](../../README.md); dùng HTTPS khi thử Varial iPhone. Tunnel tạm phải trỏ FE production 3100, API đi cùng origin qua `/api/backend`; thêm origin HTTPS chính xác vào `FE_ADDITIONAL_ORIGINS` rồi khởi động lại BE. Xem [runbook iPhone](../runbooks/iphone-wallet.md).
+2. Kết nối đúng ví Testnet, bấm **Đăng nhập bằng ví**, tự xác nhận thông điệp trong Varial. Đây là đăng nhập, chưa chuyển tiền. Bấm **Vào TourPay** → **Tạo chuyến đi**, nhập thông tin → **Tạo chuyến đi**.
+3. Trong chuyến đi, bấm **Ký tạo quỹ trên Stellar**, xác nhận giao dịch. Đợi thành công rồi xem quỹ 0 DEMOUSD và trạng thái chờ thành viên. Không bấm tạo lại chỉ vì mạng chậm; kiểm tra trạng thái giao dịch cũ.
+4. Chuẩn bị ít nhất 3 ví Testnet riêng: ví trưởng nhóm và hai ví thành viên. Mời từng địa chỉ G… bằng **Ký gửi lời mời**. Mỗi ví thành viên kết nối/đăng nhập trong phiên trình duyệt riêng hoặc đổi ví rồi đăng nhập lại; mở danh sách chuyến đi, vào chuyến được mời và bấm **Ký xác nhận tham gia**. Chưa đủ 3 hoặc còn lời mời chờ thì nút kích hoạt bị khóa.
+5. Trưởng nhóm bấm **Kích hoạt và khóa danh sách**, ký. Mỗi thành viên nhập số tiền và **Ký góp quỹ**. Mỗi ví cần XLM phí, trustline và DEMOUSD từ Mốc 2. Nếu tạo thêm ví, tự tạo/ký trustline trước; cấp thử bằng `npm run demo:seed -- G_PUBLIC_ADDRESS`. Không gửi seed/private key. Bốn ví góp 100 thì quỹ 400; ba ví góp 10 thì quỹ 30. Kiểm tra đúng số dư quỹ, từng người và link giao dịch, không nhầm với ví cá nhân.
+6. Thử từ chối ký góp: quỹ và ví không đổi. Tải lại khi giao dịch vừa gửi: nối lại đúng ví và kiểm tra hash cũ, không tự sinh khoản góp mới. Khi yêu cầu chưa gửi hết hạn, kiểm tra trạng thái để mở thao tác mới. Thử góp 0 hoặc quá 2 số lẻ bị chặn; sau kích hoạt không có quyền đổi thành viên. Tài khoản ngoài nhóm không xem/sửa chuyến riêng hoặc góp quỹ đó.
 
-Tiếp tục TP08: kiểm thử Rust trước, triển khai contract quỹ, nối API/FE cho mời–tham gia–kích hoạt–góp tiền, deploy Testnet và kiểm chứng 4 thành viên góp 100 → quỹ 400. Chưa có quyền chi tiền/phê duyệt/rút quỹ; các luồng đó thuộc Mốc 4 trở đi.
+Tự kiểm chứng kỹ thuật đã đạt; các bước ký thật bằng Varial ở trên còn chờ chủ dự án xác nhận. Gửi kết quả/hash hoặc lỗi để sửa trong Mốc 3. Chỉ chuyển Mốc 4 khi chủ dự án nghiệm thu và yêu cầu.
+
+## Giới hạn đã chốt cho bản demo này
+
+Contract Mốc 3 bất biến, **chưa có chi tiền/hoàn quỹ và không có quyền nâng cấp/rút quản trị**. DEMOUSD góp vào phiên bản này nằm lại trong contract. Khi triển khai Mốc 4 phải dùng revision và quỹ demo mới, giữ lịch sử deployment/proof cũ; không nâng cấp contract đang giữ quỹ. Chỉ dùng token Testnet của dự án.
+
+Danh sách pending không có chức năng xóa lời mời ở Mốc 3; một người chưa chấp nhận sẽ chặn kích hoạt. Tiền gửi thẳng không được nhận vào nhóm và không có admin lấy chênh lệch. Không có ngân hàng/MoneyGram thật, duyệt chi/QR/quyết toán hoặc cài PWA hoàn chỉnh ở mốc này.
+
+Dữ liệu contract dùng persistent storage và tăng TTL khi giao dịch ghi thành công. GET/simulation không phải tác vụ gia hạn đã commit; cần theo dõi TTL và thực hiện giao dịch gia hạn/phục hồi khi vận hành lâu. [Runbook quỹ](../runbooks/fund-contract.md). RPC retention/archival chưa có nguồn index dự phòng production; lỗi giữ cursor, không bỏ lịch sử im lặng. Mất localStorage mất capability phục hồi intent ở FE, dù worker vẫn tra hash; session không tự tái tạo capability.

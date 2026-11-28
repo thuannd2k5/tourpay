@@ -48,6 +48,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #8
 .trip-members {list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:14px;}
 .trip-members li {display:flex;flex-direction:column;gap:5px;font-size:12px;}
 .trip-members li>span {color:var(--tp-secondary);}
+.fund-contributions,.fund-history {list-style:none;padding:0;margin:10px 0;display:flex;flex-direction:column;gap:12px;font-size:12px;}
+.fund-contributions li {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;}
+.fund-history li {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;}
+.fund-actions {max-width:600px;}
 @media(max-width:700px){.trip-grid{grid-template-columns:1fr;}.trip-date-fields{grid-template-columns:1fr;}}
 .connection-card>.secondary,.connection-card>.support-text {margin:0;}
 .connection-card>.tp-button {flex-shrink:0;}

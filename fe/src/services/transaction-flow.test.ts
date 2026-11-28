@@ -15,6 +15,11 @@ function fixture() {
 }
 describe('recoverable transaction flow',()=>{
   beforeEach(()=>sessionStorage.clear());
+  it.each([400,403,404,409,422])('allows correcting an action definitively rejected before preparation (%i)',async status=>{
+    const f=fixture();f.api.prepare=async()=>{throw Object.assign(new Error('Invalid invited address'),{status});};
+    await expect(f.flow.run(action,async()=> 'signed')).rejects.toThrow('Invalid invited address');
+    expect(f.flow.pendingAction()).toBeNull();expect(f.calls.submit).toBe(0);
+  });
   it('does not submit a refused wallet signature and resumes the same intent',async()=>{
     const f=fixture();await expect(f.flow.run(action,async()=>{throw new Error('rejected');})).rejects.toThrow('rejected');
     expect(f.calls.submit).toBe(0);

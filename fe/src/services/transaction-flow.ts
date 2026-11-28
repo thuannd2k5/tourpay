@@ -33,7 +33,15 @@ export class TransactionFlow {
       record={clientRequestId:crypto.randomUUID(),token:Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join(''),action};
       this.save(record,true);
     }
-    if(!record.prepared) {record.prepared=await this.api.prepare(this.actor,record.clientRequestId,record.action,record.token);this.save(record);}
+    if(!record.prepared) {
+      try{record.prepared=await this.api.prepare(this.actor,record.clientRequestId,record.action,record.token);this.save(record);}
+      catch(error){
+        // Only definitive pre-prepare validation/authorization rejections permit editing.
+        // A timeout can hide a created intent and must retain the original key.
+        if(error&&typeof error==='object'&&'status' in error&&[400,403,404,409,422].includes(Number(error.status))&&this.read()?.clientRequestId===record.clientRequestId)this.storage.removeItem(this.key());
+        throw error;
+      }
+    }
     await this.assertCurrent();
     let signedXdr=record.signedXdr;
     if(!signedXdr) {signedXdr=await sign(record.prepared.unsignedXdr,record.prepared.networkPassphrase);if(this.reuseSignedXdr) {record.signedXdr=signedXdr;this.save(record);}}

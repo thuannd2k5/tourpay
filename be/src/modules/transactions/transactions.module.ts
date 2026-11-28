@@ -7,5 +7,6 @@ import { TransactionIntentsService } from '../../blockchain/transaction-intents.
 import { TransactionReconciler } from '../../blockchain/transaction-reconciler';
 import { TransactionsController } from './transactions.controller';
 import { AuthModule } from '../auth/auth.module';
-@Module({imports:[DatabaseModule,AuthModule],controllers:[TransactionsController],providers:[DemoConfigService,StellarGateway,IntentRepository,TransactionIntentsService,TransactionReconciler]})
+import { FundsModule } from '../funds/funds.module';
+@Module({imports:[DatabaseModule,AuthModule,FundsModule],controllers:[TransactionsController],providers:[DemoConfigService,StellarGateway,IntentRepository,TransactionIntentsService,TransactionReconciler]})
 export class TransactionsModule {}

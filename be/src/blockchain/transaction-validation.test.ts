@@ -10,6 +10,14 @@ describe('transaction content and signature boundary',()=>{
   it('rejects another signer and missing signatures',()=>{const tx=make(),unsigned=tx.toXDR();expect(()=>verifySignedEnvelope(unsigned,unsigned,actor.publicKey())).toThrow();tx.sign(Keypair.random());expect(()=>verifySignedEnvelope(unsigned,tx.toXDR(),actor.publicKey())).toThrow();});
   it('rejects signatures for another network',()=>{const original=make();const other=TransactionBuilder.fromXDR(original.toXDR(),Networks.PUBLIC);other.sign(actor);expect(()=>verifySignedEnvelope(original.toXDR(),other.toXDR(),actor.publicKey())).toThrow();});
   it('accepts a whole-cent test transfer action',()=>expect(validateAction(actor.publicKey(),{action:'DEMO_TRANSFER',input:{recipient,amountAtomic:'10000000'}})).toEqual({action:'DEMO_TRANSFER',input:{recipient,amountAtomic:'10000000'}}));
+  it('accepts canonical fund operations and rejects ambiguous ids or extra financial fields',()=>{
+    const base={tripId:'aabbccdd-1234-1234-1234-aabbccddeeff',fundId:'18446744073709551615',contractId:new Asset('DEMOUSD',actor.publicKey()).contractId(Networks.TESTNET)};
+    for(const action of ['CREATE_FUND','INVITE_MEMBER','ACCEPT_INVITE','ACTIVATE_FUND','CONTRIBUTE']){
+      const input={...base,...(action==='INVITE_MEMBER'?{member:recipient}:{}),...(action==='CONTRIBUTE'?{amountAtomic:'1000000000'}:{})};
+      expect(validateAction(actor.publicKey(),{action,input})).toEqual({action,input});
+      for(const change of [{fundId:'01'},{fundId:'0'},{fundId:'18446744073709551616'},{token:recipient},{contractId:recipient},{tripId:'invalid'},...(action==='CONTRIBUTE'?[{amountAtomic:'0'},{amountAtomic:'10000001'}]:[])])expect(()=>validateAction(actor.publicKey(),{action,input:{...input,...change}})).toThrow();
+    }
+  });
   it.each([
     {action:'WITHDRAW',input:{}},
     {action:'DEMO_TRANSFER',input:{recipient:'invalid',amountAtomic:'10000000'}},

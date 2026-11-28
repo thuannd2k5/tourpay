@@ -56,6 +56,10 @@ describe('wallet UI integration',()=>{
     expect(screen.getByRole('button',{name:'Tiếp tục giao dịch đang mở'})).toBeTruthy();
     await f.adapter.disconnect();f.client.clear();
   });
+  it('routes a pending expense to request details and never signs it from the personal wallet',async()=>{
+    const f=fixture(),sign=vi.spyOn(f.port,'signTransaction');localStorage.setItem(`tourpay:testnet:intent:${f.state.address}`,JSON.stringify({clientRequestId:'old',token:'qa',action:{action:'EXECUTE_REQUEST',input:{tripId:'trip1',fundId:'12',contractId:'contract',requestId:'9',expectedVersion:2}},prepared:{intentId:'intent-1',unsignedXdr:'unsigned',networkPassphrase:TESTNET_PASSPHRASE,expiresAt:new Date(Date.now()+180000).toISOString()}}));
+    await userEvent.click(screen.getByRole('button',{name:'Kết nối Varial / Freighter'}));await userEvent.click(await screen.findByRole('button',{name:'Đăng nhập bằng ví'}));await screen.findByText('Đã đăng nhập');await screen.findByRole('button',{name:'Kiểm tra trạng thái giao dịch'});expect(screen.queryByRole('button',{name:'Tiếp tục giao dịch đang mở'})).toBeNull();expect(screen.getByRole('link',{name:'Mở giao dịch đang chờ'}).getAttribute('href')).toBe('/trips/trip1/requests');expect(sign).not.toHaveBeenCalled();await f.adapter.disconnect();f.client.clear();
+  });
   it('discards the old wallet screen and never submits a signature after account change',async()=>{
     const f=fixture();let finish!:(value:{signedTxXdr:string;signerAddress:string})=>void;
     f.port.signTransaction=()=>new Promise(resolve=>{finish=resolve;});

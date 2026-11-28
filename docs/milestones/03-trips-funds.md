@@ -1,6 +1,6 @@
 # Mốc 3 — Người dùng, chuyến đi, quỹ và góp tiền
 
-**Trạng thái: đã được chủ dự án nghiệm thu ngày 28/11/2026.** Cập nhật 28/11/2026. Mốc 2 đã nghiệm thu bằng yêu cầu bắt đầu Mốc 3. Chưa bắt đầu Mốc 4. TP07 checkpoint: `95f5efb`; nhánh làm việc: `codex/moc-3-funds`.
+**Trạng thái: đã được chủ dự án nghiệm thu ngày 28/11/2026.** Cập nhật 28/11/2026. Mốc 2 đã nghiệm thu bằng yêu cầu bắt đầu Mốc 3. Tiến độ tiếp theo nằm ở [biên bản Mốc 4](04-requests-payments.md). TP07 checkpoint: `95f5efb`; nhánh Mốc 3: `codex/moc-3-funds`.
 
 ## Đã làm
 
@@ -25,7 +25,7 @@
 | Đối soát | SAC thực giữ 400 = tổng hạch toán 400, chênh lệch 0 tại ledger 5965956 |
 | Lịch sử | 12 sự kiện: tạo, 3 mời, 3 chấp nhận, kích hoạt, 4 góp |
 
-[Public deployment](../../infrastructure/stellar/fund-deployment.json) lưu contract/hash/ledger. [Public proof](../../infrastructure/stellar/fund-proof.json) lưu toàn bộ hash và số dư. Ví An còn 899 do đã chuyển thử 1 ở Mốc 2 trước khi góp 100; ba ví còn lại 900. Không diễn giải các số dư trước đó là lần góp mới.
+[Public deployment Mốc 3](../../infrastructure/stellar/fund-deployments/m3-funds-v1.json) lưu contract/hash/ledger. [Public proof](../../infrastructure/stellar/fund-proof.json) lưu toàn bộ hash và số dư. Tại lần chứng minh Mốc 3, An còn 899 do đã chuyển thử 1 ở Mốc 2 trước khi góp 100; ba ví còn lại 900. Các ví này tiếp tục được dùng cho proof Mốc 4 nên số dư cá nhân trong snapshot xác minh lại có thể thấp hơn, còn quỹ Mốc 3 vẫn 400. Không diễn giải số dư cá nhân đó là một lần góp thêm vào quỹ Mốc 3.
 
 Bằng chứng 4 ví dùng CLI ký bằng các alias vận hành Testnet, khóa ở ngoài Git và ngoài BE. Không dùng khóa ví cá nhân của chủ dự án. Chạy lại `npm run demo:prove:funds` đối soát journal/hash cũ, không góp thêm 100 lần nữa.
 

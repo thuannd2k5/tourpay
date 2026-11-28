@@ -2,10 +2,10 @@ import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest';
 import {render,screen,cleanup,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import type {FundContext,TripView} from '@tourpay/shared-types';
+import type {FundContext,TripView,ChainAction} from '@tourpay/shared-types';
 import {FundPanel,displayFundAmount} from './fund-panel';
 import {TripDetail} from '../trips/trips-client';
-const state=vi.hoisted(()=>({address:'owner',wallet:'owner',execute:vi.fn(),busy:false,pendingAction:null}));
+const state=vi.hoisted(()=>({address:'owner',wallet:'owner',execute:vi.fn(),busy:false,pendingAction:null as ChainAction|null}));
 vi.mock('../auth/auth-provider',()=>({useAuth:()=>({session:{userId:'u1',address:state.address}})}));
 vi.mock('../wallet/wallet-provider',()=>({useWallet:()=>({session:state.wallet?{address:state.wallet}:null,adapter:{}})}));
 vi.mock('../../hooks/use-transaction',()=>({useTransaction:()=>({execute:state.execute,busy:state.busy,pendingAction:state.pendingAction,refresh:vi.fn(),view:null,error:null})}));
@@ -32,6 +32,9 @@ describe('fund actions UI',()=>{
   });
   it('refreshing balances never starts a contribution',async()=>{
     const client=mount(context());await screen.findByText('400.00');await userEvent.click(screen.getByRole('button',{name:'Làm mới quỹ'}));await waitFor(()=>expect(state.execute).not.toHaveBeenCalled());client.clear();
+  });
+  it('routes a pending expense to its own request screen instead of signing from the contribution screen',async()=>{
+    state.pendingAction={action:'EXECUTE_REQUEST',input:{tripId:'trip1',fundId:'12',contractId:'contract',requestId:'9',expectedVersion:2}};const client=mount(context());await screen.findByText('400.00');expect(screen.queryByRole('button',{name:'Tiếp tục giao dịch đang mở'})).toBeNull();expect(screen.getByRole('link',{name:'Mở giao dịch đang chờ ở màn hình trước'}).getAttribute('href')).toBe('/trips/trip1/requests');expect(state.execute).not.toHaveBeenCalled();client.clear();
   });
   it('formats aggregate balances larger than an individual classic account limit exactly',()=>expect(displayFundAmount('10000000000000000000')).toBe('1000000000000.00'));
   it('refreshes trip state and members when the fund read verifies a newer on-chain projection',async()=>{

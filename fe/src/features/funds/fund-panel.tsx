@@ -8,6 +8,7 @@ import {apiRequest} from '../../services/api-client';
 import {useAuth} from '../auth/auth-provider';
 import {useWallet} from '../wallet/wallet-provider';
 import {useTransaction} from '../../hooks/use-transaction';
+import {transactionRoute} from '../../services/transaction-route';
 const errorText=(e:unknown)=>e instanceof Error?e.message:'Không thực hiện được thao tác. Hãy thử lại.';
 export const displayFundAmount=(s:string)=>{const n=BigInt(s);return `${n/10000000n}.${((n%10000000n)/100000n).toString().padStart(2,'0')}`;};
 const eventNames:Record<string,string>={fund_created:'Tạo quỹ',member_invited:'Mời thành viên',member_accepted:'Tham gia quỹ',fund_activated:'Kích hoạt quỹ',contribution:'Góp quỹ'};
@@ -50,7 +51,7 @@ function FundActions({trip,context}:{trip:TripView;context:FundContext}){
     {fund?.state==='ACTIVE'&&fund.memberAddresses.includes(address)&&<form className="trip-stack" onSubmit={contribute}><label className="trip-field">Số tiền góp · DEMOUSD<input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} required/><small>Mỗi thành viên có thể góp khác nhau. Phí mạng trả bằng XLM riêng.</small></label><button className="tp-button primary" type="submit" disabled={blocked}>Ký góp quỹ</button></form>}
     {(error||tx.error)&&<p role="alert" className="tp-error">{error??errorText(tx.error)}</p>}
     {tx.busy&&<p role="status">Đang xử lý. Xác nhận trong ví nếu có yêu cầu ký…</p>}
-    {tx.pendingAction&&(tx.view?.status==='PREPARED'||!tx.view)&&('tripId' in tx.pendingAction.input&&tx.pendingAction.input.tripId===trip.id?<button className="tp-button secondary" disabled={tx.busy} onClick={()=>void send(tx.pendingAction!)}>Tiếp tục giao dịch đang mở</button>:<Link className="text-link" href={'tripId' in tx.pendingAction.input?`/trips/${tx.pendingAction.input.tripId}`:'/'}>Mở giao dịch đang chờ ở màn hình trước</Link>)}
+    {tx.pendingAction&&(tx.view?.status==='PREPARED'||!tx.view)&&('tripId' in tx.pendingAction.input&&tx.pendingAction.input.tripId===trip.id&&!tx.pendingAction.action.endsWith('_REQUEST')?<button className="tp-button secondary" disabled={tx.busy} onClick={()=>void send(tx.pendingAction!)}>Tiếp tục giao dịch đang mở</button>:<Link className="text-link" href={transactionRoute(tx.pendingAction)}>Mở giao dịch đang chờ ở màn hình trước</Link>)}
     {tx.view&&<div className="wallet-information-card"><h3>{tx.view.status==='SUCCESS'?'Giao dịch thành công':tx.view.status==='FAILED'?'Giao dịch thất bại':tx.view.status==='EXPIRED'?'Giao dịch hết hạn':'Giao dịch đang chờ xác nhận'}</h3>{tx.view.txHash&&<a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${tx.view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}<button className="text-link" disabled={tx.busy} onClick={()=>void tx.refresh()}>Kiểm tra trạng thái giao dịch</button></div>}
   </div>;
 }

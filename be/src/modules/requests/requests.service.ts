@@ -17,11 +17,14 @@ export class RequestsService {
     const row=await this.trips.record(actor,tripId),context=await this.funds.synchronize(row);
     if(!context.fund||!context.supportsSpending)throw new ConflictException('Quỹ này chưa hỗ trợ yêu cầu chi. Hãy tạo chuyến đi mới để thử thanh toán');
     const d=this.reader.deployment(context.contractId),result=await this.reader.query(row.owner.walletAddress,'request_context',[nativeToScVal(BigInt(context.fund.id),{type:'u64'}),nativeToScVal(offset,{type:'u32'}),nativeToScVal(20,{type:'u32'})],d.contractId);
+    if(BigInt(result.ledger)<BigInt(context.fund.ledger))throw new ServiceUnavailableException('Dữ liệu yêu cầu cũ hơn lần xác nhận quỹ. Hãy làm mới.');
     if(!Array.isArray(result.value)||result.value.length!==4)throw new ServiceUnavailableException('Chưa xác minh được danh sách yêu cầu');
     const [rawFund,rawRequests,time,count]=result.value;
     if(!Array.isArray(rawRequests)||rawRequests.length>20||typeof time!=='bigint'||time<0n||!Number.isInteger(count)||count<0||count>100)throw new ServiceUnavailableException('Dữ liệu yêu cầu không hợp lệ');
     const fund=decodeFund(rawFund,context.fund.id,row.owner.walletAddress,result.ledger,d.contractVersion),requests=rawRequests.map(r=>decodeRequest(r,fund.id,d.sacId,fund.memberAddresses));
     await this.funds.project(tripId,fund,d.contractId);
+    const latest=await this.db.trip.findUnique({where:{id:tripId},select:{fundSyncedLedger:true}});
+    if(latest?.fundSyncedLedger&&BigInt(fund.ledger)<latest.fundSyncedLedger)throw new ServiceUnavailableException('Dữ liệu yêu cầu cũ hơn lần xác nhận trước. Hãy làm mới.');
     const payments=await this.db.paymentProjection.findMany({where:{network:'testnet',contractId:d.contractId,fundId:fund.id,requestId:{in:requests.map(r=>r.id)}}});
     return {contractId:d.contractId,fund,requests:requests.map(r=>({...r,txHash:payments.find(p=>p.requestId.toString()===r.id)?.txHash??null})),chainTimestamp:time.toString(),nextOffset:offset+requests.length<count?offset+requests.length:null};
   }

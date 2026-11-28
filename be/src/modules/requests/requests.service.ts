@@ -25,6 +25,8 @@ export class RequestsService {
     await this.funds.project(tripId,fund,d.contractId);
     const latest=await this.db.trip.findUnique({where:{id:tripId},select:{fundSyncedLedger:true}});
     if(latest?.fundSyncedLedger&&BigInt(fund.ledger)<latest.fundSyncedLedger)throw new ServiceUnavailableException('Dữ liệu yêu cầu cũ hơn lần xác nhận trước. Hãy làm mới.');
+    const knownPayment=await this.db.paymentProjection.aggregate({where:{network:'testnet',contractId:d.contractId,fundId:fund.id},_max:{ledger:true}});
+    if(knownPayment._max.ledger&&BigInt(fund.ledger)<knownPayment._max.ledger)throw new ServiceUnavailableException('Dữ liệu yêu cầu cũ hơn biên nhận thanh toán đã xác minh. Hãy làm mới.');
     const payments=await this.db.paymentProjection.findMany({where:{network:'testnet',contractId:d.contractId,fundId:fund.id,requestId:{in:requests.map(r=>r.id)}}});
     return {contractId:d.contractId,fund,requests:requests.map(r=>({...r,txHash:payments.find(p=>p.requestId.toString()===r.id)?.txHash??null})),chainTimestamp:time.toString(),nextOffset:offset+requests.length<count?offset+requests.length:null};
   }

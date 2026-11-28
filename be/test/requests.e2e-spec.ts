@@ -17,11 +17,12 @@ describe('private request reads and payment receipts',()=>{
   it('does not reinterpret a legacy fund as supporting spending',async()=>{
     const a=await actor(),trip=await trips.create(a,{name:'Giữ quỹ cũ'});funds.synchronize.mockResolvedValue({contractId,fund:{id:trip.proposedFundId},supportsSpending:false});reader.query.mockClear();await expect(service.get(a,trip.id)).rejects.toThrow('chưa hỗ trợ');expect(reader.query).not.toHaveBeenCalled();
   });
-  it.each(['verified fund','concurrent projection'])('refuses a request snapshot older than the %s',async boundary=>{
+  it.each(['verified fund','concurrent projection','indexed payment'])('refuses a request snapshot older than the %s',async boundary=>{
     const a=await actor(),b=await actor(),c=await actor(),trip=await trips.create(a,{name:'Không lùi trạng thái yêu cầu'}),members=[a.address,b.address,c.address];
     const fund={id:BigInt(trip.proposedFundId),owner:a.address,state:['Active'],members,invited:[],contributions:Object.fromEntries(members.map(m=>[m,1000000000n])),expenses:Object.fromEntries(members.map(m=>[m,0n])),balance:3000000000n,reserved:0n};
     funds.synchronize.mockResolvedValue({contractId,supportsSpending:true,fund:{id:trip.proposedFundId,ledger:boundary==='verified fund'?'102':'100'}});reader.query.mockResolvedValue({value:[fund,[],1200n,0],ledger:101});
     if(boundary==='concurrent projection')await database.db.trip.update({where:{id:trip.id},data:{fundSyncedLedger:102n}});
+    if(boundary==='indexed payment')await database.db.paymentProjection.create({data:{network:'testnet',contractId,fundId:trip.proposedFundId,requestId:'1',expenseId:'1',version:1n,recipient:c.address,amountAtomic:'10000000',allocations:[{memberAddress:a.address,amountAtomic:'10000000'}],txHash:'e'.repeat(64),ledger:102n}});
     await expect(service.get(a,trip.id)).rejects.toThrow('cũ');
   });
   it('returns paid allocations and the unique matching receipt without counting it a second time',async()=>{

@@ -48,7 +48,7 @@ Chạy lại `npm run demo:prove:spending` tra journal/hash cũ, không tự gó
 | --- | --- |
 | Rust | 27/27: 12 test quỹ trước đó và 15 test yêu cầu/duyệt/thanh toán |
 | Unit FE/BE/validators | 163/163: 79 + 49 + 35 |
-| DB/API, schema kiểm tra riêng | 43/43; không reset database ứng dụng |
+| DB/API, schema kiểm tra riêng | 44/44; không reset database ứng dụng |
 | Lint, typecheck, build production FE/BE, Wasm | Đạt |
 | Trường hợp tài chính | Cấm tự duyệt/trùng ví; sai phiên bản/hết hạn; không đủ tiền; tranh khoản khả dụng; sửa/hủy/từ chối/hết hạn giải phóng đúng một lần; chuyển lỗi rollback; chặn trả lại; cách ly quỹ; overflow và auth SAC |
 | Đồng bộ | 16/16 sự kiện thật v3 và 27/27 sự kiện v2 đọc hợp lệ; thanh toán/phần chia chỉ ghi một lần dù replay; ledger cũ không hạ trạng thái; không đổi contract quỹ đã liên kết |
@@ -58,7 +58,7 @@ Chạy lại `npm run demo:prove:spending` tra journal/hash cũ, không tự gó
 
 Migration thứ bảy bổ sung bảng `PaymentProjection`, không sửa migration đã áp dụng hoặc xóa dữ liệu.
 
-Rà soát độc lập đã phát hiện ba vấn đề: tiếp tục intent có thể thiếu nội dung đúng khoản chi, quay lại form làm mất bản nháp, và API request chưa chặn snapshot cũ. Đã tái hiện bằng kiểm thử trước khi sửa: bảy trường hợp FE thất bại → 19 trường hợp liên quan đạt; hai trường hợp snapshot cũ thất bại → năm trường hợp requests DB đạt. Sau sửa chạy lại toàn bộ kiểm tra bên trên. Khi tiếp tục, màn ví cá nhân/màn góp quỹ chỉ dẫn về màn yêu cầu; màn yêu cầu trình bày đúng thao tác, mã, phiên bản, số tiền, người nhận và phần chia gốc trước khi ký. Không có nội dung đúng phiên bản thì không mở ký.
+Rà soát độc lập đã phát hiện ba vấn đề: tiếp tục intent có thể thiếu nội dung đúng khoản chi, quay lại form làm mất bản nháp, và API request chưa chặn snapshot cũ. Đã tái hiện bằng kiểm thử trước khi sửa: bảy trường hợp FE thất bại → 19 trường hợp liên quan đạt; ba trường hợp snapshot cũ thất bại → sáu trường hợp requests DB đạt. Sau sửa chạy lại toàn bộ kiểm tra bên trên. Khi tiếp tục, màn ví cá nhân/màn góp quỹ chỉ dẫn về màn yêu cầu; màn yêu cầu trình bày đúng thao tác, mã, phiên bản, số tiền, người nhận và phần chia gốc trước khi ký. Không có nội dung đúng phiên bản thì không mở ký. Snapshot cũng phải mới bằng hoặc hơn biên nhận thanh toán đã được index cho chính quỹ đó, kể cả khi worker chưa cập nhật ledger của Trip.
 
 **Giới hạn review:** reviewer độc lập bị dừng do hạn mức sử dụng trước khi gửi báo cáo toàn bộ nhánh; không coi vòng review toàn bộ đã hoàn tất hoặc kết luận không còn lỗi. Các phát hiện đã nhận được đã sửa và có kiểm thử hồi quy; nghiệm thu thực tế bằng Varial bên dưới vẫn đang chờ chủ dự án.
 

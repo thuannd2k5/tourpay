@@ -47,7 +47,7 @@ Chạy lại `npm run demo:prove:spending` tra journal/hash cũ, không tự gó
 | Kiểm tra | Kết quả |
 | --- | --- |
 | Rust | 27/27: 12 test quỹ trước đó và 15 test yêu cầu/duyệt/thanh toán |
-| Unit FE/BE/validators | 163/163: 79 + 49 + 35 |
+| Unit FE/BE/validators | 171/171 sau sửa lỗi chờ ký ngày 29/11: 87 + 49 + 35 |
 | DB/API, schema kiểm tra riêng | 44/44; không reset database ứng dụng |
 | Lint, typecheck, build production FE/BE, Wasm | Đạt |
 | Trường hợp tài chính | Cấm tự duyệt/trùng ví; sai phiên bản/hết hạn; không đủ tiền; tranh khoản khả dụng; sửa/hủy/từ chối/hết hạn giải phóng đúng một lần; chuyển lỗi rollback; chặn trả lại; cách ly quỹ; overflow và auth SAC |
@@ -144,3 +144,31 @@ node node_modules/next/dist/bin/next start fe --hostname 127.0.0.1 --port 3100
 Nếu URL mới khác, thêm chính xác origin mới vào `FE_ADDITIONAL_ORIGINS` trong `.env` (danh sách phân cách dấu phẩy), khởi động lại API. Không thêm wildcard. Mở `/dev/health` trên URL mới, phải hiện API ready/database connected. Chỉ FE được tunnel; database vẫn local. Không dùng `docker compose down -v`, xóa migration/journal hoặc tạo lại môi trường token để sửa lỗi giao diện.
 
 Sau khi các bước chính và kiểm tra từ chối/tải lại đạt, báo kết quả để ghi nhận nghiệm thu Mốc 4. **Chỉ bắt đầu Mốc 5 khi chủ dự án yêu cầu.**
+
+## Sửa lỗi đóng nhầm hộp xác nhận trên Varial — 29/11/2026
+
+Chủ dự án báo chạm ra ngoài khi đang xác nhận làm hộp ký trên điện thoại biến mất, trong khi TourPay đứng ở “Đang xử lý”. Mã cũ chờ Promise ký mà không có giới hạn chờ tại ứng dụng; nút kiểm tra cũng bị khóa theo trạng thái đang ký. Việc đóng hộp ký không được web nhận thành một kết quả từ chối, nên màn hình không tự thoát chờ.
+
+Đã xác minh riêng chuyến đi `8ab4f955-8d18-423d-ad68-afc35571d3a4`, quỹ `1678378960822415474`:
+
+- Hash `0257b23bd0ad0d9c10554ddb9d5b13bba85935238b591597bdae45bd37de7bf9` là `APPROVE_REQUEST` của ví GDH7FP…VAFT. Backend ghi `EXPIRED / NOT_SUBMITTED_BEFORE_EXPIRY`, chưa broadcast; RPC trả `NOT_FOUND`. Đây chưa phải thanh toán thành công hoặc thất bại trên chain.
+- Snapshot tại ledger 5972537: quỹ vẫn **300**, giữ **0**; “ăn uống” v1 #17254515591825316640 có một lượt duyệt GA2YCY…UIQZ, “đặt phòng” v2 #14289436930404883374 chưa có lượt duyệt. Chưa có khoản thanh toán.
+
+Bản sửa chỉ thay đổi FE, không đổi contract, backend hay quỹ:
+
+1. Khi chờ ký có **Dừng chờ ký**; **Kiểm tra trạng thái giao dịch** vẫn dùng được. Dừng chờ giữ nguyên intent/key/token/nội dung để đối soát, không hủy yêu cầu chi trên contract.
+2. Chờ tối đa **90 giây**, hoặc ngắn hơn nếu lượt ký sắp hết hạn. Mốc 90 giây là thời gian chờ giao diện, không thay hạn 24 giờ của yêu cầu chi. Lượt ký đã quá hạn không được mở lại; kiểm tra backend trước khi tạo lượt ký khác.
+3. Phản hồi ký về sau khi dừng/hết giờ/rời màn hình không được tự gửi lên mạng. Ký lại còn hạn dùng đúng intent cũ với xác nhận mới; nếu backend đã xác nhận intent hết hạn thì mới được tạo lượt ký mới cho cùng yêu cầu chi. Không tự thử thanh toán thay thế khi kết quả chưa rõ.
+4. Trạng thái/hash hiển thị phải thuộc intent hiện tại. Hash còn chờ ký hoặc đã hết hạn chưa được gửi không còn link explorer gây nhầm. Kết quả đối soát cũ không được ngắt lượt ký của intent mới.
+
+Đã có kiểm thử tái hiện trước sửa cho dừng chờ, ví không phản hồi, chữ ký trả muộn, timeout 90 giây, prepared hết hạn, đối soát báo hết hạn khi đang chờ, dừng trước khi mở signer và kết quả đối soát intent cũ. Bộ kiểm thử sau sửa: **171 unit**, lint/typecheck/build đạt. DB/API 44 và Rust 27 là kết quả nền Mốc 4, không chạy lại vì lỗi này không thay BE/contract.
+
+Browser HTTPS với API thật và ví kiểm tra chỉ trả public key: cố tình không trả lời ký → dừng chờ → trả phản hồi cũ → bấm tiếp tục và từ chối lần mới. Chỉ có **một lần prepare**, không submit/broadcast, reload không tự ký, layout 320/390/1440 đạt. Đây chưa phải xác nhận sửa được hành vi hộp thoại bên trong Varial trên thiết bị thật; cần người dùng thử lại.
+
+**Thử lại trường hợp vừa báo:**
+
+1. Tải lại TourPay bằng `Ctrl+Shift+R` để lấy bản sửa. Đăng nhập/kết nối đúng ví **GDH7FP…VAFT** trong Varial.
+2. Mở chuyến đi đang dùng → chọn **“ăn uống” v1**, kiểm tra đang có 1/2 duyệt. Nếu có giao dịch cũ, bấm kiểm tra trạng thái cho tới khi xác nhận hết hạn; không xóa dữ liệu trình duyệt để bỏ qua intent.
+3. Bấm **Ký duyệt**. Nếu đóng nhầm hộp trên điện thoại hoặc không thấy yêu cầu, bấm **Dừng chờ ký** trên web → **Kiểm tra trạng thái giao dịch** → **Tiếp tục giao dịch đang mở** nếu còn hạn. Đây là yêu cầu xác nhận ký mới cho cùng giao dịch; nếu backend đã xác nhận hết hạn, bấm Ký duyệt lại trên chính yêu cầu chi đó.
+4. Nếu Varial còn hiện hộp ký cũ, từ chối hộp đó trước. Nếu yêu cầu mới vẫn không hiện: về Ví cá nhân, ngắt/kết nối WalletConnect lại đúng ví GDH7FP…VAFT, rồi quay lại chuyến đi và đọc trạng thái trước khi ký.
+5. Sau khi lượt duyệt thứ hai thành công: **2/2**, quỹ **300**, giữ **120**, khả dụng **180**. Sau đó mới thử ký thanh toán như hướng dẫn chính; không cần tạo lại chuyến đi hoặc góp thêm tiền.

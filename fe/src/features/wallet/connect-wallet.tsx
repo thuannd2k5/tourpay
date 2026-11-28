@@ -6,12 +6,14 @@ import type { TxStatus } from '@tourpay/shared-types';
 import { readBalances, readDemoConfig } from '../../services/api-client';
 import { useTransaction } from '../../hooks/use-transaction';
 import {transactionRoute} from '../../services/transaction-route';
+import {SignatureWaitControls,signatureWaitMessage} from './signature-wait';
 import { useWallet, type WalletMethod } from './wallet-provider';
 import { WalletConnectPairing } from './walletconnect-pairing';
 import { WalletLoginPanel } from '../auth/wallet-login-panel';
 import { useAuth } from '../auth/auth-provider';
 const statusLabels:Record<TxStatus,string>={PREPARED:'Chờ ký và gửi giao dịch',SUBMITTED:'Đã gửi · đang đối soát',PENDING:'Đang chờ mạng xác nhận',UNKNOWN:'Chưa xác định · cần kiểm tra lại',SUCCESS:'Giao dịch thành công',FAILED:'Giao dịch thất bại trên mạng',EXPIRED:'Giao dịch hết hạn, chưa được mạng ghi nhận'};
 function message(error:unknown) {
+  const wait=signatureWaitMessage(error);if(wait)return wait;
   const value=error instanceof Error?error.message:'Không thực hiện được thao tác';
   if(/requires HTTPS/.test(value)) return 'Ví iPhone cần mở TourPay bằng địa chỉ HTTPS thử nghiệm. Kết nối từ localhost HTTP chưa hỗ trợ ký trên Varial Mobile.';
   if(/Failed to fetch|NetworkError|fetch failed/i.test(value)) return 'Tạm mất kết nối API. Bấm Làm mới để đọc lại số dư; không cần ký lại giao dịch đã thành công.';
@@ -83,9 +85,10 @@ function WalletActions({address}:{address:string}) {
     </>}
     <div aria-live="polite" className="transaction-status">
       {transaction.busy && <p>Đang xử lý… Hãy kiểm tra cửa sổ ví nếu có yêu cầu ký.</p>}
-      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3>{view.txHash && view.status!=='PREPARED' && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
+      <SignatureWaitControls waiting={transaction.waitingForSignature} onStop={transaction.cancelSignatureWait}/>
+      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3>{view.txHash && !transaction.busy && !['PREPARED','EXPIRED'].includes(view.status) && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
       {transaction.pendingAction && (!view || view.status==='PREPARED') && ('tripId' in transaction.pendingAction.input?<Link className="text-link" href={transactionRoute(transaction.pendingAction)}>Mở giao dịch đang chờ</Link>:<button className="tp-button secondary" disabled={transaction.busy} onClick={()=>void execute('resume')}>Tiếp tục giao dịch đang mở</button>)}
-      {(view || transaction.pendingAction) && <button className="text-link check-status" disabled={transaction.busy} onClick={()=>void transaction.refresh()}>Kiểm tra trạng thái giao dịch</button>}
+      {(view || transaction.pendingAction) && <button className="text-link check-status" disabled={transaction.checking} onClick={()=>void transaction.refresh()}>Kiểm tra trạng thái giao dịch</button>}
       {(localError || transaction.error) && <p role="alert" className="tp-error">{message(localError || transaction.error)}</p>}
     </div>
   </section>;

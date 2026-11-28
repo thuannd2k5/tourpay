@@ -25,3 +25,9 @@ Giao diện Mốc 4 bổ sung danh sách/chi tiết yêu cầu, form chia chi ph
 ## Bước xem lại trước khi ký
 
 ![Xem lại phần chia](04-requests-payments/review-390.png)
+
+## Phục hồi khi đóng nhầm hộp ký — 29/11/2026
+
+Panel chờ ký dùng cùng thẻ/nút hiện có, thêm “Dừng chờ ký” và hướng dẫn kiểm tra/kết nối lại. Bản này không chỉnh Figma. Browser tái hiện ví im lặng rồi dừng/thử lại cùng intent; phản hồi cũ không submit.
+
+![Dừng và tiếp tục chờ ký](04-requests-payments/signature-wait-390.png)

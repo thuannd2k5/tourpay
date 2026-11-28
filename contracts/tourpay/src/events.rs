@@ -1,4 +1,4 @@
-use soroban_sdk::{Address, contractevent};
+use soroban_sdk::{Address, Symbol, Vec, contractevent};
 #[contractevent]
 pub struct FundCreated {
     #[topic]
@@ -31,4 +31,17 @@ pub struct Contribution {
     pub actor: Address,
     pub amount: i128,
     pub balance: i128,
+}
+#[contractevent]
+pub struct RequestChanged {
+    #[topic]
+    pub fund_id: u64,
+    pub request_id: u64,
+    pub version: u32,
+    pub action: Symbol,
+    pub actor: Address,
+    pub recipient: Address,
+    pub amount: i128,
+    pub expense_id: Option<u64>,
+    pub allocations: Vec<crate::Allocation>,
 }

@@ -3,23 +3,113 @@ use soroban_sdk::{Address, Env, contract, contractimpl, token};
 mod error;
 mod events;
 mod funds;
+mod requests;
 mod storage;
 mod types;
 pub use error::Error;
-pub use types::{Fund, FundState};
+pub use types::{Allocation, Fund, FundState, Request, RequestInput, RequestState};
 
 #[contract]
 pub struct TourPay;
 
 #[contractimpl]
 impl TourPay {
+    pub fn request_context(
+        env: Env,
+        fund_id: u64,
+        offset: u32,
+        limit: u32,
+    ) -> Result<(Fund, soroban_sdk::Vec<Request>, u64, u32), Error> {
+        Ok((
+            storage::load(&env, fund_id)?,
+            requests::list(&env, fund_id, offset, limit),
+            env.ledger().timestamp(),
+            requests::count(&env, fund_id),
+        ))
+    }
+    pub fn create_request(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        request_id: u64,
+        input: RequestInput,
+    ) -> Result<Request, Error> {
+        requests::create(&env, actor, fund_id, request_id, input)
+    }
+    pub fn revise_request(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        request_id: u64,
+        expected_version: u32,
+        input: RequestInput,
+    ) -> Result<Request, Error> {
+        requests::revise(&env, actor, fund_id, request_id, expected_version, input)
+    }
+    pub fn get_request(env: Env, fund_id: u64, request_id: u64) -> Option<Request> {
+        requests::find(&env, fund_id, request_id)
+    }
+    pub fn list_requests(
+        env: Env,
+        fund_id: u64,
+        offset: u32,
+        limit: u32,
+    ) -> soroban_sdk::Vec<Request> {
+        requests::list(&env, fund_id, offset, limit)
+    }
+    pub fn approve_request(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        request_id: u64,
+        expected_version: u32,
+    ) -> Result<Request, Error> {
+        requests::approve(&env, actor, fund_id, request_id, expected_version)
+    }
+    pub fn reject_request(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        request_id: u64,
+        expected_version: u32,
+        reason: soroban_sdk::String,
+    ) -> Result<Request, Error> {
+        requests::reject(&env, actor, fund_id, request_id, expected_version, reason)
+    }
+    pub fn cancel_request(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        request_id: u64,
+        expected_version: u32,
+    ) -> Result<Request, Error> {
+        requests::cancel(&env, actor, fund_id, request_id, expected_version)
+    }
+    pub fn expire_request(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        request_id: u64,
+        expected_version: u32,
+    ) -> Result<Request, Error> {
+        requests::expire(&env, actor, fund_id, request_id, expected_version)
+    }
+    pub fn execute_request(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        request_id: u64,
+        expected_version: u32,
+    ) -> Result<Request, Error> {
+        requests::execute(&env, actor, fund_id, request_id, expected_version)
+    }
     pub fn __constructor(env: Env, token: Address) {
         env.storage().instance().set(&types::DataKey::Token, &token);
         storage::save_total(&env, 0);
         storage::touch_instance(&env);
     }
     pub fn version() -> u32 {
-        2
+        3
     }
     pub fn asset(env: Env) -> Address {
         storage::token(&env)

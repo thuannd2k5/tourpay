@@ -1,0 +1,45 @@
+'use client';
+import { createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import type { SessionView } from '@tourpay/shared-types';
+import { AuthFlow } from '../../services/auth-flow';
+import { authApi } from '../../services/auth-api';
+import { useWallet } from '../wallet/wallet-provider';
+import type { WalletSession } from '../../services/wallet-adapter';
+interface AuthContextValue {session:SessionView|null;busy:boolean;error:unknown;login:()=>Promise<void>;logout:()=>Promise<void>}
+const Context=createContext<AuthContextValue|null>(null);
+export function AuthProvider({children}:{children:ReactNode}) {
+  const {session:wallet,adapter}=useWallet(),client=useQueryClient();
+  const [flow]=useState(()=>new AuthFlow(authApi));
+  const [record,setRecord]=useState<{wallet:WalletSession|null;session:SessionView}|null>(null);
+  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null);
+  const previous=useRef<WalletSession|null>(null);
+  const clearPrivate=useCallback(()=>{for(const key of ['trips','trip','fund']){void client.cancelQueries({queryKey:[key]});client.removeQueries({queryKey:[key]});}},[client]);
+  useEffect(()=>{
+    let active=true;const old=previous.current;previous.current=wallet;
+    const changed=!!old&&old!==wallet;
+    if(changed)clearPrivate();
+    const ready=changed?flow.logout():Promise.resolve();
+    void ready.then(async()=>{
+      if(!active)return;
+      if(changed&&!wallet){setRecord(null);return;}
+      const restored=await flow.restore(wallet?.address);
+      if(active)setRecord(restored?{wallet,session:restored}:null);
+    }).catch(e=>{if(active){setRecord(null);setError(e);}});
+    return()=>{active=false;};
+  },[wallet,flow,clearPrivate]);
+  const session=record?.wallet===wallet&&record?record.session:null;
+  useEffect(()=>{
+    if(!session)return;
+    const timer=setTimeout(()=>{setRecord(null);clearPrivate();void flow.logout().catch(()=>{});},Math.max(0,new Date(session.expiresAt).getTime()-Date.now()));
+    return()=>clearTimeout(timer);
+  },[session,flow,clearPrivate]);
+  async function login(){
+    if(!wallet)return;setBusy(true);setError(null);
+    try{const value=await flow.login(wallet.address,adapter);setRecord({wallet,session:value});}
+    catch(e){setRecord(null);setError(e);}finally{setBusy(false);}
+  }
+  async function logout(){setRecord(null);clearPrivate();setBusy(true);setError(null);try{await flow.logout();}catch(e){setError(e);}finally{setBusy(false);}}
+  return <Context.Provider value={{session,busy,error,login,logout}}>{children}</Context.Provider>;
+}
+export function useAuth(){const value=useContext(Context);if(!value)throw new Error('AuthProvider is required');return value;}

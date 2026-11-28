@@ -27,6 +27,28 @@ button:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #8
 .wallet-information-card .public-address {padding:0;background:none;border-radius:0;}
 .wallet-information-card .network-label {margin:7px 0 0;align-self:flex-start;}
 .wallet-notice {background:#e1e6ff;}
+.auth-panel {gap:12px;}
+.trip-shell {padding-bottom:32px;}
+.trip-navigation {display:flex;gap:20px;font-size:12px;margin:0 0 14px;}
+.trip-navigation a {color:var(--tp-primary);text-decoration:none;}
+.trip-stack {display:flex;flex-direction:column;gap:14px;min-width:0;}
+.trip-stack>.wallet-page-heading {margin-bottom:0;}
+.trip-stack>.secondary {margin-top:0;}
+.trip-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;}
+.trip-card-link,.trip-hero-link {text-decoration:none;}
+.trip-hero-link>h2 {overflow-wrap:anywhere;}
+.trip-card-link {color:var(--tp-text);}
+.trip-form {max-width:600px;}
+.create-trip-link {max-width:600px;}
+.trip-field {display:flex;flex-direction:column;gap:5px;background:#fff;padding:14px 16px;border-radius:20px;font-weight:600;font-size:14px;min-width:0;}
+.trip-field input,.trip-field textarea {width:100%;min-width:0;min-height:28px;border:0;background:transparent;padding:0;font:inherit;font-size:12px;font-weight:400;line-height:1.45;color:var(--tp-secondary);resize:vertical;}
+.trip-field input:focus-visible,.trip-field textarea:focus-visible {outline:2px solid #8399ff;outline-offset:3px;}
+.trip-field small {font-size:11px;font-weight:400;color:var(--tp-muted);}
+.trip-date-fields {display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.trip-members {list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:14px;}
+.trip-members li {display:flex;flex-direction:column;gap:5px;font-size:12px;}
+.trip-members li>span {color:var(--tp-secondary);}
+@media(max-width:700px){.trip-grid{grid-template-columns:1fr;}.trip-date-fields{grid-template-columns:1fr;}}
 .connection-card>.secondary,.connection-card>.support-text {margin:0;}
 .connection-card>.tp-button {flex-shrink:0;}
 .eyebrow {font-size:11px;letter-spacing:1px;color:var(--tp-muted);font-weight:600;margin:0 0 8px;}

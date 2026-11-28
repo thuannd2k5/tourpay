@@ -20,9 +20,10 @@ export class TransactionIntentsService {
     if(!row.unsignedXdr) throw new ConflictException('Intent has no prepared transaction');
     return {intentId:row.id,unsignedXdr:row.unsignedXdr,networkPassphrase:Networks.TESTNET,expiresAt:row.expiresAt.toISOString()};
   }
-  async prepare(input:PrepareIntentInput,token:string):Promise<PreparedTransaction> {
+  async prepare(input:PrepareIntentInput,token:string,sessionActor:string):Promise<PreparedTransaction> {
     this.token(token);
     if(!input || typeof input.actor!=='string' || !uuid(input.clientRequestId)) throw new BadRequestException('Invalid prepare input');
+    if(input.actor!==sessionActor)throw new ForbiddenException('Transaction actor must match the signed-in wallet');
     let action;
     try {action=validateAction(input.actor,input.action);} catch {throw new BadRequestException('Invalid or unsupported testnet action');}
     const payloadHash=digest(JSON.stringify({actor:input.actor,action}));
@@ -39,15 +40,16 @@ export class TransactionIntentsService {
     try {return this.prepared(await this.repository.create(data));}
     catch(error) {if(error && typeof error==='object' && 'code' in error && error.code==='P2002') throw new ConflictException('A concurrent transaction is already prepared for this wallet');throw error;}
   }
-  private async get(id:string,token:string):Promise<IntentRecord> {
+  private async get(id:string,token:string,sessionActor:string):Promise<IntentRecord> {
     this.token(token);
     if(!uuid(id)) throw new BadRequestException('Invalid intent ID');
     const row=await this.repository.findById(id);
     if(!row) throw new NotFoundException('Intent not found');
+    if(row.user.walletAddress!==sessionActor)throw new ForbiddenException('Intent belongs to another wallet');
     this.authorize(row,token);return row;
   }
-  async submit(id:string,signedXdr:string,token:string):Promise<TransactionView> {
-    const row=await this.get(id,token);
+  async submit(id:string,signedXdr:string,token:string,sessionActor:string):Promise<TransactionView> {
+    const row=await this.get(id,token,sessionActor);
     if(!row.unsignedXdr || typeof signedXdr!=='string') throw new BadRequestException('Missing signed transaction');
     let tx;
     try {tx=verifySignedEnvelope(row.unsignedXdr,signedXdr,row.user.walletAddress);} catch {throw new BadRequestException('Signature or transaction content does not match the intent');}
@@ -59,7 +61,7 @@ export class TransactionIntentsService {
     catch {await this.repository.update(id,{status:'UNKNOWN',errorCode:'SUBMISSION_UNCONFIRMED'});}
     return this.reconcileRow((await this.repository.findById(id))!);
   }
-  async reconcile(id:string,token:string):Promise<TransactionView> {return this.reconcileRow(await this.get(id,token));}
+  async reconcile(id:string,token:string,sessionActor:string):Promise<TransactionView> {return this.reconcileRow(await this.get(id,token,sessionActor));}
   async reconcileRow(row:IntentRecord):Promise<TransactionView> {
     if(['SUCCESS','FAILED','EXPIRED'].includes(row.status)) return this.view(row);
     if(!row.broadcastAt) {

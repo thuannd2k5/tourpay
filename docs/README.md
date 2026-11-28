@@ -42,6 +42,7 @@ Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả
 - [Môi trường và phiên bản công cụ](development.md)
 - [Mốc 1: đã làm, đã kiểm tra và hướng dẫn bạn chạy thử](milestones/01-foundation.md)
 - [Mốc 2: ví, DEMOUSD và giao dịch Testnet](milestones/02-wallet-testnet.md)
+- [Mốc 3: phiên ví, chuyến đi, quỹ và góp tiền — đang triển khai](milestones/03-trips-funds.md)
 - [Đối chiếu giao diện ví Mốc 2 với Figma và ảnh desktop/mobile](design/02-wallet-figma-review.md)
 - [Adapter ví và giới hạn tích hợp](wallet-integration.md)
 - [Tạo môi trường và cấp token Testnet](runbooks/testnet-setup.md)

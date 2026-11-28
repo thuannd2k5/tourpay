@@ -1,11 +1,14 @@
 import type { DemoNetworkView, WalletBalanceView, PreparedTransaction, TransactionView } from '@tourpay/shared-types';
 import type { IntentApi } from './transaction-flow';
 import { currentApiBaseUrl } from './api-origin';
+export class ApiError extends Error {constructor(message:string,readonly status:number){super(message);}}
 export async function apiRequest<T>(path:string,options?:RequestInit):Promise<T> {
-  const response=await fetch(`${currentApiBaseUrl()}${path}`,{...options,credentials:'include',cache:'no-store',signal:AbortSignal.timeout(20000)});
+  const requestHeaders=new Headers(options?.headers);
+  if(typeof window!=='undefined')requestHeaders.set('X-TourPay-Origin',window.location.origin);
+  const response=await fetch(`${currentApiBaseUrl()}${path}`,{...options,headers:requestHeaders,credentials:'include',cache:'no-store',signal:options?.signal??AbortSignal.timeout(20000)});
   if(!response.ok) {
     const body=await response.json().catch(()=>null) as {message?:string}|null;
-    throw new Error(body?.message ?? 'Không kết nối được API. Hãy thử kiểm tra lại.');
+    throw new ApiError(body?.message ?? 'Không kết nối được API. Hãy thử kiểm tra lại.',response.status);
   }
   return response.json() as Promise<T>;
 }

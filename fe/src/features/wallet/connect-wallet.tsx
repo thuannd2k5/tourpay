@@ -6,6 +6,8 @@ import { readBalances, readDemoConfig } from '../../services/api-client';
 import { useTransaction } from '../../hooks/use-transaction';
 import { useWallet, type WalletMethod } from './wallet-provider';
 import { WalletConnectPairing } from './walletconnect-pairing';
+import { WalletLoginPanel } from '../auth/wallet-login-panel';
+import { useAuth } from '../auth/auth-provider';
 const statusLabels:Record<TxStatus,string>={PREPARED:'Chờ ký và gửi giao dịch',SUBMITTED:'Đã gửi · đang đối soát',PENDING:'Đang chờ mạng xác nhận',UNKNOWN:'Chưa xác định · cần kiểm tra lại',SUCCESS:'Giao dịch thành công',FAILED:'Giao dịch thất bại trên mạng',EXPIRED:'Giao dịch hết hạn, chưa được mạng ghi nhận'};
 function message(error:unknown) {
   const value=error instanceof Error?error.message:'Không thực hiện được thao tác';
@@ -43,6 +45,7 @@ export function ConnectWallet() {
         <h3>{session?'Bạn kiểm soát mọi giao dịch':'Không yêu cầu khóa bí mật'}</h3>
         <p>{session?'Luôn kiểm tra số tiền và người nhận trước khi ký.':'Khóa riêng và cụm từ khôi phục được giữ trong ví của bạn.'}</p>
       </div></>}
+      {session&&<WalletLoginPanel/>}
       {session ? <button className="tp-button secondary" disabled={busy} onClick={()=>void adapter.disconnect()}>Ngắt kết nối</button> : <>
         <button className="tp-button secondary wallet-connect-mobile" disabled={busy} onClick={()=>void connect('walletconnect')}>{busy && method==='walletconnect'?'Đang chờ ví điện thoại…':connectionFailed?'Thử lại · iPhone / WalletConnect':'Kết nối ví iPhone / WalletConnect'}</button>
         <button className="tp-button primary wallet-connect-extension" disabled={busy} onClick={()=>void connect('extension')}>{busy && method==='extension'?'Đang mở ví…':connectionFailed?'Thử lại · Varial / Freighter':'Kết nối Varial / Freighter'}</button>
@@ -56,13 +59,14 @@ export function ConnectWallet() {
 }
 function WalletActions({address}:{address:string}) {
   const {adapter}=useWallet();
+  const auth=useAuth();
   const config=useQuery({queryKey:['demo-config'],queryFn:readDemoConfig,retry:false});
   const balances=useQuery({queryKey:['wallet',address,'balances'],queryFn:()=>readBalances(address),retry:1,retryDelay:1000});
-  const transaction=useTransaction(address,adapter);
+  const transaction=useTransaction(address,adapter,auth.session?.address===address);
   const [localError,setLocalError]=useState<unknown>(null);
   const view=transaction.view;
   const unsettled=!!view && !['SUCCESS','FAILED','EXPIRED'].includes(view.status);
-  const blocked=transaction.busy || (unsettled && view.status!=='PREPARED');
+  const blocked=auth.session?.address!==address || transaction.busy || (unsettled && view.status!=='PREPARED');
   const execute=async(kind:'trustline'|'transfer'|'resume')=>{
     setLocalError(null);
     try {

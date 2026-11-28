@@ -1,0 +1,90 @@
+import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { Networks } from '@stellar/stellar-sdk';
+import type { PrepareIntentInput, PreparedTransaction, TransactionView } from '@tourpay/shared-types';
+import { IntentRepository, type IntentRecord } from './intent-repository';
+import { StellarGateway, type GatewayPort } from './stellar-gateway';
+import { validateAction, verifySignedEnvelope } from './transaction-validation';
+const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
+const uuid=(value:unknown):value is string=>typeof value==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+@Injectable()
+export class TransactionIntentsService {
+  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort) {}
+  private token(token:unknown):string {if(typeof token!=='string' || !/^[0-9a-f]{64}$/.test(token)) throw new BadRequestException('A 32-byte intent access token is required');return token;}
+  private authorize(row:IntentRecord,token:string) {
+    const expected=row.capabilityHash;
+    if(!expected || !timingSafeEqual(Buffer.from(expected,'hex'),Buffer.from(digest(this.token(token)),'hex'))) throw new ForbiddenException('Invalid intent access token');
+  }
+  private view(row:IntentRecord):TransactionView {return {intentId:row.id,txHash:row.txHash,status:row.status,errorCode:row.errorCode};}
+  private prepared(row:IntentRecord):PreparedTransaction {
+    if(!row.unsignedXdr) throw new ConflictException('Intent has no prepared transaction');
+    return {intentId:row.id,unsignedXdr:row.unsignedXdr,networkPassphrase:Networks.TESTNET,expiresAt:row.expiresAt.toISOString()};
+  }
+  async prepare(input:PrepareIntentInput,token:string):Promise<PreparedTransaction> {
+    this.token(token);
+    if(!input || typeof input.actor!=='string' || !uuid(input.clientRequestId)) throw new BadRequestException('Invalid prepare input');
+    let action;
+    try {action=validateAction(input.actor,input.action);} catch {throw new BadRequestException('Invalid or unsupported testnet action');}
+    const payloadHash=digest(JSON.stringify({actor:input.actor,action}));
+    const existing=await this.repository.findByClientId(input.clientRequestId);
+    if(existing) {
+      this.authorize(existing,token);
+      if(existing.payloadHash!==payloadHash) throw new ConflictException('Idempotency key cannot be reused with different content');
+      return this.prepared(existing);
+    }
+    await this.repository.expirePrepared(input.actor);
+    if(await this.repository.findActive(input.actor)) throw new ConflictException('This wallet has an unfinished transaction. Reconcile it before preparing another.');
+    const tx=await this.gateway.prepare(input.actor,action);
+    const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action};
+    try {return this.prepared(await this.repository.create(data));}
+    catch(error) {if(error && typeof error==='object' && 'code' in error && error.code==='P2002') throw new ConflictException('A concurrent transaction is already prepared for this wallet');throw error;}
+  }
+  private async get(id:string,token:string):Promise<IntentRecord> {
+    this.token(token);
+    if(!uuid(id)) throw new BadRequestException('Invalid intent ID');
+    const row=await this.repository.findById(id);
+    if(!row) throw new NotFoundException('Intent not found');
+    this.authorize(row,token);return row;
+  }
+  async submit(id:string,signedXdr:string,token:string):Promise<TransactionView> {
+    const row=await this.get(id,token);
+    if(!row.unsignedXdr || typeof signedXdr!=='string') throw new BadRequestException('Missing signed transaction');
+    let tx;
+    try {tx=verifySignedEnvelope(row.unsignedXdr,signedXdr,row.user.walletAddress);} catch {throw new BadRequestException('Signature or transaction content does not match the intent');}
+    if(row.status!=='PREPARED') return this.reconcileRow(row);
+    if(row.expiresAt.getTime()<=Date.now()) {await this.repository.expirePrepared(row.user.walletAddress);return this.view((await this.repository.findById(id))!);}
+    const claimed=await this.repository.markBroadcast(id,tx.toXDR());
+    if(!claimed) return this.reconcileRow((await this.repository.findById(id))!);
+    try {await this.gateway.broadcast(tx);await this.repository.update(id,{status:'PENDING',errorCode:null});}
+    catch {await this.repository.update(id,{status:'UNKNOWN',errorCode:'SUBMISSION_UNCONFIRMED'});}
+    return this.reconcileRow((await this.repository.findById(id))!);
+  }
+  async reconcile(id:string,token:string):Promise<TransactionView> {return this.reconcileRow(await this.get(id,token));}
+  async reconcileRow(row:IntentRecord):Promise<TransactionView> {
+    if(['SUCCESS','FAILED','EXPIRED'].includes(row.status)) return this.view(row);
+    if(!row.broadcastAt) {
+      await this.repository.expirePrepared(row.user.walletAddress);
+      return this.view((await this.repository.findById(row.id))!);
+    }
+    if(!row.txHash) return this.view(row);
+    try {
+      const result=await this.gateway.result(row.txHash);
+      if(result.status==='SUCCESS' || result.status==='FAILED') {
+        const updated=await this.repository.update(row.id,{status:result.status,errorCode:result.status==='FAILED'?'CHAIN_TRANSACTION_FAILED':null,...(result.ledger?{confirmedLedger:BigInt(result.ledger)}:{})});
+        return this.view(updated!);
+      }
+      const earliest=Math.floor(row.createdAt.getTime()/1000)-60,expiry=Math.ceil(row.expiresAt.getTime()/1000)+30;
+      if(result.status==='NOT_FOUND' && result.oldestLedgerCloseTime!==undefined && result.latestLedgerCloseTime!==undefined && result.oldestLedgerCloseTime<=earliest && result.latestLedgerCloseTime>=expiry) {
+        return this.view((await this.repository.update(row.id,{status:'EXPIRED',errorCode:'PROVEN_NOT_INCLUDED'}))!);
+      }
+      if(row.signedXdr && await this.repository.claimRetry(row.id)) {
+        const tx=verifySignedEnvelope(row.unsignedXdr!,row.signedXdr,row.user.walletAddress);
+        try {await this.gateway.broadcast(tx);await this.repository.update(row.id,{status:'PENDING',errorCode:null});}
+        catch {await this.repository.update(row.id,{status:'UNKNOWN',errorCode:'SUBMISSION_UNCONFIRMED'});}
+      }
+    } catch { /* A timeout or missing history never proves a payment failed. */ }
+    const current=(await this.repository.findById(row.id))!;
+    if(['SUCCESS','FAILED','EXPIRED'].includes(current.status)) return this.view(current);
+    return this.view((await this.repository.update(row.id,{status:current.status==='SUBMITTED'?'PENDING':current.status as 'PENDING'|'UNKNOWN'}))!);
+  }
+}

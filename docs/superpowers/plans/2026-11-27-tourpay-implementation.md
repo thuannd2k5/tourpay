@@ -12,7 +12,7 @@
 
 **Nguồn thiết kế duy nhất:** [TourPay Mobile - Quỹ du lịch + QR Demo](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478), file key `taFuWMPNXpu50xQrlI26dg`, node bắt đầu `2:478`. Dùng bản này cho cả desktop, mobile và PWA. Bản Figma web cũ không dùng để coding hoặc lập danh sách màn hình. Desktop được điều chỉnh bố cục responsive từ bản Mobile này, giữ hệ thống thành phần, màu sắc và luồng chức năng.
 
-**Ngày lập:** 27/11/2026. **Trạng thái:** Kế hoạch đề xuất triển khai; tất cả checkbox chưa thực hiện. Hiện repository có tài liệu; chưa có FE, BE hay contract ứng dụng. Các đường dẫn bên dưới là file dự kiến tạo, không phải mã đã có.
+**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) đã được người dùng nghiệm thu. Đang triển khai/kiểm chứng Mốc 2 (TP04–TP06); chưa chuyển Mốc 3. Xem [Mốc 1](../../milestones/01-foundation.md) và [biên bản Mốc 2](../../milestones/02-wallet-testnet.md).
 
 ## Quy trình thực hiện và nghiệm thu từng mốc
 
@@ -27,7 +27,7 @@ Quy trình do chủ dự án yêu cầu: chỉ thực hiện một mốc coding 
 
 Mỗi lần bàn giao có bốn phần: **Đã làm**, **Đã kiểm tra**, **Bạn chạy thử như sau**, **Kết quả mong đợi và trạng thái nghiệm thu**. Hướng dẫn chỉ yêu cầu public key hoặc thông tin lỗi đã che dữ liệu nhạy cảm; không yêu cầu người dùng gửi private key/seed phrase.
 
-Tình trạng hiện tại: **chưa bắt đầu Mốc 1**. Chưa có mốc coding nào được người dùng nghiệm thu.
+Tình trạng hiện tại: **Mốc 1 đã nghiệm thu; Mốc 2 đang kiểm chứng/nghiệm thu**. Chỉ chuyển Mốc 3 khi người dùng xác nhận mốc này chạy tốt và yêu cầu chuyển tiếp. Ký tiện ích ví thật, ký mobile và đối chiếu đầy đủ frame ví Figma phải được ghi rõ bằng chứng hoặc trạng thái còn mở.
 
 ## Global Constraints
 
@@ -147,11 +147,11 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** cung cấp `GET /health -> { status: "ok" }`; FE local cổng 3000, BE 3001, PostgreSQL 5432. Tên workspace `@tourpay/fe`, `@tourpay/be`, `@tourpay/shared-types`, `@tourpay/validators`.
 
-- [ ] Kiểm tra Node/npm/Rust/Stellar CLI/Docker; chọn bộ phiên bản tương thích và ghi vào `docs/development.md`, lockfiles và toolchain. Khóa Prisma hỗ trợ `be/prisma/schema.prisma`; không lấy lệnh migration khác major để dùng lẫn.
-- [ ] Tạo workspace theo spec; cấu hình env mẫu, CORS theo FE origin và scripts `dev:fe`, `dev:be`, `build`, `lint`, `typecheck`, `test` ở gốc. Không thêm Redis bắt buộc.
-- [ ] Chạy `docker compose up -d postgres`, `npm run dev:be`, `npm run dev:fe`; mở FE và gọi `GET http://localhost:3001/health` phải trả `status=ok`.
-- [ ] Chạy `npm run build`, `npm run lint`, `npm run typecheck`, `cargo test -p tourpay`, `stellar contract build`; phải thành công. Đây là kiểm tra khởi tạo, chưa là kiểm thử nghiệp vụ.
-- [ ] Nếu chưa có Git, khởi tạo repository và commit phần scaffold cùng tài liệu hướng dẫn; không commit `.env` hoặc secret ví.
+- [x] Kiểm tra Node/npm/Rust/Stellar CLI/Docker; chọn bộ phiên bản tương thích và ghi vào `docs/development.md`, lockfiles và toolchain. Khóa Prisma hỗ trợ `be/prisma/schema.prisma`; không lấy lệnh migration khác major để dùng lẫn.
+- [x] Tạo workspace theo spec; cấu hình env mẫu, CORS theo FE origin và scripts `dev:fe`, `dev:be`, `build`, `lint`, `typecheck`, `test` ở gốc. Không thêm Redis bắt buộc.
+- [x] Chạy `docker compose up -d postgres`, `npm run dev:be`, `npm run dev:fe`; mở FE và gọi `GET http://localhost:3001/health` phải trả `status=ok`.
+- [x] Chạy `npm run build`, `npm run lint`, `npm run typecheck`, `cargo test -p tourpay`, `stellar contract build`; phải thành công. Đây là kiểm tra khởi tạo, chưa là kiểm thử nghiệp vụ.
+- [x] Nếu chưa có Git, khởi tạo repository và commit phần scaffold cùng tài liệu hướng dẫn; không commit `.env` hoặc secret ví.
 
 ### TP02: Tiền, kiểu dùng chung và quy tắc chia chi phí
 
@@ -159,10 +159,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `parseMoney(input: string): AtomicAmount`; `formatMoney(amount: AtomicAmount): string`; `splitEven(amount: AtomicAmount, orderedMembers: string[]): Allocation[]`; `validateAllocations(amount, allocations, members): void`. Các kiểu theo bảng 2.2.
 
-- [ ] Viết test thất bại: `parseMoney("10.01") === "100100000"`; từ chối `"1.001"`, `"1e3"`, số âm, chuỗi rỗng. Chia 10,00 cho A/B/C phải ra 3,34/3,33/3,33; tổng vẫn 10,00.
-- [ ] Chạy `npm run test --workspace=@tourpay/validators` để thấy thiếu implementation; viết tối thiểu bằng `bigint`, kiểm tra tổng/địa chỉ/phạm vi, không dùng float cho tiền.
-- [ ] Kiểm thử tiền vượt `Number.MAX_SAFE_INTEGER`, phần chia trùng ví, người ngoài nhóm và tổng sai; tất cả bị xử lý đúng.
-- [ ] Chạy lại test, `npm run typecheck`, rồi commit. Validator TS hỗ trợ UX/API; Rust sẽ kiểm tra độc lập ở TP09.
+- [x] Viết test thất bại: `parseMoney("10.01") === "100100000"`; từ chối `"1.001"`, `"1e3"`, số âm, chuỗi rỗng. Chia 10,00 cho A/B/C phải ra 3,34/3,33/3,33; tổng vẫn 10,00.
+- [x] Chạy `npm run test --workspace=@tourpay/validators` để thấy thiếu implementation; viết tối thiểu bằng `bigint`, kiểm tra tổng/địa chỉ/phạm vi, không dùng float cho tiền.
+- [x] Kiểm thử tiền vượt `Number.MAX_SAFE_INTEGER`, phần chia trùng ví, người ngoài nhóm và tổng sai; tất cả bị xử lý đúng.
+- [x] Chạy lại test, `npm run typecheck`, rồi commit. Validator TS hỗ trợ UX/API; Rust sẽ kiểm tra độc lập ở TP09.
 
 ### TP03: Database nền và cấu hình môi trường
 
@@ -170,10 +170,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `PrismaService` cung cấp kết nối DB; schema nền `User`, `Session`, `WalletChallenge`, `Trip`, `TripMember`, `TransactionIntent`, `ChainEvent`, `SyncCursor`. Unique wallet public key; unique network + transaction hash + event index cho projector.
 
-- [ ] Viết test DB: hai user không thể dùng cùng ví; intent/event trùng không tạo bản ghi mới; dữ liệu một trip không gắn nhầm trip khác.
-- [ ] Tạo migration; lưu tiền dạng decimal nguyên đủ rộng hoặc chuỗi kiểm tra, không dùng float; không dùng DB số thực làm tiền.
-- [ ] Cấu hình `DATABASE_URL`, `FE_ORIGIN`, `STELLAR_NETWORK_PASSPHRASE`, `STELLAR_RPC_URL`, `TOURPAY_CONTRACT_ID`, `DEMOUSD_SAC_ID` và biến S3 mẫu. Validate cấu hình thiếu/sai từ lúc khởi động.
-- [ ] Cung cấp script `npm run db:migrate --workspace=@tourpay/be` dùng đúng CLI Prisma đã khóa; chạy trên DB trống rồi chạy lại không phá dữ liệu. Chạy `npm run test:e2e --workspace=@tourpay/be -- database` và commit.
+- [x] Viết test DB: hai user không thể dùng cùng ví; intent/event trùng không tạo bản ghi mới; dữ liệu một trip không gắn nhầm trip khác.
+- [x] Tạo migration; lưu tiền dạng decimal nguyên đủ rộng hoặc chuỗi kiểm tra, không dùng float; không dùng DB số thực làm tiền.
+- [x] Cấu hình `DATABASE_URL`, `FE_ORIGIN`, `STELLAR_NETWORK_PASSPHRASE`, `STELLAR_RPC_URL`, `TOURPAY_CONTRACT_ID`, `DEMOUSD_SAC_ID` và biến S3 mẫu. Validate cấu hình thiếu/sai từ lúc khởi động.
+- [x] Cung cấp script `npm run db:migrate --workspace=@tourpay/be` dùng đúng CLI Prisma đã khóa; chạy trên DB trống rồi chạy lại không phá dữ liệu. Chạy `npm run test:e2e --workspace=@tourpay/be -- database` và commit.
 
 ### Mốc 2 — Ví và đường giao dịch thật
 
@@ -183,10 +183,24 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** thực hiện `WalletAdapter` ở bảng 2.2; cung cấp ví/mạng hiện hành cho form. Chọn và khóa adapter theo SDK ví đang hỗ trợ; có thể thử ví extension trước, nhưng phải chứng minh đường ký trên mobile trước TP19.
 
-- [ ] Viết test giả lập người dùng từ chối kết nối/ký, sai mạng và đổi tài khoản giữa form; không gọi submit, xóa ngữ cảnh cũ.
-- [ ] Implement connect/address/network/disconnect/sign, hiển thị số dư và nhãn testnet; không xin seed phrase.
-- [ ] Kiểm tra thật một lần ký trên desktop và một thiết bị mobile mục tiêu; ghi tên ví/SDK/cách kết nối vào tài liệu. QR kết nối ví và QR đơn hàng là hai luồng riêng.
-- [ ] Chạy `npm run test --workspace=@tourpay/fe -- wallet`, build FE; commit sau khi adapter có bằng chứng ký thật. Không thay bằng mock khi ghi nhận mốc này hoàn thành.
+- [x] Viết test giả lập người dùng từ chối kết nối/ký, sai mạng và đổi tài khoản giữa form; không gọi submit, xóa ngữ cảnh cũ.
+- [x] Implement connect/address/network/disconnect/sign, hiển thị số dư và nhãn testnet; không xin seed phrase.
+- [x] Kiểm tra thật một lần ký trên desktop và một thiết bị mobile mục tiêu; ghi tên ví/SDK/cách kết nối vào tài liệu. QR kết nối ví và QR đơn hàng là hai luồng riêng. Desktop extension và Chrome desktop + WalletConnect tới Varial iPhone đã có hash trustline/SAC trong biên bản; Safari là mục riêng bên dưới.
+- [x] Chạy `npm run test --workspace=@tourpay/fe -- wallet`, build FE; commit sau khi adapter có bằng chứng ký thật. Không thay bằng mock khi ghi nhận mốc này hoàn thành.
+
+**Bằng chứng hiện tại:** trustline và SAC transfer bằng extension người dùng đã thành công; Varial iPhone qua WalletConnect trên Chrome máy tính cũng đã ký trustline và chuyển SAC. Người dùng xác nhận chuyển từ Safari trên chính iPhone, từ chối ký và tải lại/phục hồi đều đạt. Số dư mới nhất 995, đã xác nhận có lần chủ động ký thêm 1 DEMOUSD ngoài bài thử từ chối/tải lại. Đã đối chiếu/chỉnh trình bày các frame ví bằng token/component MCP và prototype trực tiếp; chờ người dùng xem bản trình bày mới và nghiệm thu mốc, không tự chuyển Mốc 3. Phiên bản iOS/Varial cụ thể chưa cung cấp, ghi rõ là thiếu thông tin khi bàn giao. Xem [biên bản Mốc 2](../../milestones/02-wallet-testnet.md) và [đối chiếu Figma](../../design/02-wallet-figma-review.md).
+
+**Bổ sung thực thi TP04 — iPhone, 28/11/2026:** Chủ dự án dùng iPhone, đã tạo ví Varial Mobile và gửi public key `GBI72JREMS5LMDLIR2YUO54Z6SHNES6FID4BNXUQOCFHBELCXHRZRD2D`; Horizon xác nhận có 10.000 XLM Testnet. Tiếp tục phạm vi ký mobile của TP04, không chuyển Mốc 3.
+
+- [x] Tạo `fe/src/services/walletconnect-port.ts`, bọc WalletConnect SignClient 2.26.1 qua `WalletPort` hiện có; chỉ chấp nhận session `stellar:testnet`, một địa chỉ được chọn và method ký XDR. Không gọi sign-and-submit; BE tiếp tục sở hữu submit/đối soát. Ký message là khả năng adapter, chưa thêm đăng nhập TP07. Chọn SignClient để kiểm soát hủy đúng pairing topic; UniversalProvider 2.26.1 có `abortPairingAttempt()` là no-op.
+- [x] Test trước: session Mainnet, thiếu method, từ chối/cancel, đổi account/session, phản hồi ký sai source/body/chữ ký đều bị chặn; kết quả pairing trễ không tái kết nối sau cancel. Session WC chỉ cho biết chain được cấp quyền; kiểm tra chữ ký cho đúng Testnet/source và để ví kiểm tra active network mỗi lần ký. Không tuyên bố WC đọc được active network như extension.
+- [x] Thêm lựa chọn “Ví điện thoại / WalletConnect” và panel QR/copy connection URI trong `fe/src/features/wallet/`; hủy kết nối đang chờ, xử lý URI hết hạn, xóa URI sau kết nối/hủy. Giữ foundations từ Figma đã chọn, không coi panel mới đã đối chiếu đủ frame. Giữ cache/intent riêng theo ví; dùng khóa context hiện có và yêu cầu ký mới ở retry mobile chưa được BE nhận; không lưu signed XDR mobile để extension tái dùng.
+- [x] Khóa dependency chính xác, cấu hình `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` trống trong env mẫu; khi có ID thật mới chạy relay. Không dùng Project ID của ví dụ hoặc tài khoản người khác. SDK tải động khi chọn mobile; build SSR không khởi tạo relay.
+- [x] Chạy unit/DB/typecheck/lint/build và browser desktop/mobile trong vòng triển khai mobile; sau chỉnh trình bày chạy lại FE43/lint/build và browser320/390/700/1440. Ký thật bằng iPhone qua QR desktop và Safari trên chính điện thoại đã được kiểm chứng, hash/user report trong biên bản. PWA cài đặt đầy đủ tiếp tục TP19.
+- [x] Ghi hash trustline, seed và transfer của ví iPhone, tên ví Varial, SDK/cách kết nối, Chrome/Safari đã thử. Người dùng dùng ảnh QR từ Safari để kết nối Varial, không có ô dán URI trên phiên bản đã chụp. Phiên bản iOS/Varial cụ thể chưa được cung cấp, không suy đoán; bổ sung vào thông tin thiết bị khi bàn giao.
+- [x] Đối chiếu phạm vi màn ví Mốc 2 với Figma 2:198/2:233/2:268, chỉnh thẻ/nút/kiểu chữ/trạng thái lỗi; lưu ảnh và giới hạn nguồn dữ liệu trong biên bản đối chiếu. Chờ nghiệm thu bản trình bày mới.
+
+**Chẩn đoán thực tế:** iPhone từng pair nhưng chặn ký với “Untrusted Transaction Domain” từ `http://localhost:3000`. Mã Varial chỉ chấp nhận HTTPS tại kiểm tra hostname của request. Không thay metadata sang domain giả để né kiểm tra. Đã thêm kiểm tra HTTPS trước pairing và proxy `/api/backend/*` để Safari không gọi localhost trên điện thoại. Tunnel giới hạn email gặp lặp đăng nhập; chủ dự án đã cho phép link công khai tạm cho buổi test. Trustline/transfer iPhone trên Chrome máy tính và chuyển từ Safari đã thành công qua HTTPS; hướng dẫn ở [runbook iPhone](../../runbooks/iphone-wallet.md).
 
 ### TP05: DEMOUSD và bộ ví demo
 
@@ -194,10 +208,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** script tạo/cấp tài sản ghi config công khai gồm network, issuer, SAC ID, public keys An/Linh/Minh/Vy/cửa hàng; không ghi secret. Số dư cấp ban đầu đủ chạy kịch bản; mỗi người chỉ góp 100 trong demo chính.
 
-- [ ] Chuẩn bị tài khoản issuer/distributor vận hành riêng và năm ví demo; cấp XLM test, trustline và DEMOUSD. Ví cửa hàng nhận tiền là ví riêng, không dùng issuer làm người nhận đơn.
-- [ ] Deploy/xác định SAC, kiểm tra symbol/issuer/network; đọc lại số dư bằng RPC/SDK và explorer.
-- [ ] Chạy lại setup phải nhận diện tài nguyên đã có, không tự phát hành thêm hoặc reset ví đang có giao dịch mà không nêu rõ chế độ.
-- [ ] Ghi các transaction hash/public IDs và cách tạo lại môi trường sau testnet reset; commit scripts/config mẫu, giữ secrets ngoài repo.
+- [x] Chuẩn bị tài khoản issuer/distributor vận hành riêng và năm ví demo; cấp XLM test, trustline và DEMOUSD. Ví cửa hàng nhận tiền là ví riêng, không dùng issuer làm người nhận đơn.
+- [x] Deploy/xác định SAC, kiểm tra symbol/issuer/network; đọc lại số dư bằng RPC/SDK và explorer.
+- [x] Chạy lại setup phải nhận diện tài nguyên đã có, không tự phát hành thêm hoặc reset ví đang có giao dịch mà không nêu rõ chế độ.
+- [x] Ghi các transaction hash/public IDs và cách tạo lại môi trường sau testnet reset; commit scripts/config mẫu, giữ secrets ngoài repo.
 
 ### TP06: Chuẩn bị, ký, gửi và đối soát giao dịch
 
@@ -205,10 +219,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `prepare(actor: string, action: ChainAction): Promise<PreparedTransaction>`; `submit(intentId: string, signedXdr: string): Promise<TransactionView>`; `reconcile(intentId: string): Promise<TransactionView>`; API mục 2.3.
 
-- [ ] Viết test: signed XDR khác recipient/amount/action bị từ chối; gửi lại cùng intent trả cùng hash; timeout sau broadcast giữ `UNKNOWN/PENDING`, không tạo intent tiền mới.
-- [ ] Implement build/simulate/fee/expiry, lưu intent; xác minh signed payload khớp unsigned intent. Tính và lưu hash trước broadcast; polling/reconcile cập nhật theo kết quả chain.
-- [ ] Viết test BE restart sau khi mạng nhận giao dịch: đọc intent/hash trong DB, tra lại và chỉ ghi thành công một lần. Chưa dùng BullMQ; dùng tác vụ NestJS có cursor/khóa DB, không dựa vào bộ nhớ tiến trình.
-- [ ] Chạy `npm run test:e2e --workspace=@tourpay/be -- transactions`; trình diễn qua adapter một giao dịch chuyển DEMOUSD thử với ví nguồn ký, không dùng khóa BE. Commit.
+- [x] Viết test: signed XDR khác recipient/amount/action bị từ chối; gửi lại cùng intent trả cùng hash; timeout sau broadcast giữ `UNKNOWN/PENDING`, không tạo intent tiền mới.
+- [x] Implement build/simulate/fee/expiry, lưu intent; xác minh signed payload khớp unsigned intent. Tính và lưu hash trước broadcast; polling/reconcile cập nhật theo kết quả chain.
+- [x] Viết test BE restart sau khi mạng nhận giao dịch: đọc intent/hash trong DB, tra lại và chỉ ghi thành công một lần. Chưa dùng BullMQ; dùng tác vụ NestJS có cursor/khóa DB, không dựa vào bộ nhớ tiến trình.
+- [x] Chạy `npm run test:e2e --workspace=@tourpay/be -- transactions`; trình diễn qua adapter một giao dịch chuyển DEMOUSD thử với ví nguồn ký, không dùng khóa BE. Commit.
 
 ### Mốc 3 — Người dùng, chuyến đi, quỹ và góp tiền
 
@@ -468,7 +482,7 @@ Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm ch
 - Auth: phiên backend không thay chữ ký on-chain; ví đổi/mạng đổi làm mất ngữ cảnh ký cũ; test thiếu auth độc lập với mock.
 - Đồng thời: reserve kiểm tra trên contract; cùng đơn được chống trùng ở registry chung; projector/job có idempotency.
 - Quyết toán: phase SETTLING khóa phát sinh chi/góp, snapshot bất biến, tất cả xác nhận, ledger thu nợ riêng và trạng thái hoàn riêng.
-- Phạm vi công việc hiện tại: chỉ lập kế hoạch và tài liệu; chưa khởi tạo workspace, cài dependency, viết contract hay chạy bộ test sản phẩm.
+- Phạm vi hiện tại: chỉ TP01–TP03 đã triển khai và kiểm chứng; trạng thái chờ người dùng nghiệm thu Mốc 1. Các task TP04–TP22 chưa thực hiện.
 
 ## 8. Nguồn triển khai để tra cứu theo phiên bản đã khóa
 

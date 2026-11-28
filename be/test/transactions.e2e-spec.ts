@@ -1,0 +1,114 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { config } from 'dotenv';
+import { Pool } from 'pg';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Account, Asset, Keypair, Networks, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
+import { PrismaClient } from '../src/generated/prisma/client';
+import { assertLocalTestDatabase } from './helpers/local-database';
+import { IntentRepository } from '../src/blockchain/intent-repository';
+import { TransactionIntentsService } from '../src/blockchain/transaction-intents.service';
+import type { ChainResult, GatewayPort } from '../src/blockchain/stellar-gateway';
+config({path:resolve(__dirname,'../../.env'),quiet:true});
+const schema=`tourpay_test_${randomUUID().replaceAll('-','')}`;
+const url=assertLocalTestDatabase(process.env.DATABASE_URL ?? '');url.searchParams.set('schema',schema);
+const pool=new Pool({connectionString:url.toString(),connectionTimeoutMillis:5000});
+const db=new PrismaClient({adapter:new PrismaPg({connectionString:url.toString(),connectionTimeoutMillis:5000},{schema})});
+let created=false;
+const recipient=Keypair.random().publicKey();
+const make=(actor:string,amount='1')=>new TransactionBuilder(new Account(actor,'1'),{fee:'100',networkPassphrase:Networks.TESTNET}).addOperation(Operation.payment({destination:recipient,asset:Asset.native(),amount})).setTimeout(180).build();
+function fixture() {
+  const key=Keypair.random(),token=randomBytes(32).toString('hex');
+  const chain=new Map<string,ChainResult>();
+  const broadcasts:string[]=[];
+  const control={timeout:false,prepared:0};
+  const gateway:GatewayPort={prepare:async actor=>{control.prepared++;return make(actor);},broadcast:async tx=>{broadcasts.push(Buffer.from(tx.hash()).toString('hex'));if(control.timeout) throw new Error('timeout after network accepted');},result:async hash=>chain.get(hash) ?? {status:'NOT_FOUND'}};
+  const repository=new IntentRepository(db);
+  const service=new TransactionIntentsService(repository,gateway);
+  const input={actor:key.publicKey(),clientRequestId:randomUUID(),action:{action:'DEMO_TRANSFER' as const,input:{recipient,amountAtomic:'10000000'}}};
+  const sign=(xdr:string)=>{const tx=TransactionBuilder.fromXDR(xdr,Networks.TESTNET);tx.sign(key);return tx.toXDR();};
+  return {key,token,chain,broadcasts,control,gateway,repository,service,input,sign};
+}
+describe('transaction intents persisted in PostgreSQL',()=>{
+  beforeAll(async()=>{
+    await pool.query(`CREATE SCHEMA "${schema}"`);created=true;
+    execFileSync(process.execPath,[require.resolve('prisma/build/index.js'),'migrate','deploy'],{cwd:resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:url.toString()},stdio:'pipe',timeout:30000});
+    await db.$connect();
+  },45000);
+  afterAll(async()=>{try{await db.$disconnect();if(created && /^tourpay_test_[a-f0-9]{32}$/.test(schema)) await pool.query(`DROP SCHEMA "${schema}" CASCADE`);}finally{await pool.end();}});
+  it('prepares once for the same idempotency key and content',async()=>{
+    const f=fixture(),first=await f.service.prepare(f.input,f.token),second=await f.service.prepare(f.input,f.token);
+    expect(second).toEqual(first);expect(f.control.prepared).toBe(1);
+    expect((await f.repository.findById(first.intentId))?.txHash).toMatch(/^[a-f0-9]{64}$/);
+  });
+  it('rejects idempotency key reuse with different content or access token',async()=>{
+    const f=fixture();await f.service.prepare(f.input,f.token);
+    await expect(f.service.prepare({...f.input,action:{action:'DEMO_TRANSFER',input:{recipient,amountAtomic:'20000000'}}},f.token)).rejects.toThrow(/different content/);
+    await expect(f.service.prepare(f.input,randomBytes(32).toString('hex'))).rejects.toThrow(/access token/);
+  });
+  it('rejects a valid signature on a changed transaction before broadcast',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token),changed=make(f.key.publicKey(),'2');changed.sign(f.key);
+    await expect(f.service.submit(prepared.intentId,changed.toXDR(),f.token)).rejects.toThrow(/does not match/);expect(f.broadcasts).toHaveLength(0);
+  });
+  it('persists the hash before sending and retries only the same intent',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token),signed=f.sign(prepared.unsignedXdr);
+    const first=await f.service.submit(prepared.intentId,signed,f.token);
+    expect(first.status).toBe('PENDING');expect(first.txHash).toBe(f.broadcasts[0]);
+    await f.service.submit(prepared.intentId,signed,f.token);expect(f.broadcasts).toHaveLength(1);
+    await expect(f.service.prepare({...f.input,clientRequestId:randomUUID()},randomBytes(32).toString('hex'))).rejects.toThrow(/unfinished/);
+  });
+  it('recovers a network-accepted timeout after backend service restart without resending',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token);f.control.timeout=true;
+    const first=await f.service.submit(prepared.intentId,f.sign(prepared.unsignedXdr),f.token);expect(first.status).toBe('UNKNOWN');
+    f.chain.set(first.txHash!,{status:'SUCCESS',ledger:'12000'});
+    const restarted=new TransactionIntentsService(new IntentRepository(db),f.gateway);
+    expect((await restarted.reconcile(prepared.intentId,f.token)).status).toBe('SUCCESS');
+    expect(f.broadcasts).toHaveLength(1);expect((await f.repository.findById(prepared.intentId))?.confirmedLedger).toBe(12000n);
+  });
+  it('does not call an unconfirmed transaction failed merely because it expired',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token);f.control.timeout=true;
+    await f.service.submit(prepared.intentId,f.sign(prepared.unsignedXdr),f.token);
+    await db.transactionIntent.update({where:{id:prepared.intentId},data:{expiresAt:new Date(Date.now()-1000)}});
+    expect((await f.service.reconcile(prepared.intentId,f.token)).status).toBe('UNKNOWN');
+  });
+  it('blocks a never-submitted expired intent',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token);
+    await db.transactionIntent.update({where:{id:prepared.intentId},data:{expiresAt:new Date(Date.now()-1000)}});
+    expect((await f.service.submit(prepared.intentId,f.sign(prepared.unsignedXdr),f.token)).status).toBe('EXPIRED');expect(f.broadcasts).toHaveLength(0);
+  });
+  it('allows only one concurrent active intent for a wallet',async()=>{
+    const f=fixture();const results=await Promise.allSettled([f.service.prepare(f.input,f.token),f.service.prepare({...f.input,clientRequestId:randomUUID()},randomBytes(32).toString('hex'))]);
+    expect(results.filter(row=>row.status==='fulfilled')).toHaveLength(1);
+    expect(await db.transactionIntent.count({where:{user:{walletAddress:f.key.publicKey()},status:'PREPARED'}})).toBe(1);
+  });
+  it('claims broadcast once when two submit requests arrive together',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token),signed=f.sign(prepared.unsignedXdr);
+    await Promise.all([f.service.submit(prepared.intentId,signed,f.token),f.service.submit(prepared.intentId,signed,f.token)]);
+    expect(f.broadcasts).toHaveLength(1);
+  });
+  it('durably stores a verified signed envelope and recovers a crash before send',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token),signed=f.sign(prepared.unsignedXdr);
+    await f.repository.markBroadcast(prepared.intentId,signed);
+    const row=await f.repository.findById(prepared.intentId);
+    expect(row?.signedXdr).toBe(signed);
+    await db.transactionIntent.update({where:{id:prepared.intentId},data:{lastBroadcastAt:new Date(Date.now()-20000)}});
+    const restarted=new TransactionIntentsService(new IntentRepository(db),f.gateway);
+    await restarted.reconcile(prepared.intentId,f.token);
+    expect(f.broadcasts).toEqual([row?.txHash]);
+  });
+  it('resolves an expired missing hash only with complete history covering the submission window',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token);f.control.timeout=true;
+    await f.service.submit(prepared.intentId,f.sign(prepared.unsignedXdr),f.token);
+    const row=await db.transactionIntent.update({where:{id:prepared.intentId},data:{expiresAt:new Date(Date.now()-60000)}});
+    f.chain.set(row.txHash!,{status:'NOT_FOUND',oldestLedgerCloseTime:Math.floor(row.createdAt.getTime()/1000)-120,latestLedgerCloseTime:Math.floor(Date.now()/1000)});
+    expect((await f.service.reconcile(prepared.intentId,f.token)).status).toBe('EXPIRED');
+  });
+  it('keeps the accepted retry state instead of restoring a stale UNKNOWN state',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token);f.control.timeout=true;
+    await f.service.submit(prepared.intentId,f.sign(prepared.unsignedXdr),f.token);f.control.timeout=false;
+    await db.transactionIntent.update({where:{id:prepared.intentId},data:{lastBroadcastAt:new Date(Date.now()-20000)}});
+    expect((await f.service.reconcile(prepared.intentId,f.token)).status).toBe('PENDING');
+  });
+});

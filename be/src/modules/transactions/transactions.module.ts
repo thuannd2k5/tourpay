@@ -1,0 +1,10 @@
+import { Module } from '@nestjs/common';
+import { DatabaseModule } from '../../database/database.module';
+import { DemoConfigService } from '../../blockchain/demo-config.service';
+import { StellarGateway } from '../../blockchain/stellar-gateway';
+import { IntentRepository } from '../../blockchain/intent-repository';
+import { TransactionIntentsService } from '../../blockchain/transaction-intents.service';
+import { TransactionReconciler } from '../../blockchain/transaction-reconciler';
+import { TransactionsController } from './transactions.controller';
+@Module({imports:[DatabaseModule],controllers:[TransactionsController],providers:[DemoConfigService,StellarGateway,IntentRepository,TransactionIntentsService,TransactionReconciler]})
+export class TransactionsModule {}

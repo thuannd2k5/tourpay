@@ -1,0 +1,13 @@
+.git
+.superpowers
+.local
+node_modules
+**/node_modules
+**/.next
+**/dist
+target
+.env
+.env.*
+**/.env
+**/.env.*
+docs

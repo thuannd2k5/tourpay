@@ -1,0 +1,70 @@
+@import "tailwindcss";
+:root {color-scheme:light;--tp-background:#eef0ff;--tp-primary:#1033ff;--tp-text:#0a1440;--tp-secondary:#566084;--tp-muted:#697394;}
+* {box-sizing:border-box;}
+body {margin:0;background:var(--tp-background);color:var(--tp-text);font-family:'Be Vietnam Pro',sans-serif;font-size:14px;line-height:1.45;}
+button,a {-webkit-tap-highlight-color:transparent;}
+button {cursor:pointer;font:inherit;}
+button:disabled {cursor:not-allowed;opacity:.5;}
+button:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #8399ff;outline-offset:4px;}
+.tp-shell {max-width:1040px;margin:auto;padding:0 40px;padding-bottom:env(safe-area-inset-bottom);}
+.tp-header {min-height:80px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.brand {font-size:22px;font-weight:600;text-decoration:none;color:var(--tp-primary);}
+.brand span {color:var(--tp-primary);}
+.demo-badge {font-size:11px;font-weight:600;color:var(--tp-primary);background:#e1e6ff;padding:4px 8px;border-radius:8px;}
+.wallet-layout {display:grid;grid-template-columns:1fr 1.15fr;gap:24px;align-items:start;}
+.tp-card {background:#fff;border-radius:20px;padding:28px;min-width:0;}
+.wallet-page-heading {margin:12px 0 14px;}
+.wallet-page-heading h1 {font-size:24px;line-height:1.45;font-weight:600;letter-spacing:normal;margin:0 0 14px;}
+.wallet-page-heading>p {font-size:12px;color:var(--tp-secondary);margin:0;}
+.connection-card {display:flex;flex-direction:column;gap:14px;min-width:0;}
+.wallet-hero {display:flex;flex-direction:column;gap:7px;padding:20px;border-radius:20px;background:var(--tp-primary);color:#fff;}
+.wallet-hero>p {font-size:12px;margin:0;}
+.wallet-hero>h2 {font-size:30px;line-height:1.45;font-weight:600;margin:0;}
+.wallet-hero.connection-failed {background:var(--tp-text);}
+.wallet-information-card {display:flex;flex-direction:column;gap:5px;background:#fff;border-radius:20px;padding:14px 16px;min-width:0;}
+.wallet-information-card h3 {font-size:14px;margin:0;}
+.wallet-information-card>p:not(.connection-status) {font-size:12px;color:var(--tp-secondary);margin:0;}
+.wallet-information-card .public-address {padding:0;background:none;border-radius:0;}
+.wallet-information-card .network-label {margin:7px 0 0;align-self:flex-start;}
+.wallet-notice {background:#e1e6ff;}
+.connection-card>.secondary,.connection-card>.support-text {margin:0;}
+.connection-card>.tp-button {flex-shrink:0;}
+.eyebrow {font-size:11px;letter-spacing:1px;color:var(--tp-muted);font-weight:600;margin:0 0 8px;}
+h1 {font-size:26px;line-height:1.35;font-weight:700;letter-spacing:-.6px;margin:0 0 12px;}
+h2 {font-size:20px;line-height:1.5;font-weight:600;margin:0;}
+h3 {font-size:15px;font-weight:600;margin:22px 0 8px;}
+.description {color:var(--tp-secondary);margin:8px 0 20px;}
+.network-label {display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:#35744b;background:#e8f5ee;padding:5px 10px;border-radius:20px;margin:0 0 24px;}
+.network-label span {width:6px;height:6px;border-radius:50%;background:#3a9160;}
+.tp-button {min-height:48px;border-radius:14px;border:0;display:flex;align-items:center;justify-content:center;padding:12px 16px;width:100%;font-weight:600;font-size:14px;line-height:1.5;}
+.primary {background:var(--tp-primary);color:white;}
+.primary:hover:enabled {background:#0624df;}
+.secondary {background:#fff;color:var(--tp-primary);margin-top:16px;}
+.support-text {color:var(--tp-muted);font-size:12px;line-height:1.7;margin:12px 0;}
+.safety-note {border-top:1px solid #edf0f8;padding-top:18px;margin-bottom:0;}
+.text-link {color:var(--tp-primary);text-decoration:none;background:none;border:0;padding:0;font-size:12px;font-weight:500;}
+.text-link:hover {text-decoration:underline;}
+.setup-steps {list-style:none;padding:0;margin:28px 0 4px;display:grid;gap:28px;}
+.setup-steps li {display:flex;gap:14px;}
+.setup-steps li>span {display:grid;place-items:center;flex-shrink:0;width:34px;height:34px;border-radius:10px;color:var(--tp-primary);background:var(--tp-background);font-weight:600;font-size:12px;}
+.setup-steps strong {font-weight:600;}
+.setup-steps p {font-size:12px;color:var(--tp-secondary);margin:4px 0 0;}
+.tp-footer {display:flex;justify-content:space-between;gap:12px;color:var(--tp-muted);font-size:11px;padding:28px 0;}
+.tp-footer a {color:var(--tp-secondary);text-decoration:none;}
+.public-address {font-family:monospace;overflow-wrap:anywhere;word-break:break-all;font-size:12px;padding:12px;background:#f5f6fc;border-radius:12px;}
+.connection-status {color:#35744b;font-weight:600;margin:0;}
+.section-heading {display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.balance-panel {background:var(--tp-background);border-radius:16px;padding:20px;margin:20px 0;display:flex;flex-direction:column;gap:6px;}
+.balance-panel p {font-size:12px;color:var(--tp-secondary);margin:0;}
+.balance-panel strong {font-size:30px;font-weight:600;overflow-wrap:anywhere;}
+.balance-panel small {color:var(--tp-muted);font-size:11px;}
+.recipient-details {margin:0 0 16px;font-size:12px;color:var(--tp-secondary);}
+.recipient-details summary {cursor:pointer;}
+.transaction-status {margin-top:20px;}
+.check-status {display:block;margin:16px 0 0;}
+.tp-error {color:#b12e43;background:#fff2f3;border-radius:12px;padding:12px;font-size:12px;overflow-wrap:anywhere;}
+.success-text {color:#27804e;}
+.pairing-panel {margin-top:20px;padding:16px;border:1px solid #e0e5ff;border-radius:16px;background:#f8f9ff;}
+.pairing-panel h3 {margin-top:0;}
+.pairing-panel img {display:block;margin:12px auto;max-width:100%;height:auto;}
+@media(max-width:700px) {.tp-shell {padding-left:20px;padding-right:20px;max-width:430px;}.tp-header{min-height:56px;padding-top:env(safe-area-inset-top);}.wallet-layout{grid-template-columns:1fr;gap:14px;}.tp-card{padding:20px;}.tp-footer{flex-direction:column;padding:24px 0;}.steps-card{display:none;}.wallet-connect-mobile{background:var(--tp-primary);color:#fff;}.wallet-connect-mobile:hover:enabled{background:#0624df;}.wallet-connect-extension{background:#fff;color:var(--tp-primary);}.wallet-connect-extension:hover:enabled{background:#f5f6fc;}}

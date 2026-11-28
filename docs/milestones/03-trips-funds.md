@@ -72,4 +72,10 @@ Hai ví thành viên đã tự ký trustline nhưng chưa có token, nên đã c
 - `GA2YCYEYIH4BFFPFO66K7MU3BS77SHKBH2Z32KAJK3ZIR2GQYVCOUIQZ`: [19802ae8…0f5a](https://stellar.expert/explorer/testnet/tx/19802ae810df049ac0bda61518157eb00315a7c76e76f3312bc6a52436370f5a), ledger 5968134.
 - `GDH7FP62TMOFIL7SLMHCZKPAZBQ5GAQBTIWP2YQ2HAR6LTUUKAHHVAFT`: [edaf543f…3aee](https://stellar.expert/explorer/testnet/tx/edaf543fca1b08bea213220c43225581d0fdecd452eeb2fe28e231a741543aee), ledger 5968137.
 
-Bước tạo/mời/tham gia/kích hoạt bằng ví người dùng đã có bằng chứng thực tế. Góp tiền và thử từ chối ký/tải lại trong chính luồng quỹ vẫn chờ nghiệm thu; không lấy số dư được cấp làm đóng góp vào quỹ. Chưa chuyển Mốc 4.
+Bước tạo/mời/tham gia/kích hoạt bằng ví người dùng đã có bằng chứng thực tế. Ba ví đã góp mỗi ví100 DEMOUSD, contract xác minh ACTIVE và số dư300 (3000000000 đơn vị nguyên), từng người100 tại ledger5968250. Đối chiếu RPC và intent đều SUCCESS:
+
+- GBI72J…RD2D: [4d07d970…5e28](https://stellar.expert/explorer/testnet/tx/4d07d970afc0d94b28d8b652483ec456fafe3afd5c09a42ab6f0648f25925e28), ledger5968117.
+- GA2YCY…UIQZ: [70c561ed…f88e](https://stellar.expert/explorer/testnet/tx/70c561ed84f9379c65d8f438cae445f8a1b63a5515bcf0f5be491888469af88e), ledger5968220.
+- GDH7FP…VAFT: [e71138c5…7900](https://stellar.expert/explorer/testnet/tx/e71138c586db9e99451d234a395511861818c44a753c1adeb7528bef04097900), ledger5968236.
+
+Luồng chính Mốc3 đã được người dùng thực hiện thành công. Thử từ chối ký/tải lại trong chính luồng góp quỹ còn chờ người dùng xác nhận; không suy ra việc từ chối từ một intent PREPARED/EXPIRED. Tại lần đối chiếu có thêm một yêu cầu góp100 từ GA2YCY…UIQZ ở PREPARED, chưa broadcast, không tính vào quỹ300. Không lấy số dư được cấp làm đóng góp. Chưa nghiệm thu toàn bộ hoặc chuyển Mốc4.

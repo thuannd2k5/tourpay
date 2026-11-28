@@ -1,0 +1,10 @@
+import {describe,it,expect} from 'vitest';
+import {Asset,Keypair,Networks} from '@stellar/stellar-sdk';
+import {deploymentRegistry} from './deployment-registry';
+const id=()=>new Asset('DEMOUSD',Keypair.random().publicKey()).contractId(Networks.TESTNET),asset=id();
+const old={network:'testnet',revision:'m3-funds-v1',contractVersion:2,contractId:id(),sacId:asset,wasmHash:'a'.repeat(64),deployLedger:100};
+const current={...old,revision:'m4-spending-v1',contractVersion:3,contractId:id(),wasmHash:'b'.repeat(64),deployLedger:200};
+describe('immutable deployment registry',()=>{
+  it('uses the new deployment for new funds and preserves the exact old contract record',()=>{expect(deploymentRegistry(current,[old,current],asset).map(d=>d.contractId)).toEqual([current.contractId,old.contractId]);});
+  it('fails closed on wrong network/token, unknown version, pin mismatch or conflicting history',()=>{for(const [c,h,p] of [[{...current,network:'mainnet'},[old],undefined],[{...current,sacId:id()},[old],undefined],[{...current,contractVersion:99},[old],undefined],[current,[old],old.contractId],[current,[{...current,wasmHash:'c'.repeat(64)}],undefined]] as Array<[unknown,unknown[],string|undefined]>)expect(()=>deploymentRegistry(c,h,asset,p)).toThrow();});
+});

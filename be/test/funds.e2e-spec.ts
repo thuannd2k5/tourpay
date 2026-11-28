@@ -38,10 +38,25 @@ describe('verified fund projection in PostgreSQL',()=>{
     const b=await actor();await funds.project(trip.id,snapshot(trip.proposedFundId,a.address,b.address),contractId);
     reader.read.mockResolvedValue(null);await expect(funds.get(a,trip.id)).rejects.toThrow();expect((await trips.get(a,trip.id)).fundId).toBe(trip.proposedFundId);
   });
+  it('keeps a legacy trip on its original registered contract after changing the default deployment',async()=>{
+    const a=await actor(),b=await actor(),trip=await trips.create(a,{name:'Quỹ cũ vẫn đọc được'}),legacy='CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5';
+    await database.db.trip.update({where:{id:trip.id},data:{contractId:legacy,fundId:trip.proposedFundId,network:'testnet'}});
+    const legacyReader={deployment:(id?:string)=>({contractId:id??contractId,contractVersion:id===legacy?2:3}),read:vi.fn().mockResolvedValue(snapshot(trip.proposedFundId,a.address,b.address))};
+    const service=new FundsService(database.db,trips,legacyReader as unknown as FundReader);
+    expect((await service.get(a,trip.id)).contractId).toBe(legacy);expect(legacyReader.read).toHaveBeenCalledWith(trip.proposedFundId,a.address,legacy);
+    expect((await trips.get(a,trip.id)).contractId).toBe(legacy);
+  });
   it('rejects a projected owner/id mismatch without changing metadata permissions',async()=>{
     const a=await actor(),b=await actor(),trip=await trips.create(a,{name:'Không chiếm chuyến đi'});
     await funds.project(trip.id,snapshot(trip.proposedFundId,b.address,a.address),contractId);
     expect((await trips.get(a,trip.id)).fundId).toBeNull();await expect(trips.get(b,trip.id)).rejects.toThrow();
+  });
+  it('never relinks an existing fund to another deployment even at a newer ledger',async()=>{
+    const a=await actor(),b=await actor(),trip=await trips.create(a,{name:'Giữ nguyên contract đã liên kết'}),f=snapshot(trip.proposedFundId,a.address,b.address,'100');
+    await funds.project(trip.id,f,contractId);
+    await funds.project(trip.id,{...f,ledger:'200'},'CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5');
+    expect((await trips.get(a,trip.id)).contractId).toBe(contractId);
+    expect((await database.db.trip.findUniqueOrThrow({where:{id:trip.id}})).fundSyncedLedger).toBe(100n);
   });
   it('refuses an RPC snapshot older than the linked ledger instead of displaying a lower balance',async()=>{
     const a=await actor(),b=await actor(),trip=await trips.create(a,{name:'Không lùi số dư'}),f=snapshot(trip.proposedFundId,a.address,b.address,'200');
@@ -56,5 +71,10 @@ describe('verified fund projection in PostgreSQL',()=>{
     const cursor=await database.db.syncCursor.findUnique({where:{network_contractId:{network:'testnet',contractId}}});expect(cursor?.eventCursor).toBe(page.cursor);
     await expect(projector.savePage(contractId,{...page,cursor:'next',events:[{...page.events[0]!,txHash:'bad'}]})).rejects.toThrow();
     expect((await database.db.syncCursor.findUnique({where:{network_contractId:{network:'testnet',contractId}}}))?.eventCursor).toBe(page.cursor);
+  });
+  it('projects a successful payment and its allocations once across duplicate pages and restart',async()=>{
+    const address=Keypair.random().publicKey(),hash='c'.repeat(64),page={latestLedger:400,oldestLedger:1,latestLedgerCloseTime:'1',oldestLedgerCloseTime:'1',cursor:'0000000000000000002-0000000000',events:[{id:'0000000000000000002-0000000000',type:'contract',ledger:400,ledgerClosedAt:'2026-11-28T00:00:00Z',transactionIndex:1,operationIndex:0,txHash:hash,contractId:new Contract(contractId),topic:[nativeToScVal('request_changed',{type:'symbol'}),nativeToScVal(12n,{type:'u64'})],value:nativeToScVal({actor:nativeToScVal(address,{type:'address'}),request_id:nativeToScVal(8n,{type:'u64'}),version:nativeToScVal(2,{type:'u32'}),action:nativeToScVal('paid',{type:'symbol'}),recipient:nativeToScVal(address,{type:'address'}),amount:nativeToScVal(1200000000n,{type:'i128'}),expense_id:nativeToScVal(8n,{type:'u64'}),allocations:nativeToScVal([{member:nativeToScVal(address,{type:'address'}),amount:nativeToScVal(1200000000n,{type:'i128'})}])})}]} as rpc.Api.GetEventsResponse;
+    const projector=new EventProjector(database.db,reader as unknown as FundReader,funds);await projector.savePage(contractId,page);await new EventProjector(database.db,reader as unknown as FundReader,funds).savePage(contractId,page);
+    const rows=await database.db.paymentProjection.findMany({where:{contractId,fundId:'12',requestId:'8'}});expect(rows).toHaveLength(1);expect(rows[0]?.amountAtomic.toString()).toBe('1200000000');expect(rows[0]?.allocations).toEqual([{memberAddress:address,amountAtomic:'1200000000'}]);expect(rows[0]?.txHash).toBe(hash);
   });
 });

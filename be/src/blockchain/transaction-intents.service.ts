@@ -6,11 +6,12 @@ import { IntentRepository, type IntentRecord } from './intent-repository';
 import { StellarGateway, type GatewayPort } from './stellar-gateway';
 import { validateAction, verifySignedEnvelope } from './transaction-validation';
 import {FundsService} from '../modules/funds/funds.service';
+import {RequestsService} from '../modules/requests/requests.service';
 const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 const uuid=(value:unknown):value is string=>typeof value==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 @Injectable()
 export class TransactionIntentsService {
-  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort,@Optional() @Inject(FundsService) private readonly funds?:FundsService) {}
+  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort,@Optional() @Inject(FundsService) private readonly funds?:FundsService,@Optional() @Inject(RequestsService) private readonly requests?:RequestsService) {}
   private token(token:unknown):string {if(typeof token!=='string' || !/^[0-9a-f]{64}$/.test(token)) throw new BadRequestException('A 32-byte intent access token is required');return token;}
   private authorize(row:IntentRecord,token:string) {
     const expected=row.capabilityHash;
@@ -36,9 +37,10 @@ export class TransactionIntentsService {
     }
     await this.repository.expirePrepared(input.actor);
     if(await this.repository.findActive(input.actor)) throw new ConflictException('This wallet has an unfinished transaction. Reconcile it before preparing another.');
-    if('tripId' in action.input){if(!this.funds)throw new ForbiddenException('Fund actions unavailable');await this.funds.authorize(input.actor,action as import('@tourpay/shared-types').FundAction);}
+    if('tripId' in action.input){if(!this.funds)throw new ForbiddenException('Fund actions unavailable');await this.funds.authorize(input.actor,action as import('@tourpay/shared-types').TripChainAction);}
+    if(action.action.endsWith('_REQUEST')){if(!this.requests)throw new ForbiddenException('Request actions unavailable');await this.requests.authorize(input.actor,action as import('@tourpay/shared-types').RequestAction);}
     const tx=await this.gateway.prepare(input.actor,action);
-    const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action,...('tripId' in action.input?{tripId:action.input.tripId,actionInput:{...action.input}}: {})};
+    const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action,...('tripId' in action.input?{tripId:action.input.tripId,actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}: {})};
     try {return this.prepared(await this.repository.create(data));}
     catch(error) {if(error && typeof error==='object' && 'code' in error && error.code==='P2002') throw new ConflictException('A concurrent transaction is already prepared for this wallet');throw error;}
   }

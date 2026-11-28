@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {Asset,Contract,Networks,TransactionBuilder,nativeToScVal,rpc,scValToNative} from '@stellar/stellar-sdk';
 import {readDemoConfig} from './demo-config';
@@ -7,7 +7,12 @@ import {balance,ensureNetwork,existingIdentity,keyDirectory,rpcServer,submitOnce
 import {withOperatorLock,writeJsonAtomic} from './operator-state';
 async function main(){
   await ensureNetwork();
-  const demo=readDemoConfig(),deployment=JSON.parse(readFileSync(resolve('infrastructure/stellar/fund-deployment.json'),'utf8')) as {contractId:string;sacId:string};
+  // This command re-verifies the original M3 proof, independently of the current app deployment.
+  const archived=resolve('infrastructure/stellar/fund-deployments/m3-funds-v1.json');
+  const demo=readDemoConfig(),deployment=JSON.parse(readFileSync(existsSync(archived)?archived:resolve('infrastructure/stellar/fund-deployment.json'),'utf8')) as {revision:string;contractId:string;sacId:string;contractVersion:number};
+  if(deployment.contractVersion!==2||deployment.revision!=='m3-funds-v1')throw new Error('M3 archived deployment is required; use demo:prove:spending for M4');
+  const proofPath=resolve('infrastructure/stellar/fund-proof.json');
+  if(existsSync(proofPath)&&JSON.parse(readFileSync(proofPath,'utf8')).contractId!==deployment.contractId)throw new Error('Recorded M3 proof targets another contract; refusing to reuse its transaction journals');
   if(deployment.sacId!==demo.sacId)throw new Error('Asset mismatch');
   const people=['an','linh','minh','vy'].map(name=>demo.identities[name]!);
   for(const p of people)existingIdentity(p.name,p.address);

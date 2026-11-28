@@ -4,6 +4,8 @@ import type { ChainAction, WalletBalanceView } from '@tourpay/shared-types';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/env';
 import { DemoConfigService } from './demo-config.service';
+import {requestCall} from './request-call';
+import type {RequestAction} from '@tourpay/shared-types';
 export interface ChainResult { status:'SUCCESS'|'FAILED'|'NOT_FOUND'; ledger?:string; oldestLedgerCloseTime?:number; latestLedgerCloseTime?:number }
 export interface GatewayPort { prepare(actor:string,action:ChainAction):Promise<Transaction>; broadcast(tx:Transaction):Promise<void>; result(hash:string):Promise<ChainResult> }
 
@@ -23,13 +25,19 @@ export class StellarGateway implements GatewayPort {
     const account=await this.server.getAccount(actor);
     const builder=new TransactionBuilder(account,{fee:'100',networkPassphrase:Networks.TESTNET});
     if(action.action==='ADD_TRUSTLINE') return builder.addOperation(Operation.changeTrust({asset:new Asset('DEMOUSD',demo.issuer),limit:'1000000'})).setTimeout(180).build();
-    if(action.action!=='DEMO_TRANSFER') {
+    if(action.action.endsWith('_REQUEST')){
+      const tx=builder.addOperation(requestCall(actor,action as RequestAction)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx);
+      if(!rpc.Api.isSimulationSuccess(simulation))throw new BadRequestException('Không mô phỏng được yêu cầu chi. Kiểm tra phiên bản, quyền, hạn dùng và tiền khả dụng');
+      return rpc.assembleTransaction(tx,simulation).build();
+    }
+    if(action.action!=='DEMO_TRANSFER'&&'tripId' in action.input&&!action.action.endsWith('_REQUEST')) {
       const methods={CREATE_FUND:'create_fund',INVITE_MEMBER:'invite_member',ACCEPT_INVITE:'accept_invite',ACTIVATE_FUND:'activate_fund',CONTRIBUTE:'contribute'};
       const args=[nativeToScVal(actor,{type:'address'}),nativeToScVal(BigInt(action.input.fundId),{type:'u64'}),...(action.action==='INVITE_MEMBER'?[nativeToScVal(action.input.member,{type:'address'})]:[]),...(action.action==='CONTRIBUTE'?[nativeToScVal(BigInt(action.input.amountAtomic),{type:'i128'})]:[])];
-      const tx=builder.addOperation(new Contract(action.input.contractId).call(methods[action.action],...args)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx);
+      const tx=builder.addOperation(new Contract(action.input.contractId).call(methods[action.action as keyof typeof methods],...args)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx);
       if(!rpc.Api.isSimulationSuccess(simulation))throw new BadRequestException('Không mô phỏng được giao dịch quỹ. Kiểm tra quyền, trạng thái và số dư DEMOUSD.');
       return rpc.assembleTransaction(tx,simulation).build();
     }
+    if(action.action!=='DEMO_TRANSFER')throw new BadRequestException('Unsupported action');
     const entry=(await this.server.getLedgerEntries(new Contract(demo.sacId).getFootprint())).entries[0]?.val;
     if(entry?.type!=='contractData' || entry.contractData.val.type!=='scvContractInstance' || entry.contractData.val.instance.executable.type!=='contractExecutableStellarAsset') throw new Error('SAC executable could not be verified');
     const call=new Contract(demo.sacId).call('transfer',nativeToScVal(actor,{type:'address'}),nativeToScVal(action.input.recipient,{type:'address'}),nativeToScVal(BigInt(action.input.amountAtomic),{type:'i128'}));

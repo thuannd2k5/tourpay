@@ -1,0 +1,37 @@
+import {BadRequestException,ConflictException,ForbiddenException,Inject,Injectable,ServiceUnavailableException} from '@nestjs/common';
+import {nativeToScVal} from '@stellar/stellar-sdk';
+import type {PrismaClient} from '../../generated/prisma/client';
+import type {RequestAction,RequestsContext,RequestView} from '@tourpay/shared-types';
+import {PrismaService} from '../../database/prisma.service';
+import {TripsService,type TripActor} from '../trips/trips.service';
+import {FundsService} from '../funds/funds.service';
+import {FundReader} from '../../blockchain/fund-reader';
+import {decodeRequest} from '../../blockchain/request-decoder';
+import {decodeFund} from '../../blockchain/fund-decoder';
+import {authorizeRequestAction} from './request-rules';
+@Injectable()
+export class RequestsService {
+  constructor(@Inject(PrismaService) readonly db:PrismaClient,@Inject(TripsService) readonly trips:TripsService,@Inject(FundsService) readonly funds:FundsService,@Inject(FundReader) readonly reader:FundReader){}
+  async get(actor:TripActor,tripId:string,offset=0):Promise<RequestsContext>{
+    if(!Number.isInteger(offset)||offset<0||offset>100)throw new BadRequestException('Trang yêu cầu không hợp lệ');
+    const row=await this.trips.record(actor,tripId),context=await this.funds.synchronize(row);
+    if(!context.fund||!context.supportsSpending)throw new ConflictException('Quỹ này chưa hỗ trợ yêu cầu chi. Hãy tạo chuyến đi mới để thử thanh toán');
+    const d=this.reader.deployment(context.contractId),result=await this.reader.query(row.owner.walletAddress,'request_context',[nativeToScVal(BigInt(context.fund.id),{type:'u64'}),nativeToScVal(offset,{type:'u32'}),nativeToScVal(20,{type:'u32'})],d.contractId);
+    if(!Array.isArray(result.value)||result.value.length!==4)throw new ServiceUnavailableException('Chưa xác minh được danh sách yêu cầu');
+    const [rawFund,rawRequests,time,count]=result.value;
+    if(!Array.isArray(rawRequests)||rawRequests.length>20||typeof time!=='bigint'||time<0n||!Number.isInteger(count)||count<0||count>100)throw new ServiceUnavailableException('Dữ liệu yêu cầu không hợp lệ');
+    const fund=decodeFund(rawFund,context.fund.id,row.owner.walletAddress,result.ledger,d.contractVersion),requests=rawRequests.map(r=>decodeRequest(r,fund.id,d.sacId,fund.memberAddresses));
+    await this.funds.project(tripId,fund,d.contractId);
+    const payments=await this.db.paymentProjection.findMany({where:{network:'testnet',contractId:d.contractId,fundId:fund.id,requestId:{in:requests.map(r=>r.id)}}});
+    return {contractId:d.contractId,fund,requests:requests.map(r=>({...r,txHash:payments.find(p=>p.requestId.toString()===r.id)?.txHash??null})),chainTimestamp:time.toString(),nextOffset:offset+requests.length<count?offset+requests.length:null};
+  }
+  async authorize(address:string,action:RequestAction){
+    const user=await this.db.user.findUnique({where:{walletAddress:address}});if(!user)throw new ForbiddenException('Đăng nhập bằng ví trước');
+    const actor={userId:user.id,address},context=await this.get(actor,action.input.tripId);
+    if(context.contractId!==action.input.contractId||context.fund.id!==action.input.fundId)throw new ForbiddenException('Sai quỹ hoặc contract');
+    const row=await this.trips.record(actor,action.input.tripId),d=this.reader.deployment(context.contractId);
+    const result=await this.reader.query(row.owner.walletAddress,'get_request',[nativeToScVal(BigInt(context.fund.id),{type:'u64'}),nativeToScVal(BigInt(action.input.requestId),{type:'u64'})],d.contractId);
+    const request:RequestView|null=result.value===null?null:decodeRequest(result.value,context.fund.id,d.sacId,context.fund.memberAddresses);
+    authorizeRequestAction(address,action,context.fund,request,BigInt(context.chainTimestamp));
+  }
+}

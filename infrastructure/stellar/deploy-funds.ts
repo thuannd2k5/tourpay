@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync,readFileSync } from 'node:fs';
+import { existsSync,readFileSync,mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Address,Contract,Networks,Operation,TransactionBuilder,nativeToScVal,rpc,scValToNative } from '@stellar/stellar-sdk';
 import { readDemoConfig } from './demo-config';
@@ -13,22 +13,32 @@ async function main(){
   existingIdentity(source.name,source.address);
   const wasm=readFileSync(resolve('target/wasm32v1-none/release/tourpay.wasm'));
   const wasmHash=createHash('sha256').update(wasm).digest('hex');
-  const salt=createHash('sha256').update(`tourpay-m3-${demo.environmentId}-${wasmHash}`).digest();
+  const previous=existsSync(output)?JSON.parse(readFileSync(output,'utf8')) as {revision:string;wasmHash:string;contractId:string}:null;
+  const flag=process.argv.indexOf('--revision'),explicit=flag>=0?process.argv[flag+1]:process.argv[2],revision=explicit??previous?.revision,activate=process.argv.includes('--activate')||process.argv.includes('activate');
+  if(!revision||!/^(m3-funds|m4-spending)-v[1-9]\d*$/.test(revision))throw new Error('Supply an explicit --revision m4-spending-v1');
+  if(!explicit&&previous?.wasmHash!==wasmHash)throw new Error('Wasm changed: deploy an explicit new revision; never replace a contract holding funds');
+  const directory=resolve('infrastructure/stellar/fund-deployments');mkdirSync(directory,{recursive:true});
+  if(previous){const oldPath=resolve(directory,`${previous.revision}.json`);if(existsSync(oldPath)){const saved=JSON.parse(readFileSync(oldPath,'utf8')) as typeof previous;if(saved?.contractId!==previous.contractId||saved.wasmHash!==previous.wasmHash)throw new Error('Conflicting archived deployment');}else writeJsonAtomic(oldPath,previous);}
+  const target=resolve(directory,`${revision}.json`);
+  const salt=createHash('sha256').update(`tourpay-${revision}-${demo.environmentId}-${wasmHash}`).digest();
   const contractId=cli(['contract','id','wasm','--network','testnet','--source-account',source.address,'--salt',salt.toString('hex')]);
-  if(existsSync(output)){
-    const old=JSON.parse(readFileSync(output,'utf8')) as {wasmHash:string;contractId:string};
+  if(existsSync(target)){
+    const old=JSON.parse(readFileSync(target,'utf8')) as {wasmHash:string;contractId:string};
     if(old.wasmHash!==wasmHash||old.contractId!==contractId)throw new Error('A different immutable fund deployment is recorded. Retain its record and deploy an explicit new revision; do not upgrade a contract holding funds.');
   }
-  const prefix=`${demo.environmentId}-m3-${wasmHash.slice(0,20)}`;
+  const prefix=`${demo.environmentId}-${revision}-${wasmHash.slice(0,20)}`;
   const uploadHash=await submitOnce(`${prefix}-upload`,source.name,source.address,[Operation.uploadContractWasm({wasm})],true);
   const deployHash=await submitOnce(`${prefix}-deploy`,source.name,source.address,[Operation.createCustomContract({address:new Address(source.address),wasmHash:Buffer.from(wasmHash,'hex'),salt,constructorArgs:[nativeToScVal(demo.sacId,{type:'address'})]})],true);
   const account=await rpcServer.getAccount(source.address);
   const tx=new TransactionBuilder(account,{fee:'100',networkPassphrase:Networks.TESTNET}).addOperation(new Contract(contractId).call('asset')).setTimeout(180).build();
   const result=await rpcServer.simulateTransaction(tx);
   if(!rpc.Api.isSimulationSuccess(result)||!result.result||scValToNative(result.result.retval)!==demo.sacId)throw new Error('Deployed contract token verification failed');
+  const versionTx=new TransactionBuilder(await rpcServer.getAccount(source.address),{fee:'100',networkPassphrase:Networks.TESTNET}).addOperation(new Contract(contractId).call('version')).setTimeout(180).build(),versionResult=await rpcServer.simulateTransaction(versionTx);
+  if(!rpc.Api.isSimulationSuccess(versionResult)||!versionResult.result)throw new Error('Cannot verify contract version');const contractVersion=scValToNative(versionResult.result.retval) as number;
+  if(contractVersion!==3)throw new Error('New milestone 4 deployment must use contract version 3');
   const receipt=await rpcServer.getTransaction(deployHash);
   if(receipt.status!=='SUCCESS')throw new Error('Deployment receipt is not confirmed');
-  const value={network:'testnet',revision:'m3-funds-v1',contractVersion:2,contractId,assetCode:'DEMOUSD',sacId:demo.sacId,wasmHash,deployer:source.address,salt:salt.toString('hex'),uploadHash,deployHash,deployLedger:receipt.ledger};
-  writeJsonAtomic(output,value);console.log(JSON.stringify(value));
+  const value={network:'testnet',revision,contractVersion,contractId,assetCode:'DEMOUSD',sacId:demo.sacId,wasmHash,deployer:source.address,salt:salt.toString('hex'),uploadHash,deployHash,deployLedger:receipt.ledger};
+  writeJsonAtomic(target,value);if(activate||!previous||previous.contractId===contractId)writeJsonAtomic(output,value);console.log(JSON.stringify({...value,active:activate||!previous||previous.contractId===contractId}));
 }
 void withOperatorLock(keyDirectory,main).catch(error=>{console.error(error instanceof Error?error.message:'Fund deployment failed');process.exitCode=1;});

@@ -1,14 +1,14 @@
 {
   "network": "testnet",
-  "revision": "m3-funds-v1",
-  "contractVersion": 2,
-  "contractId": "CCN3EIPJZRNO5ZURV24DECXRPEQJRBIQ2ZSZLIRY42VRZUIC4FZ7QEMQ",
+  "revision": "m4-spending-v1",
+  "contractVersion": 3,
+  "contractId": "CB4FRAPOQGMPP7VNJZ2QWHYRFPB5HPAGITQSTREDI7FMOWYGNUO3I4LZ",
   "assetCode": "DEMOUSD",
   "sacId": "CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5",
-  "wasmHash": "d42529fb3ee990248e6dd5e2019a0c7ecbf8039382db8a7494f9fed467d11afc",
+  "wasmHash": "4c5bb957af1e5793f148c6c6e99c1de19fe377d9dc9540184b4e950b6891c857",
   "deployer": "GBUJWGAU5IQPCZWNX7AAX36VATYCGQ5UGI6ZS6DUZO46G334RZJRSVKW",
-  "salt": "3a8de275f8a19304269e5895182742aadab280de7ddf7793fb5ff47ac708c19b",
-  "uploadHash": "e110056d29bacff7b4d9384dc790bb333ffb3e26a16397996e477f840b539dc5",
-  "deployHash": "892998e2031a5900b6fcc5cf01e94f0eebae55ec3d97aa10cef2dad38a45ea02",
-  "deployLedger": 5965680
+  "salt": "cead5d4fe88df161f11b1adab21d105b83485efe8d17b8602da29d1a56bd4ae3",
+  "uploadHash": "2ee696064ee626a291a60ebd5f7f070a114297ab25713a54560ea9f90709196e",
+  "deployHash": "14e9c3622226cbb3e5ef1b5258189a5ae90d57a956742543ca7850aa72174d89",
+  "deployLedger": 5971434
 }

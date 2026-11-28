@@ -6,7 +6,13 @@ export type FundAction =
   | {action:'CREATE_FUND'|'ACCEPT_INVITE'|'ACTIVATE_FUND';input:FundActionInput}
   | {action:'INVITE_MEMBER';input:FundActionInput&{member:string}}
   | {action:'CONTRIBUTE';input:FundActionInput&{amountAtomic:string}};
-export type ChainAction = FundAction
+export type RequestAction =
+  | {action:'CREATE_REQUEST';input:FundActionInput&{requestId:string;request:import('./requests').DirectRequestInput}}
+  | {action:'REVISE_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number;request:import('./requests').DirectRequestInput}}
+  | {action:'APPROVE_REQUEST'|'CANCEL_REQUEST'|'EXPIRE_REQUEST'|'EXECUTE_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number}}
+  | {action:'REJECT_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number;reason:string}};
+export type TripChainAction=FundAction|RequestAction;
+export type ChainAction = TripChainAction
   | { action:'ADD_TRUSTLINE'; input:Record<string,never> }
   | { action:'DEMO_TRANSFER'; input:{recipient:string;amountAtomic:string} };
 export interface PrepareIntentInput { actor:string; clientRequestId:string; action:ChainAction }

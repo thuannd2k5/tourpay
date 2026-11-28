@@ -16,6 +16,7 @@ export class TransactionFlow {
     this.storage.setItem(this.key(),JSON.stringify(record));
   }
   pendingAction():ChainAction|null {const record=this.read();return record && !terminal(record.view) ? record.action : null;}
+  currentAction():ChainAction|null {return this.read()?.action??null;}
   async run(action:ChainAction,sign:(xdr:string,network:string)=>Promise<string>):Promise<TransactionView> {
     if(typeof navigator!=='undefined' && navigator.locks) return navigator.locks.request(this.key(),{mode:'exclusive',ifAvailable:true},lock=>{
       if(!lock) throw new Error('An unfinished transaction is being handled in another tab');

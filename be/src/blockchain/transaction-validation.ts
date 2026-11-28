@@ -1,11 +1,24 @@
 import { Keypair, Networks, StrKey, Transaction, TransactionBuilder } from '@stellar/stellar-sdk';
-import type { ChainAction } from '@tourpay/shared-types';
-import { parseAtomicAmount } from '@tourpay/validators';
+import type { ChainAction,DirectRequestInput,Allocation } from '@tourpay/shared-types';
+import { parseAtomicAmount,validateAllocations } from '@tourpay/validators';
+export function validateDirectRequest(value:unknown):DirectRequestInput {
+  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid request');const r=value as Record<string,unknown>;
+  if(Object.keys(r).length!==4||Object.keys(r).some(k=>!['recipient','amountAtomic','allocations','memo'].includes(k))||typeof r.recipient!=='string'||!StrKey.isValidEd25519PublicKey(r.recipient)||typeof r.amountAtomic!=='string'||BigInt(parseAtomicAmount(r.amountAtomic))<=0n||typeof r.memo!=='string'||new TextEncoder().encode(r.memo).length>280||!Array.isArray(r.allocations)||!r.allocations.length||r.allocations.length>10)throw new Error('Invalid request input');
+  const allocations=r.allocations.map(a=>{if(!a||typeof a!=='object'||Array.isArray(a)||Object.keys(a).length!==2||Object.keys(a).some(k=>!['memberAddress','amountAtomic'].includes(k))||typeof a.memberAddress!=='string'||!StrKey.isValidEd25519PublicKey(a.memberAddress)||typeof a.amountAtomic!=='string')throw new Error('Invalid allocation');return {memberAddress:a.memberAddress as string,amountAtomic:parseAtomicAmount(a.amountAtomic)};});
+  validateAllocations(r.amountAtomic,allocations as Allocation[],allocations.map(a=>a.memberAddress));return {recipient:r.recipient,amountAtomic:r.amountAtomic,allocations,memo:r.memo};
+}
 export function validateAction(actor:string,input:unknown):ChainAction {
   if(!StrKey.isValidEd25519PublicKey(actor) || !input || typeof input!=='object') throw new Error('Invalid actor or action');
   const value=input as Record<string,unknown>;
   if(Object.keys(value).some(key=>!['action','input'].includes(key)) || !value.input || typeof value.input!=='object' || Array.isArray(value.input)) throw new Error('Invalid action shape');
   const data=value.input as Record<string,unknown>;
+  if(['CREATE_REQUEST','REVISE_REQUEST','APPROVE_REQUEST','REJECT_REQUEST','CANCEL_REQUEST','EXPIRE_REQUEST','EXECUTE_REQUEST'].includes(value.action as string)){
+    const create=value.action==='CREATE_REQUEST',edit=value.action==='REVISE_REQUEST';const extras=['requestId',...(!create?['expectedVersion']:[]),...(create||edit?['request']:[]),...(value.action==='REJECT_REQUEST'?['reason']:[])];
+    if(Object.keys(data).length!==3+extras.length||Object.keys(data).some(k=>!['tripId','fundId','contractId',...extras].includes(k))||typeof data.requestId!=='string'||!/^[1-9]\d{0,19}$/.test(data.requestId)||BigInt(data.requestId)>18446744073709551615n||(!create&&(!Number.isInteger(data.expectedVersion)||Number(data.expectedVersion)<1||Number(data.expectedVersion)>4294967295)))throw new Error('Invalid request reference');
+    validateAction(actor,{action:'CREATE_FUND',input:{tripId:data.tripId,fundId:data.fundId,contractId:data.contractId}});
+    if(value.action==='REJECT_REQUEST'&&(typeof data.reason!=='string'||!data.reason.trim()||new TextEncoder().encode(data.reason).length>280))throw new Error('Invalid rejection reason');
+    return {action:value.action,input:{...data,...(create||edit?{request:validateDirectRequest(data.request)}:{})}} as ChainAction;
+  }
   if(['CREATE_FUND','INVITE_MEMBER','ACCEPT_INVITE','ACTIVATE_FUND','CONTRIBUTE'].includes(value.action as string)) {
     const keys=['tripId','fundId','contractId',...(value.action==='INVITE_MEMBER'?['member']:[]),...(value.action==='CONTRIBUTE'?['amountAtomic']:[])];
     if(Object.keys(data).length!==keys.length||Object.keys(data).some(k=>!keys.includes(k))||typeof data.tripId!=='string'||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.tripId)||typeof data.fundId!=='string'||!/^[1-9]\d{0,19}$/.test(data.fundId)||BigInt(data.fundId)>18446744073709551615n||typeof data.contractId!=='string'||!StrKey.isValidContract(data.contractId))throw new Error('Invalid fund reference');

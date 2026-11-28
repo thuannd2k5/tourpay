@@ -12,7 +12,7 @@
 
 **Nguồn thiết kế duy nhất:** [TourPay Mobile - Quỹ du lịch + QR Demo](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478), file key `taFuWMPNXpu50xQrlI26dg`, node bắt đầu `2:478`. Dùng bản này cho cả desktop, mobile và PWA. Bản Figma web cũ không dùng để coding hoặc lập danh sách màn hình. Desktop được điều chỉnh bố cục responsive từ bản Mobile này, giữ hệ thống thành phần, màu sắc và luồng chức năng.
 
-**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) đã được người dùng nghiệm thu. Mốc 2 (TP04–TP06) đã nghiệm thu theo yêu cầu bắt đầu Mốc 3 ngày 28/11/2026. Mốc 3 (TP07–TP08) đã triển khai và tự kiểm chứng, chờ chủ dự án chạy thử; chưa chuyển Mốc 4. Xem [Mốc 1](../../milestones/01-foundation.md) và [biên bản Mốc 2](../../milestones/02-wallet-testnet.md).
+**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) đã được người dùng nghiệm thu. Mốc 2 (TP04–TP06) đã nghiệm thu theo yêu cầu bắt đầu Mốc 3 ngày 28/11/2026. Mốc 3 (TP07–TP08) đã được chủ dự án nghiệm thu sau khi góp quỹ thành công, từ chối ký và tải lại giữ nguyên số dư; chưa chuyển Mốc 4. Xem [Mốc 1](../../milestones/01-foundation.md) và [biên bản Mốc 2](../../milestones/02-wallet-testnet.md).
 
 ## Quy trình thực hiện và nghiệm thu từng mốc
 
@@ -27,7 +27,7 @@ Quy trình do chủ dự án yêu cầu: chỉ thực hiện một mốc coding 
 
 Mỗi lần bàn giao có bốn phần: **Đã làm**, **Đã kiểm tra**, **Bạn chạy thử như sau**, **Kết quả mong đợi và trạng thái nghiệm thu**. Hướng dẫn chỉ yêu cầu public key hoặc thông tin lỗi đã che dữ liệu nhạy cảm; không yêu cầu người dùng gửi private key/seed phrase.
 
-Tình trạng hiện tại: **Mốc 1 và Mốc 2 đã nghiệm thu; Mốc 3 chờ chủ dự án chạy thử/nghiệm thu.** Bằng chứng và hướng dẫn tại [Mốc 3](../../milestones/03-trips-funds.md). Không bắt đầu Mốc 4 trước yêu cầu chuyển mốc.
+Tình trạng hiện tại: **Mốc 1, Mốc 2 và Mốc 3 đã nghiệm thu.** Bằng chứng và hướng dẫn tại [Mốc 3](../../milestones/03-trips-funds.md). Không bắt đầu Mốc 4 trước yêu cầu chuyển mốc.
 
 ## Global Constraints
 
@@ -249,7 +249,7 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 - [x] Kiểm tra auth bằng ca thiếu chữ ký/sai actor; không chỉ dựa toàn bộ test vào `mock_all_auths`. Chạy `cargo test -p tourpay funds`, `stellar contract build` rồi deploy testnet bản dùng cho luồng này.
 - [x] Nối BE đọc/project event; FE mời/tham gia/kích hoạt/góp tiền. Trip metadata được tạo ở trạng thái draft; chỉ gắn quỹ/kích hoạt thành công sau khi xác minh giao dịch tạo quỹ, không coi việc INSERT Trip là đã có quỹ on-chain. Chạy 4 người góp 100 → quỹ 400 DEMOUSD thật. Ghi hash/balance, commit.
 
-**Kết quả Mốc 3:** TP07 checkpoint `95f5efb`; Rust 12 tests, unit 137 tests, DB/API 35 tests; proof on-chain và giới hạn demo ở biên bản Mốc 3. Các dấu hoàn tất trên là triển khai/tự kiểm chứng, chưa thay nghiệm thu thủ công của chủ dự án.
+**Kết quả Mốc 3:** TP07 checkpoint `95f5efb`; Rust 12 tests, unit 137 tests, DB/API 35 tests; proof on-chain và giới hạn demo ở biên bản Mốc 3. Chủ dự án đã nghiệm thu thủ công ngày 28/11/2026: 3 ví thật mỗi ví góp100, quỹ300; từ chối ký và tải lại không đổi số dư. Chưa triển khai Mốc 4.
 
 ### Mốc 4 — Duyệt chi và chuyển tiền
 
@@ -484,7 +484,7 @@ Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm ch
 - Auth: phiên backend không thay chữ ký on-chain; ví đổi/mạng đổi làm mất ngữ cảnh ký cũ; test thiếu auth độc lập với mock.
 - Đồng thời: reserve kiểm tra trên contract; cùng đơn được chống trùng ở registry chung; projector/job có idempotency.
 - Quyết toán: phase SETTLING khóa phát sinh chi/góp, snapshot bất biến, tất cả xác nhận, ledger thu nợ riêng và trạng thái hoàn riêng.
-- Phạm vi hiện tại: chỉ TP01–TP03 đã triển khai và kiểm chứng; trạng thái chờ người dùng nghiệm thu Mốc 1. Các task TP04–TP22 chưa thực hiện.
+- Phạm vi hiện tại: TP01–TP08 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu qua Mốc 1–3. TP09–TP22 chưa thực hiện; bắt đầu Mốc 4 khi chủ dự án yêu cầu.
 
 ## 8. Nguồn triển khai để tra cứu theo phiên bản đã khóa
 

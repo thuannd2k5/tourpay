@@ -1,6 +1,6 @@
 # Mốc 3 — Người dùng, chuyến đi, quỹ và góp tiền
 
-**Trạng thái: đã triển khai và tự kiểm chứng, chờ chủ dự án chạy thử/nghiệm thu.** Cập nhật 28/11/2026. Mốc 2 đã nghiệm thu bằng yêu cầu bắt đầu Mốc 3. Chưa bắt đầu Mốc 4. TP07 checkpoint: `95f5efb`; nhánh làm việc: `codex/moc-3-funds`.
+**Trạng thái: đã được chủ dự án nghiệm thu ngày 28/11/2026.** Cập nhật 28/11/2026. Mốc 2 đã nghiệm thu bằng yêu cầu bắt đầu Mốc 3. Chưa bắt đầu Mốc 4. TP07 checkpoint: `95f5efb`; nhánh làm việc: `codex/moc-3-funds`.
 
 ## Đã làm
 
@@ -53,7 +53,7 @@ Browser quỹ dùng session fixture kiểm tra cho ví vận hành và extension
 5. Trưởng nhóm bấm **Kích hoạt và khóa danh sách**, ký. Mỗi thành viên nhập số tiền và **Ký góp quỹ**. Mỗi ví cần XLM phí, trustline và DEMOUSD từ Mốc 2. Nếu tạo thêm ví, tự tạo/ký trustline trước; cấp thử bằng `npm run demo:seed -- G_PUBLIC_ADDRESS`. Không gửi seed/private key. Bốn ví góp 100 thì quỹ 400; ba ví góp 10 thì quỹ 30. Kiểm tra đúng số dư quỹ, từng người và link giao dịch, không nhầm với ví cá nhân.
 6. Thử từ chối ký góp: quỹ và ví không đổi. Tải lại khi giao dịch vừa gửi: nối lại đúng ví và kiểm tra hash cũ, không tự sinh khoản góp mới. Khi yêu cầu chưa gửi hết hạn, kiểm tra trạng thái để mở thao tác mới. Thử góp 0 hoặc quá 2 số lẻ bị chặn; sau kích hoạt không có quyền đổi thành viên. Tài khoản ngoài nhóm không xem/sửa chuyến riêng hoặc góp quỹ đó.
 
-Tự kiểm chứng kỹ thuật đã đạt; các bước ký thật bằng Varial ở trên còn chờ chủ dự án xác nhận. Gửi kết quả/hash hoặc lỗi để sửa trong Mốc 3. Chỉ chuyển Mốc 4 khi chủ dự án nghiệm thu và yêu cầu.
+Tự kiểm chứng kỹ thuật và kiểm thử thủ công bằng Varial đã đạt. Chủ dự án xác nhận cả từ chối ký và tải lại đều giữ nguyên số dư. Mốc 3 đã nghiệm thu; chỉ chuyển Mốc 4 khi chủ dự án yêu cầu.
 
 ## Giới hạn đã chốt cho bản demo này
 
@@ -78,4 +78,9 @@ Bước tạo/mời/tham gia/kích hoạt bằng ví người dùng đã có b�
 - GA2YCY…UIQZ: [70c561ed…f88e](https://stellar.expert/explorer/testnet/tx/70c561ed84f9379c65d8f438cae445f8a1b63a5515bcf0f5be491888469af88e), ledger5968220.
 - GDH7FP…VAFT: [e71138c5…7900](https://stellar.expert/explorer/testnet/tx/e71138c586db9e99451d234a395511861818c44a753c1adeb7528bef04097900), ledger5968236.
 
-Luồng chính Mốc3 đã được người dùng thực hiện thành công. Thử từ chối ký/tải lại trong chính luồng góp quỹ còn chờ người dùng xác nhận; không suy ra việc từ chối từ một intent PREPARED/EXPIRED. Tại lần đối chiếu có thêm một yêu cầu góp100 từ GA2YCY…UIQZ ở PREPARED, chưa broadcast, không tính vào quỹ300. Không lấy số dư được cấp làm đóng góp. Chưa nghiệm thu toàn bộ hoặc chuyển Mốc4.
+Luồng chính Mốc 3 đã được người dùng thực hiện thành công. Chủ dự án tiếp tục xác nhận thử từ chối ký: web báo “User rejected the request”, quỹ không tăng; tải lại trang giữ nguyên số dư. Đối chiếu contract lần cuối ở ledger 5968384: ACTIVE, tổng 300 DEMOUSD, ba thành viên mỗi người 100. Hai yêu cầu còn PREPARED chưa broadcast không tính vào quỹ. Bằng chứng từ chối là phản hồi trực tiếp của chủ dự án, kết hợp số dư on-chain không đổi; không suy ra việc từ chối chỉ từ trạng thái intent. **Chốt nghiệm thu Mốc 3; chưa bắt đầu Mốc 4.**
+
+
+## Ghi nhận trải nghiệm hiện tại
+
+Sau khi tải lại, phiên TourPay vẫn cho đọc dữ liệu nhưng WalletConnect chưa tự khôi phục kết nối ký; cần quét QR nối lại đúng ví khi muốn ký. Đây là giới hạn đã trao đổi trong buổi nghiệm thu. Thông báo từ chối ký ở màn quỹ còn tiếng Anh. Việc nối lại không tự ký hoặc góp thêm tiền. Không cần mở lại các bài thử đã được xác nhận chỉ vì kết nối ví chưa tự phục hồi.

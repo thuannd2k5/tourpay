@@ -32,7 +32,7 @@ Dùng liên kết phiên bản 1.3 ở đầu trang để tra cứu yêu cầu h
 
 - [Kế hoạch coding TourPay chi tiết theo giai đoạn](superpowers/plans/2026-11-27-tourpay-implementation.md)
 
-Kế hoạch có 10 mốc coding trong ba giai đoạn lớn và 22 đầu việc, bao gồm file dự kiến, interface liên kết, bước thực hiện, lệnh kiểm chứng và tiêu chí bàn giao. T01-T30 được ánh xạ tới task sở hữu logic. **Mốc 1 và Mốc 2 đã được người dùng nghiệm thu. Mốc 3 (TP07–TP08) đã triển khai và tự kiểm chứng, chờ chủ dự án nghiệm thu; chưa bắt đầu Mốc 4.**
+Kế hoạch có 10 mốc coding trong ba giai đoạn lớn và 22 đầu việc, bao gồm file dự kiến, interface liên kết, bước thực hiện, lệnh kiểm chứng và tiêu chí bàn giao. T01-T30 được ánh xạ tới task sở hữu logic. **Mốc 1, Mốc 2 và Mốc 3 (TP07–TP08) đã được người dùng nghiệm thu; chưa bắt đầu Mốc 4.**
 
 Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả tự kiểm tra, hướng dẫn chủ dự án chạy thử, rồi chờ nghiệm thu. Nếu có lỗi thì sửa và kiểm tra lại trong mốc đó. Chỉ qua mốc tiếp theo khi chủ dự án xác nhận chạy tốt và yêu cầu chuyển mốc; chi tiết nằm ở đầu file kế hoạch.
 
@@ -42,7 +42,7 @@ Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả
 - [Môi trường và phiên bản công cụ](development.md)
 - [Mốc 1: đã làm, đã kiểm tra và hướng dẫn bạn chạy thử](milestones/01-foundation.md)
 - [Mốc 2: ví, DEMOUSD và giao dịch Testnet](milestones/02-wallet-testnet.md)
-- [Mốc 3: phiên ví, chuyến đi, quỹ và góp tiền — chờ nghiệm thu](milestones/03-trips-funds.md)
+- [Mốc 3: phiên ví, chuyến đi, quỹ và góp tiền — đã nghiệm thu](milestones/03-trips-funds.md)
 - [Đối chiếu giao diện ví Mốc 2 với Figma và ảnh desktop/mobile](design/02-wallet-figma-review.md)
 - [Adapter ví và giới hạn tích hợp](wallet-integration.md)
 - [Tạo môi trường và cấp token Testnet](runbooks/testnet-setup.md)

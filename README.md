@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch theo nhóm trên Stellar testnet. FE Next.js responsive/PWA, BE NestJS REST API, PostgreSQL/Prisma và smart contract Rust/Soroban.
 
-**Phạm vi hiện tại: Mốc 3 — đã triển khai, chờ chủ dự án chạy thử và nghiệm thu.** Có đăng nhập bằng chữ ký ví, chuyến đi riêng tư, contract giữ quỹ, mời/tham gia/kích hoạt và góp DEMOUSD. Đã kiểm chứng 4 ví demo góp 100 → quỹ 400 trên Testnet. [Báo cáo và cách thử Mốc 3](docs/milestones/03-trips-funds.md). Mốc 2 đã được nghiệm thu. Duyệt chi, thanh toán QR và quyết toán thuộc các mốc tiếp theo.
+**Phạm vi hiện tại: Mốc 3 — đã được chủ dự án nghiệm thu ngày 28/11/2026.** Có đăng nhập bằng chữ ký ví, chuyến đi riêng tư, contract giữ quỹ, mời/tham gia/kích hoạt và góp DEMOUSD. Đã kiểm chứng 4 ví demo góp 100 → quỹ 400 và 3 ví người dùng góp 100 → quỹ 300 trên Testnet; người dùng xác nhận từ chối ký/tải lại giữ nguyên số dư. [Báo cáo và cách thử Mốc 3](docs/milestones/03-trips-funds.md). Mốc 2 đã được nghiệm thu. Duyệt chi, thanh toán QR và quyết toán thuộc các mốc tiếp theo.
 
 ## Chạy trên Windows / PowerShell
 

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import type { PrismaClient, Prisma } from '../generated/prisma/client';
 export type IntentRecord=Prisma.TransactionIntentGetPayload<{include:{user:true}}>;
-export interface NewIntent { actor:string;clientRequestId:string;capabilityHash:string;payloadHash:string;unsignedXdr:string;txHash:string;expiresAt:Date;action:string }
+export interface NewIntent { actor:string;clientRequestId:string;capabilityHash:string;payloadHash:string;unsignedXdr:string;txHash:string;expiresAt:Date;action:string;tripId?:string;actionInput?:Prisma.InputJsonObject }
 @Injectable()
 export class IntentRepository {
   constructor(@Inject(PrismaService) readonly db:PrismaClient) {}
@@ -14,7 +14,7 @@ export class IntentRepository {
   findActive(actor:string) {return this.db.transactionIntent.findFirst({where:{user:{walletAddress:actor},network:'testnet',capabilityHash:{not:null},status:{in:['PREPARED','SUBMITTED','PENDING','UNKNOWN']}},include:{user:true}});}
   async create(input:NewIntent) {
     const user=await this.db.user.upsert({where:{walletAddress:input.actor},create:{walletAddress:input.actor},update:{}});
-    return this.db.transactionIntent.create({data:{userId:user.id,network:'testnet',action:input.action,unsignedXdr:input.unsignedXdr,txHash:input.txHash,expiresAt:input.expiresAt,clientRequestId:input.clientRequestId,capabilityHash:input.capabilityHash,payloadHash:input.payloadHash},include:{user:true}});
+    return this.db.transactionIntent.create({data:{userId:user.id,network:'testnet',action:input.action,tripId:input.tripId,actionInput:input.actionInput,unsignedXdr:input.unsignedXdr,txHash:input.txHash,expiresAt:input.expiresAt,clientRequestId:input.clientRequestId,capabilityHash:input.capabilityHash,payloadHash:input.payloadHash},include:{user:true}});
   }
   async markBroadcast(id:string,signedXdr:string) {
     const now=new Date();

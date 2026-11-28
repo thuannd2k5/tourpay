@@ -1,0 +1,14 @@
+{
+  "network": "testnet",
+  "revision": "m3-funds-v1",
+  "contractVersion": 2,
+  "contractId": "CCN3EIPJZRNO5ZURV24DECXRPEQJRBIQ2ZSZLIRY42VRZUIC4FZ7QEMQ",
+  "assetCode": "DEMOUSD",
+  "sacId": "CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5",
+  "wasmHash": "d42529fb3ee990248e6dd5e2019a0c7ecbf8039382db8a7494f9fed467d11afc",
+  "deployer": "GBUJWGAU5IQPCZWNX7AAX36VATYCGQ5UGI6ZS6DUZO46G334RZJRSVKW",
+  "salt": "3a8de275f8a19304269e5895182742aadab280de7ddf7793fb5ff47ac708c19b",
+  "uploadHash": "e110056d29bacff7b4d9384dc790bb333ffb3e26a16397996e477f840b539dc5",
+  "deployHash": "892998e2031a5900b6fcc5cf01e94f0eebae55ec3d97aa10cef2dad38a45ea02",
+  "deployLedger": 5965680
+}

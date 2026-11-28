@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch theo nhóm trên Stellar testnet. FE Next.js responsive/PWA, BE NestJS REST API, PostgreSQL/Prisma và smart contract Rust/Soroban.
 
-**Phạm vi hiện tại: Mốc 2 - ví và giao dịch Testnet, chờ nghiệm thu bản trình bày cập nhật.** Đã có kết nối Varial/Freighter desktop, WalletConnect iPhone/Safari, số dư thật, trustline DEMOUSD, thử chuyển 1 DEMOUSD qua SAC và đối soát trạng thái. Người dùng đã thử thành công chuyển tiền, từ chối ký và tải lại Safari. [Đã đối chiếu giao diện ví với Figma](docs/design/02-wallet-figma-review.md). Chưa bắt đầu Mốc 3: phiên đăng nhập bằng ví, góp quỹ, phê duyệt và QR đơn hàng chưa triển khai. Contract TourPay vẫn là scaffold; SAC token đã triển khai riêng.
+**Phạm vi hiện tại: Mốc 3 — đã được chủ dự án nghiệm thu ngày 28/11/2026.** Có đăng nhập bằng chữ ký ví, chuyến đi riêng tư, contract giữ quỹ, mời/tham gia/kích hoạt và góp DEMOUSD. Đã kiểm chứng 4 ví demo góp 100 → quỹ 400 và 3 ví người dùng góp 100 → quỹ 300 trên Testnet; người dùng xác nhận từ chối ký/tải lại giữ nguyên số dư. [Báo cáo và cách thử Mốc 3](docs/milestones/03-trips-funds.md). Mốc 2 đã được nghiệm thu. Duyệt chi, thanh toán QR và quyết toán thuộc các mốc tiếp theo.
 
 ## Chạy trên Windows / PowerShell
 
@@ -42,7 +42,7 @@ npm run demo:setup
 npm run demo:seed -- G_PUBLIC_ADDRESS
 ```
 
-Đọc [hướng dẫn Testnet](docs/runbooks/testnet-setup.md) trước khi tạo lại môi trường; script không cấp lặp token đã ghi nhận. Máy khác cần tạo môi trường riêng với `npm run demo:setup:new`, không chép private key từ máy này. Ký mobile chưa được chứng minh; PWA cài đặt và luồng quỹ/QR thuộc các mốc sau.
+Đọc [hướng dẫn Testnet](docs/runbooks/testnet-setup.md) trước khi tạo lại môi trường; script không cấp lặp token đã ghi nhận. Máy khác cần tạo môi trường riêng với `npm run demo:setup:new`, không chép private key từ máy này. Ký chuyển tiền qua Varial iPhone/Safari đã được người dùng thử ở Mốc 2. Mốc 3 cần thử thêm chữ ký đăng nhập và thao tác quỹ. PWA cài đặt thuộc TP19.
 
 ## Kiểm tra code
 
@@ -57,7 +57,7 @@ cargo test -p tourpay
 stellar contract build
 ```
 
-`npm test` chạy kiểm thử tiền/chia chi phí, cấu hình, adapter, luồng giao dịch FE và signed envelope. Các test e2e cần PostgreSQL local, tạo schema riêng và dọn đúng schema đó, không reset bảng ứng dụng. Không chạy nhiều tiến trình Vitest đồng thời trên Windows vì chúng dùng chung cache. Contract TourPay chỉ có hàm đọc phiên bản, chưa có kiểm thử nghiệp vụ quỹ.
+`npm test` chạy kiểm thử tiền/chia chi phí, cấu hình, adapter, luồng giao dịch FE và signed envelope. Các test e2e cần PostgreSQL local, tạo schema riêng và dọn đúng schema đó, không reset bảng ứng dụng. Không chạy nhiều tiến trình Vitest đồng thời trên Windows vì chúng dùng chung cache. Contract quỹ có kiểm thử auth, thành viên, góp tiền, cách ly quỹ và rollback; các luồng chi tiền chưa triển khai.
 
 ## Dừng dịch vụ
 
@@ -68,7 +68,7 @@ Dùng `Ctrl+C` tại hai terminal FE/BE, sau đó `docker compose stop postgres`
 ```text
 fe/                Next.js + Tailwind + TanStack Query
 be/                NestJS + Prisma/PostgreSQL
-contracts/tourpay/ Rust + Soroban scaffold
+contracts/tourpay/ Rust + Soroban, quỹ/thành viên/góp tiền
 packages/          shared-types và validators
 infrastructure/    Docker và cấu hình hạ tầng
 docs/              Yêu cầu, kế hoạch và hướng dẫn nghiệm thu
@@ -83,3 +83,5 @@ Docker FE/BE được cấu hình ở profile `app`; cách chạy được mô t
 - [Hướng dẫn phát triển và phiên bản](docs/development.md)
 - [Nghiệm thu Mốc 1](docs/milestones/01-foundation.md)
 - [Kiểm chứng và nghiệm thu Mốc 2](docs/milestones/02-wallet-testnet.md)
+
+- [Nghiệm thu Mốc 3: chuyến đi, quỹ và góp tiền](docs/milestones/03-trips-funds.md)

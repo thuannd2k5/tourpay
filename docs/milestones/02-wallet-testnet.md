@@ -1,8 +1,8 @@
 # Mốc 2 — Ví và giao dịch Stellar Testnet
 
-**Trạng thái:** Đã triển khai và kiểm chứng luồng desktop/Testnet của TP04–TP06, gồm ký trustline/chuyển SAC bằng ví iPhone qua WalletConnect trên Chrome máy tính và chuyển SAC từ Safari trên chính iPhone. Người dùng xác nhận thử từ chối ký và tải lại Safari đều hoạt động đúng; đã đối chiếu thêm lần chuyển chủ động để giải thích số dư 995. **Kiểm thử chức năng đã đạt; đã đối chiếu/chỉnh màn ví theo Figma, chờ chủ dự án xem bản trình bày cập nhật và nghiệm thu toàn bộ mốc.** Chưa bắt đầu Mốc 3. Cập nhật 28/11/2026.
+**Trạng thái: đã được chủ dự án nghiệm thu ngày 28/11/2026 bằng yêu cầu bắt đầu Mốc 3.** Luồng desktop/iPhone/Safari, từ chối ký và tải lại đã được thử; giao diện ví đã đối chiếu Figma. Chi tiết dưới đây giữ bằng chứng của Mốc 2; tình trạng code hiện tại xem Mốc 3.
 
-Mốc 1 đã được chủ dự án nghiệm thu trong chat. Mốc này thực hiện trên nhánh `codex/moc-2-wallet-testnet`, ngay trong thư mục TourPay.
+Chủ dự án đã yêu cầu bắt đầu Mốc 3 ngày 28/11/2026 sau khi thử chức năng và đối chiếu Figma; Mốc 2 được nghiệm thu theo yêu cầu chuyển mốc đó. Checkpoint cuối: `f873ef3`. Mốc này thực hiện trên nhánh `codex/moc-2-wallet-testnet`, ngay trong thư mục TourPay. Trạng thái tiếp theo nằm ở [Mốc 3](03-trips-funds.md).
 
 ## Đã triển khai
 

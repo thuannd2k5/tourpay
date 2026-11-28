@@ -39,11 +39,13 @@ model User {
 model Session {
   id String @id @default(uuid()) @db.Uuid
   tokenHash String @unique
+  origin String @default("")
   userId String @db.Uuid
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
   @@index([userId])
+  @@index([expiresAt])
 }
 
 model WalletChallenge {
@@ -64,10 +66,17 @@ model Trip {
   owner User @relation("TripOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   name String
   description String?
+  destination String?
+  startDate DateTime?
+  endDate DateTime?
+  proposedFundId Decimal? @unique @db.Decimal(20, 0)
+  suggestedContributionAtomic Decimal? @db.Decimal(20, 0)
   state TripState @default(DRAFT)
   network String?
   contractId String? @db.VarChar(56)
   fundId Decimal? @db.Decimal(20, 0)
+  fundSyncedLedger BigInt?
+  chainCheckedAt DateTime?
   createdAt DateTime @default(now())
   members TripMember[]
   intents TransactionIntent[]
@@ -94,6 +103,7 @@ model TransactionIntent {
   trip Trip? @relation(fields: [tripId], references: [id], onDelete: Restrict)
   network String
   action String
+  actionInput Json?
   status TransactionStatus @default(PREPARED)
   txHash String? @db.VarChar(64)
   unsignedXdr String?
@@ -130,6 +140,7 @@ model SyncCursor {
   network String
   contractId String @db.VarChar(56)
   lastLedger BigInt
+  eventCursor String?
   updatedAt DateTime @updatedAt
   @@unique([network, contractId])
 }

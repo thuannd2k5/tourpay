@@ -62,3 +62,14 @@ Contract Mốc 3 bất biến, **chưa có chi tiền/hoàn quỹ và không có
 Danh sách pending không có chức năng xóa lời mời ở Mốc 3; một người chưa chấp nhận sẽ chặn kích hoạt. Tiền gửi thẳng không được nhận vào nhóm và không có admin lấy chênh lệch. Không có ngân hàng/MoneyGram thật, duyệt chi/QR/quyết toán hoặc cài PWA hoàn chỉnh ở mốc này.
 
 Dữ liệu contract dùng persistent storage và tăng TTL khi giao dịch ghi thành công. GET/simulation không phải tác vụ gia hạn đã commit; cần theo dõi TTL và thực hiện giao dịch gia hạn/phục hồi khi vận hành lâu. [Runbook quỹ](../runbooks/fund-contract.md). RPC retention/archival chưa có nguồn index dự phòng production; lỗi giữ cursor, không bỏ lịch sử im lặng. Mất localStorage mất capability phục hồi intent ở FE, dù worker vẫn tra hash; session không tự tái tạo capability.
+
+## Tiến độ người dùng chạy thử — cập nhật 28/11/2026
+
+Người dùng đã tạo quỹ/chuyến mới `3c5f7e19-3a5b-4bd9-9df0-f5bad0b4c469`, mã quỹ `11309537472937942403`, với 3 ví đã chấp nhận và không có lời mời chờ. Giao dịch kích hoạt mới [41c2d138…7a69b](https://stellar.expert/explorer/testnet/tx/41c2d138ad7c2c5e504d85df43bc4fee7aacd1b032eb391484e3549cbae7a69b) SUCCESS ledger 5968093; đọc contract xác nhận ACTIVE. Lần kích hoạt cũ `a78868df…c80dd` đã EXPIRED/PROVEN_NOT_INCLUDED, không tính là lần kích hoạt thành công. Không thay contract hoặc thêm hủy lời mời: chủ dự án chọn tạo chuyến mới chỉ mời các ví dùng được.
+
+Hai ví thành viên đã tự ký trustline nhưng chưa có token, nên đã cấp mỗi ví 1.000 DEMOUSD bằng script vận hành có journal, sau khi kiểm tra chưa được cấp. Horizon xác minh từng giao dịch chỉ có một payment đúng tài sản/người nhận/số tiền và số dư mỗi ví 1.000 ngay sau cấp:
+
+- `GA2YCYEYIH4BFFPFO66K7MU3BS77SHKBH2Z32KAJK3ZIR2GQYVCOUIQZ`: [19802ae8…0f5a](https://stellar.expert/explorer/testnet/tx/19802ae810df049ac0bda61518157eb00315a7c76e76f3312bc6a52436370f5a), ledger 5968134.
+- `GDH7FP62TMOFIL7SLMHCZKPAZBQ5GAQBTIWP2YQ2HAR6LTUUKAHHVAFT`: [edaf543f…3aee](https://stellar.expert/explorer/testnet/tx/edaf543fca1b08bea213220c43225581d0fdecd452eeb2fe28e231a741543aee), ledger 5968137.
+
+Bước tạo/mời/tham gia/kích hoạt bằng ví người dùng đã có bằng chứng thực tế. Góp tiền và thử từ chối ký/tải lại trong chính luồng quỹ vẫn chờ nghiệm thu; không lấy số dư được cấp làm đóng góp vào quỹ. Chưa chuyển Mốc 4.

@@ -74,7 +74,7 @@ Rà soát độc lập đã phát hiện ba vấn đề: tiếp tục intent có
 
 ## Bạn chạy thử như sau
 
-Link HTTPS tạm đang chuẩn bị cho nghiệm thu: [TourPay](https://split-kits-subcommittee-odds.trycloudflare.com). Link chỉ dùng được khi máy và tunnel còn chạy. Không dùng link mốc trước; domain mới cần được kết nối lại trong Varial. Xem [cách khởi động lại](#khởi-động-lại-trên-máy-phát-triển) nếu link ngừng hoạt động.
+Link HTTPS tạm đang chuẩn bị cho nghiệm thu: [TourPay](https://cameras-statistics-bent-crowd.trycloudflare.com). Link chỉ dùng được khi máy và tunnel còn chạy. Không dùng link mốc trước; domain mới cần được kết nối lại trong Varial. Xem [cách khởi động lại](#khởi-động-lại-trên-máy-phát-triển) nếu link ngừng hoạt động.
 
 1. Mở TourPay trên Chrome máy tính hoặc Safari iPhone. Chọn **Kết nối ví iPhone / WalletConnect**, chọn đúng ví Testnet rồi **Đăng nhập bằng ví**. Trên cùng một iPhone, có thể chụp QR và dùng Varial quét ảnh như bài thử đã thành công ở Mốc 2. Trở lại đúng tab TourPay sau khi ký.
 2. Tạo **chuyến đi mới**. Mời hai ví còn lại đang dùng được. Từng ví mở TourPay để đăng nhập và ký tham gia; Varial chỉ dùng để kết nối/ký, không hiển thị danh sách chuyến đi.

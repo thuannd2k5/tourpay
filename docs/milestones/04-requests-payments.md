@@ -1,6 +1,8 @@
 # Mốc 4 — Yêu cầu chi, phê duyệt và thanh toán
 
-**Trạng thái: đã triển khai TP09–TP11, chờ chủ dự án nghiệm thu.** Cập nhật 28/11/2026. Mốc 3 đã nghiệm thu; chưa triển khai Mốc 5. Nhánh `codex/moc-4-spending`.
+**Trạng thái: TP09–TP11 đã được chủ dự án nghiệm thu ngày 29/11/2026.** Cập nhật 29/11/2026. Mốc 3 đã nghiệm thu; chưa triển khai Mốc 5. Nhánh `codex/moc-4-spending`.
+
+Các mục cập nhật phía dưới lưu diễn biến kiểm tra; ghi chú chờ nghiệm thu/không commit trước đây là trạng thái lịch sử. Kết luận hiện tại ở mục cuối tài liệu.
 
 ## Đã làm
 
@@ -47,8 +49,8 @@ Chạy lại `npm run demo:prove:spending` tra journal/hash cũ, không tự gó
 | Kiểm tra | Kết quả |
 | --- | --- |
 | Rust | 27/27: 12 test quỹ trước đó và 15 test yêu cầu/duyệt/thanh toán |
-| Unit FE/BE/validators | 178/178 sau sửa phục hồi hàng chờ ví ngày 29/11: 94 + 49 + 35 |
-| DB/API, schema kiểm tra riêng | 44/44; không reset database ứng dụng |
+| Unit FE/BE/validators | 193/193 sau sửa màn xem lại ngày 29/11: 102 + 56 + 35 |
+| DB/API, schema kiểm tra riêng | 47/47 sau kiểm tra hạn gửi/preflight; không reset database ứng dụng |
 | Lint, typecheck, build production FE/BE, Wasm | Đạt |
 | Trường hợp tài chính | Cấm tự duyệt/trùng ví; sai phiên bản/hết hạn; không đủ tiền; tranh khoản khả dụng; sửa/hủy/từ chối/hết hạn giải phóng đúng một lần; chuyển lỗi rollback; chặn trả lại; cách ly quỹ; overflow và auth SAC |
 | Đồng bộ | 16/16 sự kiện thật v3 và 27/27 sự kiện v2 đọc hợp lệ; thanh toán/phần chia chỉ ghi một lần dù replay; ledger cũ không hạ trạng thái; không đổi contract quỹ đã liên kết |
@@ -199,3 +201,78 @@ Lượt duyệt thứ hai của “ăn uống” đã thành công, sau đó ng�
 3. Nếu còn bảng khôi phục, bấm **Kiểm tra lại sau khi từ chối**. Khi yêu cầu cũ đã kết thúc và intent còn hạn, nút Tiếp tục xuất hiện. Nếu backend đã xác nhận intent hết hạn, thực hiện Ký duyệt trên chính yêu cầu chi đó.
 4. Nếu bảng yêu cầu kết nối mới hoặc vẫn chưa phục hồi, bấm **Ngắt phiên cũ và kết nối lại** → chọn đúng ví **GA2YCY…UIQZ** → quét QR WalletConnect mới → đăng nhập lại → trở về chuyến đi. Không tái dùng QR của phiên đã ngắt.
 5. Thử ký lại một lần và xác nhận trong Varial. Nếu GA2YCY đã duyệt thì không dùng lại ví đó để tính thêm lượt; dùng thành viên còn lại cho lượt thứ hai. Phần thanh toán “ăn uống” đã ghi nhận một lần và không được thực hiện lại.
+
+## Cập nhật hạn ký và tài nguyên — 29/11/2026, chờ người dùng kiểm tra
+
+Các bước thử ở mục này thay thế hướng dẫn thử “đặt phòng” ở trên. Người dùng yêu cầu **chưa commit** phần đang sửa cho tới khi họ xác nhận chạy đúng; thay đổi hiện chỉ nằm trong working tree.
+
+Đối chiếu lịch sử cho thấy:
+
+- Intent duyệt “xem phim” `2733f98d-da32-416a-8e97-53f098672e99`, hash `2ce5935e3f8b7c0b79d1cbcc68071b366f879b4a21b0a136a15da20beaec79cb`: được phát lúc `02:19:18.211 UTC`, maxTime `02:19:19 UTC`. Chỉ còn khoảng 0,8 giây; RPC không tìm thấy giao dịch và đối soát đã xác nhận `EXPIRED / PROVEN_NOT_INCLUDED`. Không ghi nhận lượt duyệt này.
+- Một lần hủy “đặt phòng” trước đó, hash `54e782606c79a977fcf20e4a6bbf9d9bd46dcb1b6c8239b48bbf11ef18d80856`, thực sự `FAILED` ở ledger 5978953 với `resource_limit_exceeded`. Trạng thái quỹ đã thay đổi sau khi chuẩn bị giao dịch là một nguyên nhân có thể dẫn tới ngân sách cũ không đủ; không khẳng định chính xác tài nguyên nào nếu chưa có trace native/RPC đầy đủ. Lần hủy sau đã thành công.
+
+Bổ sung trong bản thử:
+
+1. Chỉ mở ký khi còn hơn 45 giây; dừng chờ sau tối đa 90 giây và luôn giữ lại 30 giây cho đối soát trước gửi/RPC/xác nhận ledger. FE và BE đều chặn gửi sát hạn; gateway kiểm tra lại sau khi xác minh mạng. Đây là khoảng dự phòng, không bảo đảm mạng luôn xác nhận trong 30 giây.
+2. Tại bước chuẩn bị, yêu cầu RPC tính dự phòng CPU bằng `cpuInstructions: 100000`; phí và tài nguyên vẫn do RPC tính trước khi người dùng ký. Kiểm tra trực tiếp cho thấy mô phỏng lại một envelope đã lắp auth có thể cần thêm CPU/phí dù chưa đổi nghiệp vụ. Không tự sửa phí hoặc ngân sách sau khi ký.
+3. Trước lần gửi đầu tiên, mô phỏng lại bản đã ký, so sánh CPU, số byte đọc/ghi, footprint và phí tài nguyên với ngân sách đã ký. Nếu không còn đủ hoặc cần restore, chưa broadcast và giữ nguyên intent cho tới khi hết hạn. Không tự chuẩn bị/khởi động lượt ký thay thế.
+4. Giữ mã từ chối RPC và lý do lỗi on-chain đã xác minh, hiển thị lời giải thích cho người dùng. RPC từ chối vẫn được đối soát, không tự coi là bằng chứng chưa từng vào mạng. Dừng retry khi không còn khoảng dự phòng; lịch sử đầy đủ hoặc kết quả chain mới cho phép kết luận cuối cùng.
+5. Đọc lại trạng thái PREPARED mỗi 10 giây để phát hiện hết hạn mà không tự mở ví. Phân biệt chờ phản hồi trên web (tối đa 90 giây), hạn envelope (3 phút), và hạn yêu cầu chi (24 giờ).
+
+**Giới hạn Varial vẫn áp dụng:** web không có API điều khiển hộp xác nhận native của Varial. Chạm vùng trống chưa chắc gửi Cancel về WalletConnect; không xếp thêm lượt ký khi phản hồi cũ còn chờ. Phải đóng hẳn/mở lại Varial, chọn đúng ví và từ chối các hộp cũ; nếu mất phản hồi protocol thì ngắt phiên cũ và tạo kết nối mới. Các thay đổi này không tuyên bố đã sửa callback native của Varial.
+
+Kiểm tra tự động: FE 99, BE 56, validators 35 = **190 unit**; **47 kiểm thử DB/API**, lint, typecheck, production build FE/BE đạt. RPC Testnet kiểm tra chuẩn bị/mô phỏng lại **chỉ đọc**, envelope giữ nguyên. Trình duyệt HTTPS thật: relay QR/hủy kết nối/API ready; chuẩn bị/dừng/chữ ký muộn/thử lại cùng intent, không broadcast; bố cục 320/390/1440 và reload không tự ký đạt. Fixture trình duyệt mô phỏng extension không phản hồi, không phải bằng chứng hộp native iPhone đã hoạt động sau sửa. Không triển khai contract mới, không chuyển tiền thay người dùng.
+
+### Bài test tiếp theo trên iPhone
+
+Snapshot Testnet ledger **5979258**: quỹ **180 DEMOUSD**, giữ **0**; “ăn uống” đã thanh toán 120, “đặt phòng” đã hủy, **“xem phim” v1 — 60 DEMOUSD, 0/2 duyệt**, phân bổ 30/20/10. Dùng “xem phim” cho lần thử tiếp theo; không thanh toán lại “ăn uống” và không duyệt lại “đặt phòng” đã hủy.
+
+1. Đóng hẳn/mở lại Varial, chọn **GA2YCY…UIQZ**, Cancel/Từ chối hết hộp ký cũ. Nếu TourPay vẫn yêu cầu kết nối mới, ngắt phiên cũ và quét QR mới đúng domain HTTPS hiện tại.
+2. Tải lại bản thử (`Ctrl+Shift+R` trên máy tính), mở chuyến đi → “xem phim”. Kiểm tra trạng thái intent cũ đến khi EXPIRED; khi đó bấm **Ký duyệt** trên chính yêu cầu chi hiện có, xác nhận sớm ở hộp ký mới. Không bấm tiếp tục một envelope sắp hết hạn.
+3. Mong đợi **1/2 duyệt**. Nếu thử đóng hộp bằng chạm vùng trống: bấm Dừng chờ ký, mở lại Varial để Cancel hộp cũ; không bấm liên tục để xếp thêm yêu cầu. Nếu envelope hết hạn, kiểm tra tới trạng thái cuối rồi ký mới trên cùng yêu cầu chi. Báo lại nếu vẫn không xuất hiện hoặc xác nhận rồi chưa cập nhật.
+4. Sau khi lượt đầu đúng, có thể dùng **GDH7FP…VAFT** duyệt lượt hai: giữ 60, khả dụng 120 trong quỹ 180. Chỉ khi chủ dự án muốn thanh toán khoản này mới ký thực hiện chi: quỹ còn 120, giữ 0. Không cần trả thêm để chỉ kiểm tra phục hồi hộp ký.
+
+Mốc 4 vẫn chờ xác nhận trên thiết bị; chưa tự chuyển mốc hoặc commit.
+
+## Kết quả thử bổ sung do chủ dự án báo — 29/11/2026
+
+Chủ dự án xác nhận đã thử thành công: chỉ một thành viên chịu toàn bộ chi phí; phân bổ không đều; một thành viên từ chối kèm lý do; người tạo hủy sau khi đủ hai lượt duyệt; và thanh toán thành công. Đây là kết quả thủ công do người dùng báo, chưa gắn thêm hash cho từng bài thử trong lần cập nhật này. Không suy ra rằng trường hợp đóng hộp Varial bằng chạm ngoài đã được xác nhận phục hồi sau bản sửa mới.
+
+Các kiểm tra thủ công cuối trước khi chốt Mốc 4:
+
+| Trường hợp | Cách thử và kết quả mong đợi |
+| --- | --- |
+| Sửa yêu cầu đã được duyệt | Ví dụ yêu cầu 10 đã đủ hai lượt duyệt và giữ 10. Người tạo sửa thành 12 hoặc đổi người nhận/phần chia. Phiên bản tăng, về 0/2 duyệt, giải phóng 10 đã giữ, số dư tổng không đổi. Chưa thể thanh toán cho tới khi hai ví khác duyệt đúng bản mới. |
+| Hai yêu cầu tranh tiền khả dụng | Ví dụ quỹ khả dụng 100: A giữ 80 sau hai lượt duyệt; B trị giá 40 chỉ đạt một lượt, lượt thứ hai bị chặn vì chỉ còn 20 khả dụng. Hủy A trả lại khả dụng; sau đó B mới có thể hoàn tất duyệt. Không cần thanh toán để kiểm tra. Dùng số tiền phù hợp số dư thực tế. |
+| Tải lại sau thanh toán | Mở lại đúng yêu cầu đã trả và biên nhận. Không còn thao tác trả lần hai; số dư và phần chi không bị ghi thêm, giao dịch biên nhận không đổi. |
+| Phục hồi hộp Varial bị ẩn | Trên bản mới, cố ý chạm ngoài hộp ký → Dừng chờ ký → đóng hẳn/mở lại Varial → chọn đúng ví và Cancel hộp cũ → kiểm tra trạng thái. Tiếp tục cùng envelope nếu còn đủ thời gian, hoặc đợi xác nhận hết hạn rồi ký envelope mới cho cùng yêu cầu chi. Xác nhận mới cập nhật đúng một lượt/thao tác, không treo vô hạn hay tự gửi chữ ký cũ. |
+
+Cấm người tạo tự duyệt, cấm một ví tính hai lượt, không chuyển khi chỉ có một lượt, hết hạn 24 giờ, chuyển token lỗi rollback và cách ly quỹ đã có kiểm thử tự động; không yêu cầu người dùng chờ 24 giờ hoặc lặp lại toàn bộ bộ kiểm thử đó. QR, hoàn ứng và quyết toán thuộc mốc sau. Mốc 4 vẫn chờ xác nhận những trường hợp còn thiếu; chưa commit hoặc bắt đầu Mốc 5.
+
+## Nghiệm thu bổ sung và sửa màn xem lại — 29/11/2026
+
+Chủ dự án xác nhận: thanh toán trùng bị chặn; khi khoản chi vượt khả dụng thì lượt đầu vẫn được duyệt, lượt cuối bị chặn với thông báo thiếu tiền; phục hồi hộp Varial theo hướng dẫn đã hoạt động. Phần sửa yêu cầu đã tăng phiên bản, về 0/2 và buộc hai thành viên duyệt lại. Tuy nhiên sau ký sửa, màn “Xem lại trước khi ký” có lúc không đóng dù dữ liệu đã đổi; phải mở lại để thấy chi tiết mới. Đây là lỗi trình bày/phục hồi giao diện.
+
+Intent sửa yêu cầu “ngủ” #17649838739884204561: 942bf550-b4ac-43f1-abb4-41bfdee2b2dd có trạng thái SUCCESS, hash 4e1f68b47c410f1e09ea162e402bbb432f918def1bcce0a7363bcb664d859b8a. FE chỉ đóng màn xem lại khi submit ban đầu trả về kết quả, nhưng chưa đóng màn khi phản hồi bị mất/lỗi được đối soát thành công sau đó. Đã tái hiện nhánh này bằng kiểm thử, không khẳng định đây là toàn bộ dấu vết mạng của lần thao tác trên thiết bị.
+
+Bản sửa gắn màn đã gửi với đúng nội dung thao tác. Khi đối soát xác nhận đúng giao dịch đó SUCCESS, đóng màn xem lại, xóa lỗi cũ, chọn đúng yêu cầu đã sửa và làm mới dữ liệu; không tự gửi giao dịch khác. Kết quả của yêu cầu khác hoặc kết quả cũ không đóng bản nháp mới. Hook cũng bỏ lỗi submit cũ khi chính intent đó đã thành công; lỗi đọc trạng thái và lỗi intent mới vẫn hiển thị.
+
+Trước sửa: một kiểm thử màn xem lại không đóng và một kiểm thử lỗi submit còn giữ sau SUCCESS thất bại. Sau sửa: 12 kiểm thử liên quan đạt; toàn bộ **193 unit (FE102/BE56/validators35)**, lint, typecheck, build FE đạt. Browser HTTPS thật kiểm tra lại API/dừng ký/phản hồi muộn/thử lại cùng intent/từ chối/reload và 320/390/1440 đạt; fixture không broadcast. Không thay BE/contract trong lần sửa giao diện này, không cần chạy lại DB/Rust.
+
+**Thử lại duy nhất phần giao diện:** tải bản mới bằng Ctrl+Shift+R, kết nối lại đúng ví người tạo nếu cần, chọn yêu cầu còn mở → Sửa nội dung → Xem lại → Ký tạo phiên bản mới. Sau thành công phải tự về danh sách/chi tiết đúng yêu cầu, phiên bản tăng một, 0/2 duyệt, không còn lỗi cũ, không cần F5 hoặc ký lần hai. Có thể chỉ sửa mô tả; không cần thanh toán thêm.
+
+**Varial:** đóng/mở lại chỉ là biện pháp khôi phục khi hộp ký native bị ẩn mà yêu cầu protocol còn chờ, theo hành vi đã quan sát ở Varial1.31.30/iOS26.2. Không phải bước cần làm mỗi lần ký. TourPay không có API ép mở hộp xác nhận bên trong ví; giới hạn này vẫn ghi rõ dù bài phục hồi đã được chủ dự án xác nhận đạt.
+
+Mốc 4 còn chờ xác nhận bản sửa giao diện trên; chưa commit theo yêu cầu chủ dự án, chưa bắt đầu Mốc 5.
+
+## Chốt nghiệm thu Mốc 4 — 29/11/2026
+
+Chủ dự án xác nhận bản sửa cuối đã chạy đúng và yêu cầu commit, đồng thời kiểm tra điều kiện chuyển mốc. Đã ghi nhận các bài thử: một người chịu chi phí; chia không đều; hai người duyệt; từ chối có lý do; hủy sau đủ duyệt; sửa tăng phiên bản/về 0/2 và tự về chi tiết mới; thanh toán thành công; chống trả trùng; chặn lượt duyệt cuối khi thiếu khả dụng; phục hồi hộp ký Varial theo runbook. Không còn bài thử giao diện nào đang chờ trong Mốc 4.
+
+Kiểm tra lại trước commit: 193 unit, 47 DB/API, 27 Rust; lint/typecheck/build FE/BE. Vòng rà soát độc lập bổ sung đã đọc vòng đời yêu cầu/reserve/auth/rollback/cách ly quỹ, envelope/đối soát/snapshot/projector, hạn ký/preflight và phục hồi UI; không phát hiện lỗi Important/Critical trong phạm vi rà soát. Vòng này bổ sung phần review trước đó bị gián đoạn.
+
+Mốc 4 được chốt nghiệm thu chức năng. Giới hạn vẫn giữ: preflight không bảo đảm trạng thái mạng đứng yên tới lúc giao dịch được xác nhận; UNKNOWN cần đối soát; Varial đóng nhầm hộp ký có thể cần mở lại ví rồi Cancel. Không yêu cầu đóng/mở ví ở lượt ký bình thường.
+
+Có thể bắt đầu **Mốc 5 — TP12: hóa đơn và hoàn tiền ứng trước** khi chủ dự án yêu cầu. TP12 gồm kho S3-compatible private, quyền upload/download, khoản ứng và định danh chống ghi/trả trùng; hai người khác người tạo duyệt hoàn ứng, không tính chi phí lần hai. Contract v3 bất biến chưa có ABI hoàn ứng: triển khai revision/quỹ demo mới khi làm phần đó, bảo toàn quỹ và lịch sử v3. Chưa thực hiện Mốc 5 trong lần chốt này; QR nằm ở Mốc 6.
+
+Chủ dự án đã cho phép commit tại máy; chưa yêu cầu push hoặc merge.

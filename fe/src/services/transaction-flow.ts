@@ -1,4 +1,5 @@
 import type { ChainAction, PreparedTransaction, TransactionView } from '@tourpay/shared-types';
+import {SIGNING_OPEN_MARGIN_MS,SUBMISSION_MARGIN_MS} from '@tourpay/shared-types';
 export interface IntentApi {
   prepare(actor:string,clientRequestId:string,action:ChainAction,token:string):Promise<PreparedTransaction>;
   submit(id:string,signedXdr:string,token:string):Promise<TransactionView>;
@@ -21,15 +22,16 @@ export class TransactionFlow {
   currentIntentId():string|null {return this.read()?.prepared?.intentId??null;}
   subscribeSignatureWait(listener:(waiting:boolean)=>void) {this.onSignatureWait=listener;return()=>{if(this.onSignatureWait===listener)this.onSignatureWait=undefined;};}
   cancelSignatureWait() {this.signatureWait?.controller.abort(new Error('Wallet signature wait stopped. Check the same transaction before continuing.'));}
-  private checkExpiry(prepared:PreparedTransaction) {
+  private checkExpiry(prepared:PreparedTransaction,margin=SUBMISSION_MARGIN_MS) {
     const remaining=Date.parse(prepared.expiresAt)-Date.now();
     if(!Number.isFinite(remaining)||remaining<=0)throw new Error('Prepared transaction expired. Check its status before continuing.');
+    if(remaining<=margin)throw new Error('Prepared transaction too close to expiry. Wait for its status to expire before preparing a fresh signature.');
     return remaining;
   }
   private async sign(prepared:PreparedTransaction,sign:(xdr:string,network:string)=>Promise<string>):Promise<string> {
-    const remaining=this.checkExpiry(prepared),controller=new AbortController();this.signatureWait={controller,intentId:prepared.intentId};
+    const remaining=this.checkExpiry(prepared,SIGNING_OPEN_MARGIN_MS),controller=new AbortController();this.signatureWait={controller,intentId:prepared.intentId};
     const stopped=new Promise<never>((_resolve,reject)=>controller.signal.addEventListener('abort',()=>reject(controller.signal.reason),{once:true}));
-    const timer=setTimeout(()=>controller.abort(new Error('Wallet signature timed out. Check the same transaction before continuing.')),Math.min(90000,remaining));
+    const timer=setTimeout(()=>controller.abort(new Error('Wallet signature timed out. Check the same transaction before continuing.')),Math.min(90000,remaining-SUBMISSION_MARGIN_MS));
     this.onSignatureWait?.(true);
     try {return await Promise.race([Promise.resolve().then(()=>{if(controller.signal.aborted)throw controller.signal.reason;return sign(prepared.unsignedXdr,prepared.networkPassphrase);}),stopped]);}
     finally {clearTimeout(timer);if(this.signatureWait?.controller===controller)this.signatureWait=undefined;this.onSignatureWait?.(false);}

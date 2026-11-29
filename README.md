@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch theo nhóm trên Stellar testnet. FE Next.js responsive/PWA, BE NestJS REST API, PostgreSQL/Prisma và smart contract Rust/Soroban.
 
-**Phạm vi hiện tại: Mốc 4 — đã triển khai, chờ chủ dự án nghiệm thu.** Có tạo/sửa yêu cầu chi, chia chi phí, hai ví duyệt, giữ tiền khả dụng, từ chối/hủy/hết hạn và thanh toán SAC đúng một lần. Đã kiểm chứng quỹ vận hành 400 → 280, cửa hàng nhận 120 trên Testnet. [Báo cáo và cách thử Mốc 4](docs/milestones/04-requests-payments.md). Mốc 1–3 đã nghiệm thu. Quỹ cũ mốc 3 giữ ở contract cũ; tạo chuyến đi mới để thử thanh toán. QR, hoàn ứng và quyết toán thuộc các mốc tiếp theo.
+**Phạm vi hiện tại: Mốc 4 — đã được chủ dự án nghiệm thu ngày 29/11/2026.** Có tạo/sửa yêu cầu chi, chia chi phí, hai ví duyệt, giữ tiền khả dụng, từ chối/hủy/hết hạn và thanh toán SAC đúng một lần. Đã kiểm chứng quỹ vận hành 400 → 280, cửa hàng nhận 120 trên Testnet. [Báo cáo và cách thử Mốc 4](docs/milestones/04-requests-payments.md). Mốc 1–4 đã nghiệm thu. Mốc tiếp theo là hóa đơn và hoàn ứng (TP12), chưa bắt đầu triển khai. Quỹ cũ mốc 3 giữ ở contract cũ; tạo chuyến đi mới để thử thanh toán. QR, hoàn ứng và quyết toán thuộc các mốc tiếp theo.
 
 ## Chạy trên Windows / PowerShell
 
@@ -42,7 +42,7 @@ npm run demo:setup
 npm run demo:seed -- G_PUBLIC_ADDRESS
 ```
 
-Đọc [hướng dẫn Testnet](docs/runbooks/testnet-setup.md) trước khi tạo lại môi trường; script không cấp lặp token đã ghi nhận. Máy khác cần tạo môi trường riêng với `npm run demo:setup:new`, không chép private key từ máy này. Varial iPhone/Safari và các thao tác quỹ đã được người dùng nghiệm thu ở Mốc 2–3; yêu cầu/duyệt/thanh toán Mốc 4 còn chờ người dùng thử. PWA cài đặt thuộc TP19.
+Đọc [hướng dẫn Testnet](docs/runbooks/testnet-setup.md) trước khi tạo lại môi trường; script không cấp lặp token đã ghi nhận. Máy khác cần tạo môi trường riêng với `npm run demo:setup:new`, không chép private key từ máy này. Varial iPhone/Safari và các thao tác quỹ đã được người dùng nghiệm thu ở Mốc 2–3; yêu cầu/duyệt/thanh toán và các bản sửa phục hồi giao diện Mốc 4 đã được nghiệm thu ngày 29/11/2026. Varial v1.31.30/iOS 26.2 có nhánh khôi phục hộp ký bị ẩn bằng đóng/mở lại ví và Cancel yêu cầu cũ, được ghi trong runbook. PWA cài đặt thuộc TP19.
 
 ## Kiểm tra code
 

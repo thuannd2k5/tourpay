@@ -6,7 +6,7 @@ import type { TxStatus } from '@tourpay/shared-types';
 import { readBalances, readDemoConfig } from '../../services/api-client';
 import { useTransaction } from '../../hooks/use-transaction';
 import {transactionRoute} from '../../services/transaction-route';
-import {SignatureWaitControls,SignatureRecoveryNotice,signatureWaitMessage} from './signature-wait';
+import {TransactionFailureDetail,SignatureWaitControls,SignatureRecoveryNotice,signatureWaitMessage} from './signature-wait';
 import { useWallet, type WalletMethod } from './wallet-provider';
 import { WalletConnectPairing } from './walletconnect-pairing';
 import { WalletLoginPanel } from '../auth/wallet-login-panel';
@@ -87,7 +87,7 @@ function WalletActions({address}:{address:string}) {
     <div aria-live="polite" className="transaction-status">
       {transaction.busy && <p>Đang xử lý… Hãy kiểm tra cửa sổ ví nếu có yêu cầu ký.</p>}
       <SignatureWaitControls waiting={transaction.waitingForSignature} onStop={transaction.cancelSignatureWait}/>
-      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3>{view.txHash && !transaction.busy && !['PREPARED','EXPIRED'].includes(view.status) && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
+      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3><TransactionFailureDetail code={view.errorCode}/>{view.txHash && !transaction.busy && !['PREPARED','EXPIRED'].includes(view.status) && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
       {transaction.pendingAction && !transaction.walletRecovery && (!view || view.status==='PREPARED') && ('tripId' in transaction.pendingAction.input?<Link className="text-link" href={transactionRoute(transaction.pendingAction)}>Mở giao dịch đang chờ</Link>:<button className="tp-button secondary" disabled={transaction.busy} onClick={()=>void execute('resume')}>Tiếp tục giao dịch đang mở</button>)}
       {(view || transaction.pendingAction) && <button className="text-link check-status" disabled={transaction.checking} onClick={()=>void transaction.refresh()}>Kiểm tra trạng thái giao dịch</button>}
       {(localError || transaction.error) && <p role="alert" className="tp-error">{message(localError || transaction.error)}</p>}

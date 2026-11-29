@@ -9,7 +9,7 @@ import {useAuth} from '../auth/auth-provider';
 import {useWallet} from '../wallet/wallet-provider';
 import {useTransaction} from '../../hooks/use-transaction';
 import {transactionRoute} from '../../services/transaction-route';
-import {SignatureWaitControls,SignatureRecoveryNotice,signatureWaitMessage} from '../wallet/signature-wait';
+import {TransactionFailureDetail,SignatureWaitControls,SignatureRecoveryNotice,signatureWaitMessage} from '../wallet/signature-wait';
 const errorText=(e:unknown)=>signatureWaitMessage(e)??(e instanceof Error?e.message:'Không thực hiện được thao tác. Hãy thử lại.');
 export const displayFundAmount=(s:string)=>{const n=BigInt(s);return `${n/10000000n}.${((n%10000000n)/100000n).toString().padStart(2,'0')}`;};
 const eventNames:Record<string,string>={fund_created:'Tạo quỹ',member_invited:'Mời thành viên',member_accepted:'Tham gia quỹ',fund_activated:'Kích hoạt quỹ',contribution:'Góp quỹ'};
@@ -55,6 +55,6 @@ function FundActions({trip,context}:{trip:TripView;context:FundContext}){
     {tx.busy&&<p role="status">Đang xử lý. Xác nhận trong ví nếu có yêu cầu ký…</p>}
     <SignatureWaitControls waiting={tx.waitingForSignature} onStop={tx.cancelSignatureWait}/>
     {tx.pendingAction&&!tx.walletRecovery&&(tx.view?.status==='PREPARED'||!tx.view)&&('tripId' in tx.pendingAction.input&&tx.pendingAction.input.tripId===trip.id&&!tx.pendingAction.action.endsWith('_REQUEST')?<button className="tp-button secondary" disabled={tx.busy} onClick={()=>void send(tx.pendingAction!)}>Tiếp tục giao dịch đang mở</button>:<Link className="text-link" href={transactionRoute(tx.pendingAction)}>Mở giao dịch đang chờ ở màn hình trước</Link>)}
-    {tx.view&&<div className="wallet-information-card"><h3>{tx.view.status==='SUCCESS'?'Giao dịch thành công':tx.view.status==='FAILED'?'Giao dịch thất bại':tx.view.status==='EXPIRED'?'Giao dịch hết hạn':'Giao dịch đang chờ xác nhận'}</h3>{tx.view.txHash&&!tx.busy&&!['PREPARED','EXPIRED'].includes(tx.view.status)&&<a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${tx.view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}<button className="text-link" disabled={tx.checking} onClick={()=>void tx.refresh()}>Kiểm tra trạng thái giao dịch</button></div>}
+    {tx.view&&<div className="wallet-information-card"><h3>{tx.view.status==='SUCCESS'?'Giao dịch thành công':tx.view.status==='FAILED'?'Giao dịch thất bại':tx.view.status==='EXPIRED'?'Giao dịch hết hạn':'Giao dịch đang chờ xác nhận'}</h3><TransactionFailureDetail code={tx.view.errorCode}/>{tx.view.txHash&&!tx.busy&&!['PREPARED','EXPIRED'].includes(tx.view.status)&&<a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${tx.view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}<button className="text-link" disabled={tx.checking} onClick={()=>void tx.refresh()}>Kiểm tra trạng thái giao dịch</button></div>}
   </div>;
 }

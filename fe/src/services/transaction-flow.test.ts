@@ -16,6 +16,22 @@ function fixture() {
 describe('recoverable transaction flow',()=>{
   beforeEach(()=>sessionStorage.clear());
   afterEach(()=>vi.useRealTimers());
+  it('does not reopen a cached envelope with only one second left or replace its intent',async()=>{
+    const f=fixture(),prepare=f.api.prepare,sign=vi.fn(async()=> 'signed');f.api.prepare=async(...args)=>({...await prepare(...args),expiresAt:new Date(Date.now()+1000).toISOString()});
+    await expect(f.flow.run(action,sign)).rejects.toThrow(/too close to expiry/i);
+    const id=f.flow.currentIntentId();await expect(f.flow.run(action,sign)).rejects.toThrow(/too close to expiry/i);
+    expect(sign).not.toHaveBeenCalled();expect(f.calls.submit).toBe(0);expect(f.calls.prepare).toBe(1);expect(f.flow.currentIntentId()).toBe(id);
+  });
+  it('reserves thirty seconds for submission when waiting on an older envelope',async()=>{
+    vi.useFakeTimers();const f=fixture(),prepare=f.api.prepare,sign=vi.fn(()=>new Promise<string>(()=>{}));f.api.prepare=async(...args)=>({...await prepare(...args),expiresAt:new Date(Date.now()+60000).toISOString()});
+    const result=f.flow.run(action,sign),stopped=expect(result).rejects.toThrow(/timed out/i);
+    for(let i=0;i<30&&!sign.mock.calls.length;i++)await Promise.resolve();await vi.advanceTimersByTimeAsync(30001);await stopped;
+    expect(f.calls.submit).toBe(0);expect(f.flow.pendingAction()).toEqual(action);
+  });
+  it('checks the submission margin again after a slow wallet context check',async()=>{
+    vi.useFakeTimers();const f=fixture();const result=f.flow.run(action,async()=>{vi.setSystemTime(Date.now()+151000);return 'signed';});
+    await expect(result).rejects.toThrow(/too close to expiry/i);expect(f.calls.submit).toBe(0);
+  });
   it('does not open the signer if the wait was stopped before the signer started',async()=>{
     const f=fixture(),sign=vi.fn(async()=> 'signed');const flow=new TransactionFlow(f.api,sessionStorage,'wallet-A',f.guard,true,waiting=>{if(waiting)flow.cancelSignatureWait();});
     await expect(flow.run(action,sign)).rejects.toThrow(/stopped/i);expect(sign).not.toHaveBeenCalled();expect(f.calls.submit).toBe(0);

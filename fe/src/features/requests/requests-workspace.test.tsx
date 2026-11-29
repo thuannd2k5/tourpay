@@ -1,5 +1,5 @@
 import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest';
-import {render,screen,cleanup,within} from '@testing-library/react';
+import {render,screen,cleanup,within,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {Keypair} from '@stellar/stellar-sdk';
@@ -16,6 +16,21 @@ function mount(data=context){const client=new QueryClient();render(<QueryClientP
 function request(id:string,memo:string,amount='800000000'):RequestView{return {id,fundId:'12',creatorAddress:members[1]!,token:'SAC',version:2,state:'PENDING',input:{memo,recipient:members[2]!,amountAtomic:amount,allocations:[{memberAddress:members[0]!,amountAtomic:amount}]},approvalAddresses:[],createdAt:'1000',expiresAt:'87400',paidAt:null,reason:null,expenseId:null};}
 beforeEach(()=>{state.address=members[0]!;state.execute.mockReset();state.cancelSignatureWait.mockReset();state.refresh.mockReset();state.busy=false;state.waitingForSignature=false;state.walletRecovery=null;state.action=null;state.pendingAction=null;state.view=null;});afterEach(cleanup);
 describe('wallet request workspace orchestration',()=>{
+  it('leaves a revision review when delayed reconciliation confirms that exact submission, without losing a later draft',async()=>{
+    const original={...request('9','ngủ','100000000'),creatorAddress:members[0]!},updated={...original,version:3,input:{...original.input,amountAtomic:'150000000',allocations:[{memberAddress:members[0]!,amountAtomic:'50000000'},{memberAddress:members[1]!,amountAtomic:'50000000'},{memberAddress:members[2]!,amountAtomic:'50000000'}]}};
+    const client=new QueryClient(),workspace=(data:RequestsContext)=><QueryClientProvider client={client}><RequestWorkspace trip={trip} context={data} onRefresh={()=>{}}/></QueryClientProvider>;
+    const {rerender}=render(workspace({...context,requests:[original]}));await userEvent.click(screen.getByRole('button',{name:'Sửa nội dung'}));await userEvent.clear(screen.getByLabelText('Số tiền · DEMOUSD'));await userEvent.type(screen.getByLabelText('Số tiền · DEMOUSD'),'15.00');await userEvent.click(screen.getByRole('radio',{name:'Chia đều'}));await userEvent.click(screen.getByRole('button',{name:'Xem lại yêu cầu'}));
+    state.execute.mockRejectedValueOnce(new Error('Lost submission reply'));await userEvent.click(screen.getByRole('button',{name:'Ký tạo phiên bản mới'}));expect(screen.getByRole('alert').textContent).toContain('Lost submission reply');
+    state.action=state.execute.mock.calls[0]![0];state.pendingAction=state.action;state.view={intentId:'revision',status:'UNKNOWN',txHash:'a'.repeat(64),errorCode:null};rerender(workspace({...context,requests:[updated]}));expect(screen.getByRole('heading',{name:'Xem lại trước khi ký'})).toBeTruthy();
+    state.view={...state.view,status:'SUCCESS'};state.pendingAction=null;rerender(workspace({...context,requests:[request('8','Khoản khác'),updated]}));
+    await waitFor(()=>expect(screen.queryByRole('heading',{name:'Xem lại trước khi ký'})).toBeNull());expect(screen.getByRole('heading',{name:'Phê duyệt · 0/2'})).toBeTruthy();expect(screen.getByText('Phiên bản 3 · Yêu cầu #9')).toBeTruthy();expect(screen.queryByRole('alert')).toBeNull();expect(state.execute).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button',{name:'Sửa nội dung'}));await userEvent.click(screen.getByRole('button',{name:'Xem lại yêu cầu'}));rerender(workspace({...context,requests:[updated]}));expect(screen.getByRole('heading',{name:'Xem lại trước khi ký'})).toBeTruthy();expect(state.execute).toHaveBeenCalledTimes(1);client.clear();
+  });
+  it('does not close a submitted draft because another request has a successful receipt',async()=>{
+    const original={...request('9','Bản đang sửa','100000000'),creatorAddress:members[0]!},client=new QueryClient(),workspace=()=> <QueryClientProvider client={client}><RequestWorkspace trip={trip} context={{...context,requests:[original]}} onRefresh={()=>{}}/></QueryClientProvider>;
+    const {rerender}=render(workspace());await userEvent.click(screen.getByRole('button',{name:'Sửa nội dung'}));await userEvent.click(screen.getByRole('button',{name:'Xem lại yêu cầu'}));state.execute.mockRejectedValueOnce(new Error('Lost submission reply'));await userEvent.click(screen.getByRole('button',{name:'Ký tạo phiên bản mới'}));
+    state.action={action:'APPROVE_REQUEST',input:{tripId:'trip1',fundId:'12',contractId:'contract',requestId:'8',expectedVersion:2}};state.view={intentId:'other',status:'SUCCESS',txHash:'b'.repeat(64),errorCode:null};rerender(workspace());expect(screen.getByRole('heading',{name:'Xem lại trước khi ký'})).toBeTruthy();expect(state.execute).toHaveBeenCalledTimes(1);client.clear();
+  });
   it.each(['pending','reconnect'] as const)('requires wallet recovery instead of silently re-queueing a signature after local stop: %s',async recovery=>{
     state.walletRecovery=recovery;state.action={action:'APPROVE_REQUEST',input:{tripId:'trip1',fundId:'12',contractId:'contract',requestId:'9',expectedVersion:2}};state.pendingAction=state.action;const client=mount({...context,requests:[request('9','đặt phòng')]});
     expect(screen.getByRole('heading',{name:'Khôi phục xác nhận trong Varial'})).toBeTruthy();expect(screen.queryByRole('button',{name:'Tiếp tục giao dịch đang mở'})).toBeNull();expect(screen.getByRole('link',{name:'Ngắt phiên cũ và kết nối lại'}).getAttribute('href')).toBe('/');expect(state.execute).not.toHaveBeenCalled();client.clear();

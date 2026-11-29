@@ -2,11 +2,13 @@ import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenEx
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Networks } from '@stellar/stellar-sdk';
 import type { PrepareIntentInput, PreparedTransaction, TransactionView } from '@tourpay/shared-types';
+import {SUBMISSION_MARGIN_MS} from '@tourpay/shared-types';
 import { IntentRepository, type IntentRecord } from './intent-repository';
 import { StellarGateway, type GatewayPort } from './stellar-gateway';
 import { validateAction, verifySignedEnvelope } from './transaction-validation';
 import {FundsService} from '../modules/funds/funds.service';
 import {RequestsService} from '../modules/requests/requests.service';
+import {assertSubmissionTime,submissionErrorCode} from './submission-safety';
 const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 const uuid=(value:unknown):value is string=>typeof value==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 @Injectable()
@@ -59,10 +61,13 @@ export class TransactionIntentsService {
     try {tx=verifySignedEnvelope(row.unsignedXdr,signedXdr,row.user.walletAddress);} catch {throw new BadRequestException('Signature or transaction content does not match the intent');}
     if(row.status!=='PREPARED') return this.reconcileRow(row);
     if(row.expiresAt.getTime()<=Date.now()) {await this.repository.expirePrepared(row.user.walletAddress);return this.view((await this.repository.findById(id))!);}
+    assertSubmissionTime(tx,row.expiresAt.getTime());
+    await this.gateway.preflight?.(tx);
+    assertSubmissionTime(tx,row.expiresAt.getTime());
     const claimed=await this.repository.markBroadcast(id,tx.toXDR());
     if(!claimed) return this.reconcileRow((await this.repository.findById(id))!);
     try {await this.gateway.broadcast(tx);await this.repository.update(id,{status:'PENDING',errorCode:null});}
-    catch {await this.repository.update(id,{status:'UNKNOWN',errorCode:'SUBMISSION_UNCONFIRMED'});}
+    catch(error) {await this.repository.update(id,{status:'UNKNOWN',errorCode:submissionErrorCode(error)});}
     return this.reconcileRow((await this.repository.findById(id))!);
   }
   async reconcile(id:string,token:string,sessionActor:string):Promise<TransactionView> {return this.reconcileRow(await this.get(id,token,sessionActor));}
@@ -76,17 +81,17 @@ export class TransactionIntentsService {
     try {
       const result=await this.gateway.result(row.txHash);
       if(result.status==='SUCCESS' || result.status==='FAILED') {
-        const updated=await this.repository.update(row.id,{status:result.status,errorCode:result.status==='FAILED'?'CHAIN_TRANSACTION_FAILED':null,...(result.ledger?{confirmedLedger:BigInt(result.ledger)}:{})});
+        const updated=await this.repository.update(row.id,{status:result.status,errorCode:result.status==='FAILED'?(result.errorCode??'CHAIN_TRANSACTION_FAILED'):null,...(result.ledger?{confirmedLedger:BigInt(result.ledger)}:{})});
         return this.view(updated!);
       }
       const earliest=Math.floor(row.createdAt.getTime()/1000)-60,expiry=Math.ceil(row.expiresAt.getTime()/1000)+30;
       if(result.status==='NOT_FOUND' && result.oldestLedgerCloseTime!==undefined && result.latestLedgerCloseTime!==undefined && result.oldestLedgerCloseTime<=earliest && result.latestLedgerCloseTime>=expiry) {
         return this.view((await this.repository.update(row.id,{status:'EXPIRED',errorCode:'PROVEN_NOT_INCLUDED'}))!);
       }
-      if(row.signedXdr && await this.repository.claimRetry(row.id)) {
+      if(row.signedXdr && row.expiresAt.getTime()-Date.now()>SUBMISSION_MARGIN_MS && await this.repository.claimRetry(row.id)) {
         const tx=verifySignedEnvelope(row.unsignedXdr!,row.signedXdr,row.user.walletAddress);
         try {await this.gateway.broadcast(tx);await this.repository.update(row.id,{status:'PENDING',errorCode:null});}
-        catch {await this.repository.update(row.id,{status:'UNKNOWN',errorCode:'SUBMISSION_UNCONFIRMED'});}
+        catch(error) {await this.repository.update(row.id,{status:'UNKNOWN',errorCode:submissionErrorCode(error)});}
       }
     } catch { /* A timeout or missing history never proves a payment failed. */ }
     const current=(await this.repository.findById(row.id))!;

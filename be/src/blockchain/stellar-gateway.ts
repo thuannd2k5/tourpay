@@ -1,4 +1,5 @@
-import { Inject, Injectable, BadRequestException } from '@nestjs/common';
+import { Inject, Injectable, BadRequestException, ConflictException } from '@nestjs/common';
+import {assertSubmissionTime,resultCode} from './submission-safety';
 import { Asset, Contract, Networks, Operation, rpc, Transaction, TransactionBuilder, nativeToScVal } from '@stellar/stellar-sdk';
 import type { ChainAction, WalletBalanceView } from '@tourpay/shared-types';
 import { APP_CONFIG } from '../config/config.module';
@@ -6,8 +7,8 @@ import type { AppConfig } from '../config/env';
 import { DemoConfigService } from './demo-config.service';
 import {requestCall} from './request-call';
 import type {RequestAction} from '@tourpay/shared-types';
-export interface ChainResult { status:'SUCCESS'|'FAILED'|'NOT_FOUND'; ledger?:string; oldestLedgerCloseTime?:number; latestLedgerCloseTime?:number }
-export interface GatewayPort { prepare(actor:string,action:ChainAction):Promise<Transaction>; broadcast(tx:Transaction):Promise<void>; result(hash:string):Promise<ChainResult> }
+export interface ChainResult { status:'SUCCESS'|'FAILED'|'NOT_FOUND'; errorCode?:string; ledger?:string; oldestLedgerCloseTime?:number; latestLedgerCloseTime?:number }
+export interface GatewayPort { prepare(actor:string,action:ChainAction):Promise<Transaction>; preflight?(tx:Transaction):Promise<void>; broadcast(tx:Transaction):Promise<void>; result(hash:string):Promise<ChainResult> }
 
 @Injectable()
 export class StellarGateway implements GatewayPort {
@@ -26,14 +27,14 @@ export class StellarGateway implements GatewayPort {
     const builder=new TransactionBuilder(account,{fee:'100',networkPassphrase:Networks.TESTNET});
     if(action.action==='ADD_TRUSTLINE') return builder.addOperation(Operation.changeTrust({asset:new Asset('DEMOUSD',demo.issuer),limit:'1000000'})).setTimeout(180).build();
     if(action.action.endsWith('_REQUEST')){
-      const tx=builder.addOperation(requestCall(actor,action as RequestAction)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx);
+      const tx=builder.addOperation(requestCall(actor,action as RequestAction)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});
       if(!rpc.Api.isSimulationSuccess(simulation))throw new BadRequestException('Không mô phỏng được yêu cầu chi. Kiểm tra phiên bản, quyền, hạn dùng và tiền khả dụng');
       return rpc.assembleTransaction(tx,simulation).build();
     }
     if(action.action!=='DEMO_TRANSFER'&&'tripId' in action.input&&!action.action.endsWith('_REQUEST')) {
       const methods={CREATE_FUND:'create_fund',INVITE_MEMBER:'invite_member',ACCEPT_INVITE:'accept_invite',ACTIVATE_FUND:'activate_fund',CONTRIBUTE:'contribute'};
       const args=[nativeToScVal(actor,{type:'address'}),nativeToScVal(BigInt(action.input.fundId),{type:'u64'}),...(action.action==='INVITE_MEMBER'?[nativeToScVal(action.input.member,{type:'address'})]:[]),...(action.action==='CONTRIBUTE'?[nativeToScVal(BigInt(action.input.amountAtomic),{type:'i128'})]:[])];
-      const tx=builder.addOperation(new Contract(action.input.contractId).call(methods[action.action as keyof typeof methods],...args)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx);
+      const tx=builder.addOperation(new Contract(action.input.contractId).call(methods[action.action as keyof typeof methods],...args)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});
       if(!rpc.Api.isSimulationSuccess(simulation))throw new BadRequestException('Không mô phỏng được giao dịch quỹ. Kiểm tra quyền, trạng thái và số dư DEMOUSD.');
       return rpc.assembleTransaction(tx,simulation).build();
     }
@@ -42,18 +43,31 @@ export class StellarGateway implements GatewayPort {
     if(entry?.type!=='contractData' || entry.contractData.val.type!=='scvContractInstance' || entry.contractData.val.instance.executable.type!=='contractExecutableStellarAsset') throw new Error('SAC executable could not be verified');
     const call=new Contract(demo.sacId).call('transfer',nativeToScVal(actor,{type:'address'}),nativeToScVal(action.input.recipient,{type:'address'}),nativeToScVal(BigInt(action.input.amountAtomic),{type:'i128'}));
     const tx=builder.addOperation(call).setTimeout(180).build();
-    const simulation=await this.server.simulateTransaction(tx);
+    const simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});
     if(!rpc.Api.isSimulationSuccess(simulation)) throw new BadRequestException('Transfer simulation failed. Check DEMOUSD balance and recipient trustline.');
     return rpc.assembleTransaction(tx,simulation).build();
   }
+  async preflight(tx:Transaction):Promise<void>{
+    assertSubmissionTime(tx);
+    const envelope=tx.toEnvelope();
+    if(envelope.type!=='envelopeTypeTx'||envelope.v1.tx.ext.type!=='sorobanData')return;
+    const declared=envelope.v1.tx.ext.sorobanData,simulation=await this.server.simulateTransaction(tx);
+    if(!rpc.Api.isSimulationSuccess(simulation)||rpc.Api.isSimulationRestore(simulation))throw new ConflictException('Prepared transaction stale. Check its status and wait for expiry before preparing a fresh signature.');
+    const required=simulation.transactionData.build(),have=declared.resources,need=required.resources;
+    const writable=new Set(have.footprint.readWrite.map(key=>key.toXDR('base64'))),readable=new Set([...have.footprint.readOnly,...have.footprint.readWrite].map(key=>key.toXDR('base64')));
+    if(need.instructions>have.instructions||need.diskReadBytes>have.diskReadBytes||need.writeBytes>have.writeBytes||BigInt(simulation.minResourceFee)>declared.resourceFee||need.footprint.readWrite.some(key=>!writable.has(key.toXDR('base64')))||need.footprint.readOnly.some(key=>!readable.has(key.toXDR('base64'))))throw new ConflictException('Prepared transaction stale. Check its status and wait for expiry before preparing a fresh signature.');
+    // A signature commits to the original budget and footprint. Never reassemble it here.
+    assertSubmissionTime(tx);
+  }
   async broadcast(tx:Transaction):Promise<void> {
     await this.network();
+    assertSubmissionTime(tx);
     const response=await this.server.sendTransaction(tx);
-    if(response.status==='ERROR' || response.status==='TRY_AGAIN_LATER') throw new Error('RPC submission needs reconciliation');
+    if(response.status==='ERROR' || response.status==='TRY_AGAIN_LATER') throw Object.assign(new Error('RPC submission needs reconciliation'),{code:`RPC_${response.status==='ERROR'?resultCode(response.errorResult):'TRY_AGAIN_LATER'}`});
   }
   async result(hash:string):Promise<ChainResult> {
     const result=await this.server.getTransaction(hash);
-    return {status:result.status,ledger:'ledger' in result?String(result.ledger):undefined,oldestLedgerCloseTime:result.oldestLedgerCloseTime,latestLedgerCloseTime:result.latestLedgerCloseTime};
+    return {status:result.status,...(result.status==='FAILED'?{errorCode:resultCode(result.resultXdr)}:{}),ledger:'ledger' in result?String(result.ledger):undefined,oldestLedgerCloseTime:result.oldestLedgerCloseTime,latestLedgerCloseTime:result.latestLedgerCloseTime};
   }
   async balances(address:string):Promise<WalletBalanceView> {
     const response=await fetch(`https://horizon-testnet.stellar.org/accounts/${encodeURIComponent(address)}`,{signal:AbortSignal.timeout(10000)});

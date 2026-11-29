@@ -3,6 +3,8 @@ import Link from 'next/link';
 import type {SigningRecovery} from '../../services/wallet-adapter';
 export function signatureWaitMessage(error:unknown):string|null {
   const text=error instanceof Error?error.message:'';
+  if(/prepared transaction too close to expiry/i.test(text))return 'Lượt ký cũ sắp hết hạn nên chưa gửi lên Stellar. Chờ trạng thái chuyển sang “Giao dịch hết hạn”, rồi bấm ký lại để nhận giao dịch mới. Không cần tạo lại yêu cầu chi.';
+  if(/prepared transaction stale/i.test(text))return 'Trạng thái quỹ đã thay đổi nên bản giao dịch cũ không còn phù hợp. Chưa gửi lên Stellar; chờ lượt ký cũ hết hạn rồi bấm ký lại. Không cần tạo lại yêu cầu chi.';
   if(/unanswered mobile wallet request/i.test(text))return 'Varial còn giữ yêu cầu ký trước. Đóng hẳn rồi mở lại ví, bấm Cancel/Từ chối ở hộp ký cũ, sau đó kiểm tra lại trên TourPay.';
   if(/mobile wallet signing session requires reconnect/i.test(text))return 'Phiên ký chưa được xác nhận đã kết thúc. Hãy ngắt phiên cũ và kết nối WalletConnect mới trước khi ký tiếp.';
   if(/signature wait stopped/i.test(text))return 'Đã dừng chờ phản hồi ký. Chữ ký trả về muộn không được tự gửi. Hãy xử lý yêu cầu ký cũ theo hướng dẫn khôi phục trước khi ký tiếp.';
@@ -10,6 +12,17 @@ export function signatureWaitMessage(error:unknown):string|null {
   if(/prepared transaction expired/i.test(text))return 'Lượt ký đã hết hạn. Kiểm tra trạng thái để xác nhận kết quả trước khi tạo lượt ký mới.';
   if(/transaction state changed/i.test(text))return 'Trạng thái giao dịch đã thay đổi. Hãy kiểm tra kết quả trước khi tiếp tục.';
   return null;
+}
+export function TransactionFailureDetail({code}:{code?:string|null}){
+  const messages:Record<string,string>={
+    RESOURCE_LIMIT_EXCEEDED:'Stellar đã từ chối vì giao dịch vượt tài nguyên đã khai báo. Thao tác không được áp dụng; có thể bấm ký lại để chuẩn bị giao dịch mới.',
+    RPC_RESOURCE_LIMIT_EXCEEDED:'RPC báo tài nguyên của bản giao dịch không còn đủ. Đang đối soát giao dịch cũ trước khi cho phép ký lại.',
+    RPC_TX_TOO_LATE:'RPC báo giao dịch đến quá muộn. Đang đối soát; chỉ ký lại sau khi trạng thái cuối cùng được xác nhận.',
+    RPC_TX_BAD_SEQ:'RPC báo số thứ tự giao dịch đã thay đổi. Đang kiểm tra xem giao dịch này đã được ghi nhận hay chưa.',
+    RPC_TX_SOROBAN_INVALID:'RPC chưa chấp nhận dữ liệu Soroban của giao dịch. Đang đối soát trước khi cho phép chuẩn bị lại.',
+    RPC_TX_INSUFFICIENT_FEE:'RPC chưa chấp nhận phí của giao dịch. Đang đối soát trước khi cho phép chuẩn bị lại.',
+  };
+  return code&&messages[code]?<p className="support-text">{messages[code]}</p>:null;
 }
 export function SignatureRecoveryNotice({recovery,checking,onCheck,onReconnect}:{recovery:SigningRecovery;checking?:boolean;onCheck:()=>void;onReconnect:()=>Promise<void>}) {
   if(!recovery)return null;

@@ -11,8 +11,8 @@ export class EventProjector implements OnModuleInit,OnModuleDestroy {
   constructor(@Inject(PrismaService) readonly db:PrismaClient,@Inject(FundReader) readonly reader:FundReader,@Inject(FundsService) readonly funds:FundsService){}
   onModuleInit(){this.timer=setInterval(()=>void this.tick(),5000);this.timer.unref();void this.tick();}
   onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
-  async savePage(contractId:string,page:rpc.Api.GetEventsResponse){
-    const events=page.events.map(event=>decodeFundEvent(event,contractId));
+  async savePage(contractId:string,page:rpc.Api.GetEventsResponse,version=3){
+    const events=page.events.map(event=>decodeFundEvent(event,contractId,version));
     if(typeof page.cursor!=='string'||!page.cursor)throw new Error('Missing event pagination cursor');
     await this.db.$transaction(async tx=>{
       for(const e of events){
@@ -21,7 +21,7 @@ export class EventProjector implements OnModuleInit,OnModuleDestroy {
           const p=e.payload,key={network:'testnet',contractId,fundId:p.fundId!,requestId:p.requestId!};
           const prior=await tx.paymentProjection.findUnique({where:{network_contractId_fundId_requestId:key}});
           if(prior&&(prior.txHash!==e.txHash||prior.amountAtomic.toString()!==p.amountAtomic||prior.version!==BigInt(p.version!)))throw new Error('Conflicting payment projection');
-          await tx.paymentProjection.upsert({where:{network_contractId_fundId_requestId:key},create:{...key,expenseId:p.expenseId!,version:BigInt(p.version!),recipient:p.recipient!,amountAtomic:p.amountAtomic!,allocations:JSON.parse(p.allocations!),txHash:e.txHash,ledger:e.ledger},update:{}});
+          await tx.paymentProjection.upsert({where:{network_contractId_fundId_requestId:key},create:{...key,kind:p.expenseKind??'DIRECT',expenseId:p.expenseId!,version:BigInt(p.version!),recipient:p.recipient!,amountAtomic:p.amountAtomic!,allocations:JSON.parse(p.allocations!),txHash:e.txHash,ledger:e.ledger},update:{}});
         }
       }
       await tx.syncCursor.upsert({where:{network_contractId:{network:'testnet',contractId}},create:{network:'testnet',contractId,lastLedger:BigInt(page.latestLedger),eventCursor:page.cursor},update:{lastLedger:BigInt(page.latestLedger),eventCursor:page.cursor}});
@@ -38,7 +38,7 @@ export class EventProjector implements OnModuleInit,OnModuleDestroy {
         for(let i=0;i<3;i++){
           const cursor=await this.db.syncCursor.findUnique({where:{network_contractId:{network:'testnet',contractId:d.contractId}}});
           const page=await this.reader.server.getEvents({filters:[{type:'contract',contractIds:[d.contractId]}],limit:100,...(cursor?.eventCursor?{cursor:cursor.eventCursor}:{startLedger:d.deployLedger})});
-          await this.savePage(d.contractId,page);if(page.events.length<100)break;
+          await this.savePage(d.contractId,page,d.contractVersion);if(page.events.length<100)break;
         }
         }
         const rows=await this.db.trip.findMany({where:{proposedFundId:{not:null},OR:[{contractId:null},{contractId:{in:deployments.map(d=>d.contractId)}}]},include:{owner:true},orderBy:[{chainCheckedAt:{sort:'asc',nulls:'first'}},{id:'asc'}],take:10});

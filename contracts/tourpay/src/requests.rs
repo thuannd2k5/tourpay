@@ -37,14 +37,18 @@ pub fn execute(
     if total < 0 {
         return Err(Error::Invariant);
     }
-    for a in r.input.allocations.iter() {
-        let next = f
-            .expenses
-            .get(a.member.clone())
-            .unwrap_or(0)
-            .checked_add(a.amount)
-            .ok_or(Error::Overflow)?;
-        f.expenses.set(a.member, next);
+    if r.advance_id.is_some() {
+        crate::expenses::repay(env, &mut f, &r)?;
+    } else {
+        for a in r.input.allocations.iter() {
+            let next = f
+                .expenses
+                .get(a.member.clone())
+                .unwrap_or(0)
+                .checked_add(a.amount)
+                .ok_or(Error::Overflow)?;
+            f.expenses.set(a.member, next);
+        }
     }
     soroban_sdk::token::Client::new(env, &r.token).transfer(
         &env.current_contract_address(),
@@ -55,7 +59,7 @@ pub fn execute(
     f.reserved = reserved;
     r.state = RequestState::Paid;
     r.paid_at = Some(env.ledger().timestamp());
-    r.expense_id = Some(id);
+    r.expense_id = Some(r.advance_id.unwrap_or(id));
     storage::save(env, &f);
     storage::save_total(env, total);
     save(env, &r);
@@ -85,6 +89,9 @@ pub fn approve(
         let available = f.balance.checked_sub(f.reserved).ok_or(Error::Invariant)?;
         if available < r.input.amount {
             return Err(Error::InsufficientAvailable);
+        }
+        if r.advance_id.is_some() {
+            crate::expenses::book(env, &mut f, &mut r)?;
         }
         f.reserved = f
             .reserved
@@ -226,6 +233,8 @@ fn event(env: &Env, r: &Request, actor: Address, action: &str) {
         recipient: r.input.recipient.clone(),
         amount: r.input.amount,
         expense_id: r.expense_id,
+        advance_id: r.advance_id,
+        advance_booked: r.advance_booked,
         allocations: r.input.allocations.clone(),
     }
     .publish(env);
@@ -259,14 +268,36 @@ pub fn create(
     input: RequestInput,
 ) -> Result<Request, Error> {
     actor.require_auth();
+    create_linked(env, actor, fund, id, input, None, false)
+}
+pub(crate) fn create_linked(
+    env: &Env,
+    actor: Address,
+    fund: u64,
+    id: u64,
+    input: RequestInput,
+    advance_id: Option<u64>,
+    advance_booked: bool,
+) -> Result<Request, Error> {
     let f = storage::load(env, fund)?;
     member(&f, &actor)?;
     validate(env, &f, &input)?;
-    if find(env, fund, id).is_some() {
-        return Err(Error::AlreadyExists);
+    let previous = find(env, fund, id);
+    if let Some(ref old) = previous {
+        if advance_id.is_none()
+            || old.advance_id != advance_id
+            || old.creator != actor
+            || old.input != input
+            || !matches!(
+                old.state,
+                RequestState::Cancelled | RequestState::Rejected | RequestState::Expired
+            )
+        {
+            return Err(Error::AlreadyExists);
+        }
     }
     let mut values = ids(env, fund);
-    if values.len() >= 100 {
+    if previous.is_none() && values.len() >= 100 {
         return Err(Error::TooManyRequests);
     }
     let now = env.ledger().timestamp();
@@ -275,7 +306,10 @@ pub fn create(
         fund_id: fund,
         creator: actor.clone(),
         token: storage::token(env),
-        version: 1,
+        version: match previous {
+            Some(ref old) => old.version.checked_add(1).ok_or(Error::Overflow)?,
+            None => 1,
+        },
         state: RequestState::Pending,
         input,
         approvals: Vec::new(env),
@@ -284,13 +318,26 @@ pub fn create(
         paid_at: None,
         reason: None,
         expense_id: None,
+        advance_id,
+        advance_booked,
     };
-    values.push_back(id);
+    if previous.is_none() {
+        values.push_back(id);
+    }
     let key = DataKey::RequestIds(fund);
     env.storage().persistent().set(&key, &values);
     storage::extend(env, &key);
     save(env, &r);
-    event(env, &r, actor, "created");
+    event(
+        env,
+        &r,
+        actor,
+        if previous.is_some() {
+            "reopened"
+        } else {
+            "created"
+        },
+    );
     Ok(r)
 }
 fn load(
@@ -348,6 +395,9 @@ pub fn revise(
     live(env, &r)?;
     validate(env, &f, &input)?;
     release(&mut f, &r)?;
+    if r.advance_id.is_some() {
+        crate::expenses::revise(env, &r, &input)?;
+    }
     r.version = r.version.checked_add(1).ok_or(Error::Overflow)?;
     r.input = input;
     r.state = RequestState::Pending;

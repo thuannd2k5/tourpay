@@ -1,4 +1,4 @@
-use soroban_sdk::{Address, Map, String, Vec, contracttype};
+use soroban_sdk::{Address, BytesN, Map, String, Vec, contracttype};
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -19,6 +19,7 @@ pub struct Fund {
     pub expenses: Map<Address, i128>,
     pub balance: i128,
     pub reserved: i128,
+    pub outstanding: i128,
 }
 
 #[contracttype]
@@ -29,6 +30,9 @@ pub enum DataKey {
     TotalAccounted,
     Request(u64, u64),
     RequestIds(u64),
+    Expense(u64, u64),
+    ExpenseIds(u64),
+    Receipt(u64, BytesN<32>),
 }
 
 #[contracttype]
@@ -71,4 +75,19 @@ pub struct Request {
     pub paid_at: Option<u64>,
     pub reason: Option<String>,
     pub expense_id: Option<u64>,
+    pub advance_id: Option<u64>,
+    pub advance_booked: bool,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AdvanceExpense {
+    pub id: u64,
+    pub fund_id: u64,
+    pub claimant: Address,
+    pub input: RequestInput,
+    pub proof_hash: BytesN<32>,
+    pub booked: bool,
+    pub paid_at: Option<u64>,
+    pub request_id: u64,
 }

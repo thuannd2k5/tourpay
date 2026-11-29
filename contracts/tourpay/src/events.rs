@@ -43,5 +43,7 @@ pub struct RequestChanged {
     pub recipient: Address,
     pub amount: i128,
     pub expense_id: Option<u64>,
+    pub advance_id: Option<u64>,
+    pub advance_booked: bool,
     pub allocations: Vec<crate::Allocation>,
 }

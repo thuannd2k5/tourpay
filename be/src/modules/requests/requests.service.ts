@@ -7,6 +7,7 @@ import {TripsService,type TripActor} from '../trips/trips.service';
 import {FundsService} from '../funds/funds.service';
 import {FundReader} from '../../blockchain/fund-reader';
 import {decodeRequest} from '../../blockchain/request-decoder';
+import {decodeExpense} from '../../blockchain/expense-decoder';
 import {decodeFund} from '../../blockchain/fund-decoder';
 import {authorizeRequestAction} from './request-rules';
 @Injectable()
@@ -21,7 +22,7 @@ export class RequestsService {
     if(!Array.isArray(result.value)||result.value.length!==4)throw new ServiceUnavailableException('Chưa xác minh được danh sách yêu cầu');
     const [rawFund,rawRequests,time,count]=result.value;
     if(!Array.isArray(rawRequests)||rawRequests.length>20||typeof time!=='bigint'||time<0n||!Number.isInteger(count)||count<0||count>100)throw new ServiceUnavailableException('Dữ liệu yêu cầu không hợp lệ');
-    const fund=decodeFund(rawFund,context.fund.id,row.owner.walletAddress,result.ledger,d.contractVersion),requests=rawRequests.map(r=>decodeRequest(r,fund.id,d.sacId,fund.memberAddresses));
+    const fund=decodeFund(rawFund,context.fund.id,row.owner.walletAddress,result.ledger,d.contractVersion),requests=rawRequests.map(r=>decodeRequest(r,fund.id,d.sacId,fund.memberAddresses,d.contractVersion));
     await this.funds.project(tripId,fund,d.contractId);
     const latest=await this.db.trip.findUnique({where:{id:tripId},select:{fundSyncedLedger:true}});
     if(latest?.fundSyncedLedger&&BigInt(fund.ledger)<latest.fundSyncedLedger)throw new ServiceUnavailableException('Dữ liệu yêu cầu cũ hơn lần xác nhận trước. Hãy làm mới.');
@@ -36,7 +37,15 @@ export class RequestsService {
     if(context.contractId!==action.input.contractId||context.fund.id!==action.input.fundId)throw new ForbiddenException('Sai quỹ hoặc contract');
     const row=await this.trips.record(actor,action.input.tripId),d=this.reader.deployment(context.contractId);
     const result=await this.reader.query(row.owner.walletAddress,'get_request',[nativeToScVal(BigInt(context.fund.id),{type:'u64'}),nativeToScVal(BigInt(action.input.requestId),{type:'u64'})],d.contractId);
-    const request:RequestView|null=result.value===null?null:decodeRequest(result.value,context.fund.id,d.sacId,context.fund.memberAddresses);
+    const request:RequestView|null=result.value===null?null:decodeRequest(result.value,context.fund.id,d.sacId,context.fund.memberAddresses,d.contractVersion);
     authorizeRequestAction(address,action,context.fund,request,BigInt(context.chainTimestamp));
+    const create=action.action==='CREATE_REIMBURSEMENT_REQUEST';
+    if(create||((action.action==='APPROVE_REQUEST'||action.action==='EXECUTE_REQUEST')&&request?.kind==='REIMBURSEMENT')){
+      if(d.contractVersion!==4)throw new ConflictException('Quỹ chưa hỗ trợ hoàn ứng');
+      const expenseId=create?action.input.expenseId:request!.advanceExpenseId!,meta=await this.db.advanceMetadata.findFirst({where:{tripId:action.input.tripId,contractId:d.contractId,fundId:context.fund.id,expenseId},include:{upload:true,creator:true}});
+      let proof=create?action.input.proofHash:'';
+      if(!create){const e=await this.reader.query(row.owner.walletAddress,'get_expense',[nativeToScVal(BigInt(context.fund.id),{type:'u64'}),nativeToScVal(BigInt(expenseId),{type:'u64'})],d.contractId);const expense=decodeExpense(e.value,context.fund.id,context.fund.memberAddresses);if(expense.requestId!==request!.id||expense.claimantAddress!==request!.creatorAddress)throw new ConflictException('Khoản ứng không khớp yêu cầu');proof=expense.proofHash;}
+      if(!meta||meta.creator.walletAddress!==(create?address:request!.creatorAddress)||meta.upload.tripId!==action.input.tripId||meta.upload.uploaderId!==meta.creatorId||meta.upload.status!=='COMPLETE'||meta.upload.sha256!==proof)throw new ForbiddenException('Hóa đơn chưa được xác minh hoặc không khớp khoản ứng');
+    }
   }
 }

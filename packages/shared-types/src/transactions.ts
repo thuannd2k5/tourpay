@@ -7,6 +7,7 @@ export type FundAction =
   | {action:'INVITE_MEMBER';input:FundActionInput&{member:string}}
   | {action:'CONTRIBUTE';input:FundActionInput&{amountAtomic:string}};
 export type RequestAction =
+  | {action:'CREATE_REIMBURSEMENT_REQUEST';input:FundActionInput&{requestId:string;expenseId:string;proofHash:string;request:import('./requests').DirectRequestInput}}
   | {action:'CREATE_REQUEST';input:FundActionInput&{requestId:string;request:import('./requests').DirectRequestInput}}
   | {action:'REVISE_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number;request:import('./requests').DirectRequestInput}}
   | {action:'APPROVE_REQUEST'|'CANCEL_REQUEST'|'EXPIRE_REQUEST'|'EXECUTE_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number}}

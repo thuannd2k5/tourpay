@@ -24,6 +24,7 @@ pub fn create(env: &Env, actor: Address, id: u64) -> Result<Fund, Error> {
         contributions,
         balance: 0,
         reserved: 0,
+        outstanding: 0,
     };
     storage::save(env, &fund);
     FundCreated {

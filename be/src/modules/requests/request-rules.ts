@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import type {FundDetail,RequestView,RequestAction} from '@tourpay/shared-types';
 import {BadRequestException,ConflictException,ForbiddenException} from '@nestjs/common';
 import {validateAllocations} from '@tourpay/validators';
@@ -6,12 +7,14 @@ export function authorizeRequestAction(actor:string,action:RequestAction,fund:Fu
   if(fund.state!=='ACTIVE'||!fund.memberAddresses.includes(actor))throw new ForbiddenException('Chỉ thành viên quỹ đang hoạt động được thao tác');
   const input=action.input;
   if('request' in input){try{validateAllocations(input.request.amountAtomic,input.request.allocations as Allocation[],fund.memberAddresses);}catch{throw new BadRequestException('Phần chia phải đúng thành viên và bằng tổng số tiền');}}
-  if(action.action==='CREATE_REQUEST'){if(request)throw new ConflictException('Mã yêu cầu đã tồn tại');return;}
+  if(action.action==='CREATE_REQUEST'||action.action==='CREATE_REIMBURSEMENT_REQUEST'){if(request&&!(action.action==='CREATE_REIMBURSEMENT_REQUEST'&&request.kind==='REIMBURSEMENT'&&request.advanceExpenseId===action.input.expenseId&&request.creatorAddress===actor&&['CANCELLED','REJECTED','EXPIRED'].includes(request.state)&&isDeepStrictEqual(request.input,action.input.request)))throw new ConflictException('Mã yêu cầu đã tồn tại');return;}
   if(!request||request.fundId!==fund.id||request.id!==input.requestId)throw new ConflictException('Không tìm thấy yêu cầu đúng quỹ');
   if(!('expectedVersion' in input)||request.version!==input.expectedVersion)throw new ConflictException('Nội dung đã thay đổi. Hãy đọc và duyệt phiên bản mới');
   if(!['PENDING','APPROVED'].includes(request.state))throw new ConflictException('Yêu cầu đã kết thúc');
   if(action.action==='EXPIRE_REQUEST'){if(now<BigInt(request.expiresAt))throw new ConflictException('Yêu cầu chưa hết hạn trên Stellar');return;}
   if(now>=BigInt(request.expiresAt))throw new ConflictException('Yêu cầu đã hết hạn. Hãy giải phóng khoản giữ');
+  if(action.action==='REVISE_REQUEST'&&request.advanceBooked)throw new ConflictException('Chi phí ứng đã được xác nhận; chỉ có thể hủy và tạo lại yêu cầu hoàn đúng khoản này');
+  if(action.action==='REVISE_REQUEST'&&request.kind==='REIMBURSEMENT'&&'request' in input&&input.request.recipient!==request.creatorAddress)throw new ForbiddenException('Chỉ hoàn về ví người ứng');
   if(action.action==='REVISE_REQUEST'||action.action==='CANCEL_REQUEST'){if(actor!==request.creatorAddress)throw new ForbiddenException('Chỉ người tạo được sửa hoặc hủy yêu cầu');return;}
   if(action.action==='APPROVE_REQUEST'||action.action==='REJECT_REQUEST'){
     if(actor===request.creatorAddress)throw new ForbiddenException('Người tạo không được tự duyệt hoặc từ chối');

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { StrKey } from '@stellar/stellar-sdk';
 
 export interface AppConfig {
+  storage?:{endpoint:string;region:string;bucket:string;accessKeyId:string;secretAccessKey:string;ticketSecret:string};
   host: string; port: number; databaseUrl: string; feOrigin: string; feOrigins?:string[];
   networkPassphrase: string; rpcUrl: string; contractId?: string; sacId?: string;
 }
@@ -34,7 +35,13 @@ export function validateEnv(env: Record<string, string | undefined>): AppConfig 
   for (const key of ['TOURPAY_CONTRACT_ID','DEMOUSD_SAC_ID']) {
     if (env[key] && !StrKey.isValidContract(env[key])) throw new Error(`${key} must have a valid Stellar contract address and checksum`);
   }
-  return { host:env.HOST || '127.0.0.1', port:Number(rawPort), databaseUrl:database.toString(), feOrigin:origin.origin, feOrigins, networkPassphrase, rpcUrl:rpc.toString(), contractId:env.TOURPAY_CONTRACT_ID || undefined, sacId:env.DEMOUSD_SAC_ID || undefined };
+  let storage:AppConfig['storage'];
+  if(env.S3_ENDPOINT?.trim()){
+    const endpoint=requireUrl(env.S3_ENDPOINT,'S3_ENDPOINT',['http:','https:']);
+    if(endpoint.username||endpoint.password||endpoint.search||endpoint.hash||!env.S3_BUCKET||!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(env.S3_BUCKET)||!env.S3_ACCESS_KEY_ID||!env.S3_SECRET_ACCESS_KEY||!env.S3_TICKET_SECRET||env.S3_TICKET_SECRET.length<32)throw new Error('Configure private S3 storage and a ticket secret of at least 32 characters');
+    storage={endpoint:endpoint.toString(),region:env.S3_REGION||'us-east-1',bucket:env.S3_BUCKET,accessKeyId:env.S3_ACCESS_KEY_ID,secretAccessKey:env.S3_SECRET_ACCESS_KEY,ticketSecret:env.S3_TICKET_SECRET};
+  }
+  return { ...(storage?{storage}:{}),host:env.HOST || '127.0.0.1', port:Number(rawPort), databaseUrl:database.toString(), feOrigin:origin.origin, feOrigins, networkPassphrase, rpcUrl:rpc.toString(), contractId:env.TOURPAY_CONTRACT_ID || undefined, sacId:env.DEMOUSD_SAC_ID || undefined };
 }
 
 export function loadEnv(): AppConfig {

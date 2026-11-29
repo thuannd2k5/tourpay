@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch theo nhóm trên Stellar testnet. FE Next.js responsive/PWA, BE NestJS REST API, PostgreSQL/Prisma và smart contract Rust/Soroban.
 
-**Phạm vi hiện tại: Mốc 4 — đã được chủ dự án nghiệm thu ngày 29/11/2026.** Có tạo/sửa yêu cầu chi, chia chi phí, hai ví duyệt, giữ tiền khả dụng, từ chối/hủy/hết hạn và thanh toán SAC đúng một lần. Đã kiểm chứng quỹ vận hành 400 → 280, cửa hàng nhận 120 trên Testnet. [Báo cáo và cách thử Mốc 4](docs/milestones/04-requests-payments.md). Mốc 1–4 đã nghiệm thu. Mốc tiếp theo là hóa đơn và hoàn ứng (TP12), chưa bắt đầu triển khai. Quỹ cũ mốc 3 giữ ở contract cũ; tạo chuyến đi mới để thử thanh toán. QR, hoàn ứng và quyết toán thuộc các mốc tiếp theo.
+**Phạm vi hiện tại: Mốc 5 — đã được chủ dự án nghiệm thu ngày 29/11/2026.** Có hóa đơn riêng tư, khai khoản ứng, hai ví xác nhận, giữ tiền và hoàn đúng một lần về người ứng; hoàn tiền không nhân đôi chi phí. Đã kiểm chứng Testnet quỹ 280 → 240, người ứng nhận 40. [Báo cáo và cách thử Mốc 5](docs/milestones/05-receipts-reimbursements.md), [chạy storage và bản thử iPhone](docs/runbooks/receipts-reimbursements.md). Mốc 1–5 đã nghiệm thu, gồm xem/tải hóa đơn trên trình duyệt và điện thoại. Tạo chuyến đi/quỹ mới cho ABI v4; giữ nguyên dữ liệu và số dư các quỹ cũ. QR và quyết toán ở mốc sau.
 
 ## Chạy trên Windows / PowerShell
 
@@ -13,12 +13,12 @@ Trong thư mục dự án:
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm ci
-docker compose up -d --wait postgres
+docker compose --profile storage up -d postgres object-storage
 npm run db:migrate
 npm run build:packages
 ```
 
-Chỉ copy `.env` nếu chưa có file này; không ghi đè cấu hình đang dùng. Database Docker TourPay sử dụng `localhost:55432`, tách khỏi PostgreSQL khác ở cổng 5432.
+Đặt các secret S3 riêng trong `.env` theo runbook trước khi bật storage. Chỉ copy `.env` nếu chưa có file này; không ghi đè cấu hình đang dùng. Database Docker TourPay sử dụng `localhost:55432`, tách khỏi PostgreSQL khác ở cổng 5432.
 
 Mở hai terminal tại thư mục dự án:
 

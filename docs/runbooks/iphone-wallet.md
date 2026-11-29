@@ -1,6 +1,6 @@
 # Kiểm chứng ví iPhone — phần còn mở của TP04
 
-Thiết bị mục tiêu: iPhone của chủ dự án, Varial Mobile; Safari là trình duyệt mục tiêu. PWA cài lên màn hình chính vẫn thuộc TP19. Hiện chưa ghi nhận phiên bản iOS/Varial chính xác; cần bổ sung khi nghiệm thu.
+Thiết bị mục tiêu: iPhone của chủ dự án, Varial Mobile; Safari là trình duyệt mục tiêu. Chủ dự án xác nhận ngày 29/11/2026: **Varial v1.31.30, iOS 26.2**. PWA cài lên màn hình chính vẫn thuộc TP19.
 
 Ví demo riêng: `GBI72JREMS5LMDLIR2YUO54Z6SHNES6FID4BNXUQOCFHBELCXHRZRD2D`, ban đầu được cấp 10.000 XLM Testnet. Ngày 28/11/2026 đã ký trustline bằng iPhone và được operator cấp 1.000 DEMOUSD, sau đó chuyển SAC qua Chrome + ví iPhone và Safari trên chính iPhone. Số dư DEMOUSD tại lần xác minh mới nhất là `996.0000000`. Bằng chứng nằm trong [biên bản Mốc 2](../milestones/02-wallet-testnet.md). PWA cài đặt chưa thử. Không nhập seed/private key vào TourPay.
 

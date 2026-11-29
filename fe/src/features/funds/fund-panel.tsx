@@ -9,7 +9,7 @@ import {useAuth} from '../auth/auth-provider';
 import {useWallet} from '../wallet/wallet-provider';
 import {useTransaction} from '../../hooks/use-transaction';
 import {transactionRoute} from '../../services/transaction-route';
-import {SignatureWaitControls,signatureWaitMessage} from '../wallet/signature-wait';
+import {SignatureWaitControls,SignatureRecoveryNotice,signatureWaitMessage} from '../wallet/signature-wait';
 const errorText=(e:unknown)=>signatureWaitMessage(e)??(e instanceof Error?e.message:'Không thực hiện được thao tác. Hãy thử lại.');
 export const displayFundAmount=(s:string)=>{const n=BigInt(s);return `${n/10000000n}.${((n%10000000n)/100000n).toString().padStart(2,'0')}`;};
 const eventNames:Record<string,string>={fund_created:'Tạo quỹ',member_invited:'Mời thành viên',member_accepted:'Tham gia quỹ',fund_activated:'Kích hoạt quỹ',contribution:'Góp quỹ'};
@@ -37,12 +37,13 @@ function FundActions({trip,context}:{trip:TripView;context:FundContext}){
   const tx=useTransaction(address,adapter,auth.session?.address===address),fund=context.fund,owner=address===trip.ownerAddress;
   const [member,setMember]=useState(''),[amount,setAmount]=useState(trip.suggestedContributionAtomic?displayFundAmount(trip.suggestedContributionAtomic):'100.00'),[error,setError]=useState<string|null>(null);
   const input={tripId:trip.id,fundId:trip.proposedFundId,contractId:context.contractId};
-  const blocked=tx.busy||!!tx.pendingAction||!!(tx.view&&['SUBMITTED','PENDING','UNKNOWN'].includes(tx.view.status));
+  const blocked=tx.busy||!!tx.walletRecovery||!!tx.pendingAction||!!(tx.view&&['SUBMITTED','PENDING','UNKNOWN'].includes(tx.view.status));
   useEffect(()=>{if(tx.view?.status==='SUCCESS'){void client.invalidateQueries({queryKey:['fund',trip.id]});void client.invalidateQueries({queryKey:['trip',trip.id]});void client.invalidateQueries({queryKey:['trips']});}},[tx.view?.intentId,tx.view?.status,client,trip.id]);
   async function send(action:ChainAction){setError(null);try{await tx.execute(action);}catch(e){setError(errorText(e));}}
   function invite(e:FormEvent){e.preventDefault();void send({action:'INVITE_MEMBER',input:{...input,member:member.trim()}});}
   function contribute(e:FormEvent){e.preventDefault();try{const amountAtomic=parseMoney(amount);if(BigInt(amountAtomic)<=0n)throw new Error('Nhập số tiền lớn hơn 0');void send({action:'CONTRIBUTE',input:{...input,amountAtomic}});}catch(e){setError(errorText(e));}}
   return <div className="trip-stack fund-actions">
+    <SignatureRecoveryNotice recovery={tx.waitingForSignature?null:tx.walletRecovery} checking={tx.checking} onCheck={()=>void tx.refresh()} onReconnect={()=>adapter.disconnect()}/>
     {!fund&&owner&&<button className="tp-button primary" disabled={blocked} onClick={()=>void send({action:'CREATE_FUND',input})}>Ký tạo quỹ trên Stellar</button>}
     {fund?.state==='DRAFT'&&<>
       <div className="wallet-information-card wallet-notice"><h3>{fund.memberAddresses.length} đã xác nhận · {fund.invitedAddresses.length} lời mời chờ</h3><p>Cần 3–10 thành viên xác nhận. Tất cả lời mời phải được chấp nhận trước khi khóa danh sách.</p>{fund.invitedAddresses.map(a=><p className="public-address" key={a}>{a}</p>)}</div>
@@ -53,7 +54,7 @@ function FundActions({trip,context}:{trip:TripView;context:FundContext}){
     {(error||tx.error)&&<p role="alert" className="tp-error">{error??errorText(tx.error)}</p>}
     {tx.busy&&<p role="status">Đang xử lý. Xác nhận trong ví nếu có yêu cầu ký…</p>}
     <SignatureWaitControls waiting={tx.waitingForSignature} onStop={tx.cancelSignatureWait}/>
-    {tx.pendingAction&&(tx.view?.status==='PREPARED'||!tx.view)&&('tripId' in tx.pendingAction.input&&tx.pendingAction.input.tripId===trip.id&&!tx.pendingAction.action.endsWith('_REQUEST')?<button className="tp-button secondary" disabled={tx.busy} onClick={()=>void send(tx.pendingAction!)}>Tiếp tục giao dịch đang mở</button>:<Link className="text-link" href={transactionRoute(tx.pendingAction)}>Mở giao dịch đang chờ ở màn hình trước</Link>)}
+    {tx.pendingAction&&!tx.walletRecovery&&(tx.view?.status==='PREPARED'||!tx.view)&&('tripId' in tx.pendingAction.input&&tx.pendingAction.input.tripId===trip.id&&!tx.pendingAction.action.endsWith('_REQUEST')?<button className="tp-button secondary" disabled={tx.busy} onClick={()=>void send(tx.pendingAction!)}>Tiếp tục giao dịch đang mở</button>:<Link className="text-link" href={transactionRoute(tx.pendingAction)}>Mở giao dịch đang chờ ở màn hình trước</Link>)}
     {tx.view&&<div className="wallet-information-card"><h3>{tx.view.status==='SUCCESS'?'Giao dịch thành công':tx.view.status==='FAILED'?'Giao dịch thất bại':tx.view.status==='EXPIRED'?'Giao dịch hết hạn':'Giao dịch đang chờ xác nhận'}</h3>{tx.view.txHash&&!tx.busy&&!['PREPARED','EXPIRED'].includes(tx.view.status)&&<a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${tx.view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}<button className="text-link" disabled={tx.checking} onClick={()=>void tx.refresh()}>Kiểm tra trạng thái giao dịch</button></div>}
   </div>;
 }

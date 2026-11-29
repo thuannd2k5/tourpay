@@ -2,14 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Keypair } from '@stellar/stellar-sdk';
+import { hash,Keypair } from '@stellar/stellar-sdk';
 import { ConnectWallet } from './connect-wallet';
 import { WalletProvider } from './wallet-provider';
 import { StellarWalletAdapter } from '../../services/stellar-wallet-adapter';
 import { AuthProvider } from '../auth/auth-provider';
 import { TESTNET_PASSPHRASE, type WalletPort, type WalletSession } from '../../services/wallet-adapter';
-function fixture() {
-  const state={address:Keypair.random().publicKey(),networkPassphrase:TESTNET_PASSPHRASE};
+import {WalletConnectPort,type WcProvider,type WcSession} from '../../services/walletconnect-port';
+function fixture(makePort?:(state:WalletSession,key:Keypair)=>WalletPort) {
+  const key=Keypair.random(),state={address:key.publicKey(),networkPassphrase:TESTNET_PASSPHRASE};
   let watcher:((value:WalletSession|null)=>void)|undefined;
   const requests:string[]=[];
   let authenticated=false;
@@ -25,13 +26,19 @@ function fixture() {
     if(options?.body) JSON.parse(String(options.body));
     return new Response(JSON.stringify(value),{status:200});
   });
-  const adapter=new StellarWalletAdapter(port),client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
+  const actualPort=makePort?.(state,key)??port,adapter=new StellarWalletAdapter(actualPort),client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
   render(<QueryClientProvider client={client}><WalletProvider adapter={adapter}><AuthProvider><ConnectWallet/></AuthProvider></WalletProvider></QueryClientProvider>);
-  return {state,port,requests,adapter,emit:()=>watcher?.({...state}),client};
+  return {state,port:actualPort,requests,adapter,emit:()=>watcher?.({...state}),client};
 }
 describe('wallet UI integration',()=>{
   beforeEach(()=>{sessionStorage.clear();localStorage.clear();});
   afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+  it('shows native-wallet recovery after local stop and enables the same intent only after the peer answers and status is checked',async()=>{
+    let rejectOld!:(error:unknown)=>void,completeLogin!:()=>void,xdrRequests=0;
+    const f=fixture((state,key)=>{const session:WcSession={topic:'peer',expiry:Math.floor(Date.now()/1000)+600,namespaces:{stellar:{accounts:[`stellar:testnet:${state.address}`],methods:['stellar_signXDR','stellar_signMessage']}}};const p:WcProvider={session:undefined,connect:async()=>{p.session=session;return session;},request:async args=>{if(args.method==='stellar_signMessage')return new Promise(resolve=>{completeLogin=()=>resolve({signature:Buffer.from(key.sign(hash(new TextEncoder().encode('Stellar Signed Message:\n'+String(args.params.message))))).toString('base64')});});xdrRequests++;if(xdrRequests===1)return new Promise((_resolve,reject)=>{rejectOld=reject;});throw {code:5000,message:'User rejected the request'};},disconnect:async()=>{p.session=undefined;},cancelPairing:async()=>{},on:()=>{},removeListener:()=>{}};return new WalletConnectPort(async()=>p,()=>{});});
+    await userEvent.click(screen.getByRole('button',{name:'Kết nối Varial / Freighter'}));await userEvent.click(await screen.findByRole('button',{name:'Đăng nhập bằng ví'}));await waitFor(()=>expect(completeLogin).toBeTypeOf('function'));await userEvent.click(screen.getByRole('button',{name:'Làm mới'}));const prematureRecovery=!!screen.queryByRole('heading',{name:'Khôi phục xác nhận trong Varial'});await act(async()=>completeLogin());await screen.findByText('Đã đăng nhập');expect(prematureRecovery).toBe(false);await userEvent.click(await screen.findByRole('button',{name:'Cho phép nhận DEMOUSD'}));await waitFor(()=>expect(xdrRequests).toBe(1));await userEvent.click(screen.getByRole('button',{name:'Dừng chờ ký'}));await screen.findByRole('heading',{name:'Khôi phục xác nhận trong Varial'});expect(screen.queryByRole('button',{name:'Tiếp tục giao dịch đang mở'})).toBeNull();expect(xdrRequests).toBe(1);
+    await act(async()=>{rejectOld({code:5000,message:'User rejected the request'});});await userEvent.click(screen.getByRole('button',{name:'Kiểm tra lại sau khi từ chối'}));const resume=await screen.findByRole('button',{name:'Tiếp tục giao dịch đang mở'});await waitFor(()=>expect(resume.hasAttribute('disabled')).toBe(false));await userEvent.click(resume);await screen.findByText('Bạn đã từ chối thao tác trong ví. Có thể thử lại khi sẵn sàng.');expect(xdrRequests).toBe(2);expect(f.requests.filter(p=>p==='/v1/transaction-intents')).toHaveLength(1);expect(f.requests.some(p=>p.endsWith('/submit'))).toBe(false);await f.adapter.disconnect();f.client.clear();
+  });
   it('shows a network error without preparing any transaction on mainnet',async()=>{
     const f=fixture();f.state.networkPassphrase='mainnet';
     await userEvent.click(screen.getByRole('button',{name:'Kết nối Varial / Freighter'}));

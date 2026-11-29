@@ -47,7 +47,7 @@ Chạy lại `npm run demo:prove:spending` tra journal/hash cũ, không tự gó
 | Kiểm tra | Kết quả |
 | --- | --- |
 | Rust | 27/27: 12 test quỹ trước đó và 15 test yêu cầu/duyệt/thanh toán |
-| Unit FE/BE/validators | 171/171 sau sửa lỗi chờ ký ngày 29/11: 87 + 49 + 35 |
+| Unit FE/BE/validators | 178/178 sau sửa phục hồi hàng chờ ví ngày 29/11: 94 + 49 + 35 |
 | DB/API, schema kiểm tra riêng | 44/44; không reset database ứng dụng |
 | Lint, typecheck, build production FE/BE, Wasm | Đạt |
 | Trường hợp tài chính | Cấm tự duyệt/trùng ví; sai phiên bản/hết hạn; không đủ tiền; tranh khoản khả dụng; sửa/hủy/từ chối/hết hạn giải phóng đúng một lần; chuyển lỗi rollback; chặn trả lại; cách ly quỹ; overflow và auth SAC |
@@ -172,3 +172,30 @@ Browser HTTPS với API thật và ví kiểm tra chỉ trả public key: cố t
 3. Bấm **Ký duyệt**. Nếu đóng nhầm hộp trên điện thoại hoặc không thấy yêu cầu, bấm **Dừng chờ ký** trên web → **Kiểm tra trạng thái giao dịch** → **Tiếp tục giao dịch đang mở** nếu còn hạn. Đây là yêu cầu xác nhận ký mới cho cùng giao dịch; nếu backend đã xác nhận hết hạn, bấm Ký duyệt lại trên chính yêu cầu chi đó.
 4. Nếu Varial còn hiện hộp ký cũ, từ chối hộp đó trước. Nếu yêu cầu mới vẫn không hiện: về Ví cá nhân, ngắt/kết nối WalletConnect lại đúng ví GDH7FP…VAFT, rồi quay lại chuyến đi và đọc trạng thái trước khi ký.
 5. Sau khi lượt duyệt thứ hai thành công: **2/2**, quỹ **300**, giữ **120**, khả dụng **180**. Sau đó mới thử ký thanh toán như hướng dẫn chính; không cần tạo lại chuyến đi hoặc góp thêm tiền.
+
+## Phục hồi yêu cầu còn giữ trong Varial — cập nhật tiếp ngày 29/11
+
+Thiết bị người dùng: **Varial v1.31.30 / iOS 26.2**. Người dùng thử dừng rồi tiếp tục nhưng điện thoại vẫn không hiện hộp ký. Khi đóng hẳn Varial rồi mở lại, **hộp ký cũ xuất hiện lại**. Điều này xác nhận dừng chờ ở TourPay không đồng nghĩa ví đã trả lời yêu cầu cũ.
+
+Đã đọc [mã đúng tag v1.31.30 của WalletKitProvider](https://github.com/stellar/freighter-mobile/blob/v1.31.30/src/providers/WalletKitProvider.tsx) và mã nguồn SignClient 2.26.1 đang cài. Ví xử lý yêu cầu tuần tự; đóng hộp được dự định đi qua nhánh từ chối/dọn trạng thái. Hành vi thực tế trên thiết bị cho thấy yêu cầu cũ vẫn tồn tại. Chưa có log native để khẳng định callback iOS cụ thể nào không chạy; không coi đây là lỗi chữ ký hoặc số dư contract.
+
+**Bản sửa trước chỉ dừng Promise trên web; chưa mô hình hóa yêu cầu còn chờ ở WalletConnect.** Bản bổ sung:
+
+- Mỗi kết nối chỉ có một yêu cầu ký chưa được trả lời. Ký lại trong lúc yêu cầu cũ còn chờ bị chặn trước khi chuẩn bị/gửi thêm, thay vì xếp thêm yêu cầu mà điện thoại không mở.
+- Sau dừng chờ, nếu ví còn yêu cầu cũ, hiển thị **Khôi phục xác nhận trong Varial**; tạm ẩn nút Tiếp tục và khóa thao tác ký mới. Người dùng đóng hẳn/mở lại Varial, chọn đúng ví, bấm Cancel/Từ chối ở hộp cũ, rồi **Kiểm tra lại sau khi từ chối**.
+- Khi nhận được phản hồi JSON-RPC từ ví, gỡ trạng thái chờ để có thể ký tiếp cùng intent còn hạn. Nếu chỉ nhận lỗi cục bộ/timeout mà chưa biết ví đã trả lời, yêu cầu kết nối mới. Nút **Ngắt phiên cũ và kết nối lại** đóng phiên đã chọn và đưa về Ví cá nhân để quét QR mới; không xóa cookie/token giao dịch, không tự ký hoặc tự chuyển tiền.
+- Kết quả từ phiên cũ không được gỡ trạng thái chờ của phiên mới. Từ chối đúng nút trên ví khác với chỉ đóng giao diện/chỉ dừng chờ trên web. Nếu nhiều hộp ký cũ hiện lần lượt sau khi mở ví, từ chối hết trước khi thử lại.
+
+Kiểm thử: năm trường hợp mới thất bại trước sửa → 26 trường hợp liên quan đạt. Bổ sung tích hợp `TransactionFlow + StellarWalletAdapter + WalletConnectPort` và React UI dùng chính port WalletConnect, mô phỏng ví giữ yêu cầu cho tới Cancel: dừng không giải phóng giả trạng thái protocol; không prepare/gửi lặp; Cancel cũ rồi kiểm tra cho phép ký lại đúng intent/key/token. **178 unit**, lint/typecheck/production build đạt. Browser HTTPS dùng API thật kiểm tra luồng chuẩn bị/dừng/phản hồi muộn/thử lại, 320/390/1440; relay thật tạo/hủy QR thành công. Các kiểm thử mô phỏng không thay cho việc người dùng thử hộp ký native sau bản sửa này.
+
+### Bằng chứng người dùng đã hoàn thành luồng chi chính
+
+Lượt duyệt thứ hai của “ăn uống” đã thành công, sau đó người dùng thực hiện [thanh toán 120 DEMOUSD](https://stellar.expert/explorer/testnet/tx/54c91d63e5d35203417b99f631de736f068798227e96bfc2d127b2d4bd29aa58), trạng thái RPC `SUCCESS`, ledger **5978578**. Snapshot kiểm tra lại ledger **5978660**: quỹ **180**, đã giữ **0**, “ăn uống” v1 `Paid` với hai lượt duyệt; “đặt phòng” v2 `Pending`, chưa có lượt duyệt. Vấn đề đang kiểm tra là phục hồi hộp ký cho “đặt phòng”, không phải trả lại “ăn uống”. Chưa đánh dấu nghiệm thu toàn bộ Mốc 4 khi phục hồi trên thiết bị chưa được người dùng xác nhận.
+
+### Thử lại trên thiết bị
+
+1. Ở Varial, **Cancel/Từ chối hộp ký cũ** đã xuất hiện lại. Nếu còn hộp cũ khác, từ chối tiếp. Không xác nhận các yêu cầu cũ chỉ để làm chúng biến mất.
+2. Tải lại TourPay bằng `Ctrl+Shift+R`. Mở đúng chuyến đi hiện tại và yêu cầu **đặt phòng v2**. Không tạo lại quỹ hoặc góp thêm token.
+3. Nếu còn bảng khôi phục, bấm **Kiểm tra lại sau khi từ chối**. Khi yêu cầu cũ đã kết thúc và intent còn hạn, nút Tiếp tục xuất hiện. Nếu backend đã xác nhận intent hết hạn, thực hiện Ký duyệt trên chính yêu cầu chi đó.
+4. Nếu bảng yêu cầu kết nối mới hoặc vẫn chưa phục hồi, bấm **Ngắt phiên cũ và kết nối lại** → chọn đúng ví **GA2YCY…UIQZ** → quét QR WalletConnect mới → đăng nhập lại → trở về chuyến đi. Không tái dùng QR của phiên đã ngắt.
+5. Thử ký lại một lần và xác nhận trong Varial. Nếu GA2YCY đã duyệt thì không dùng lại ví đó để tính thêm lượt; dùng thành viên còn lại cho lượt thứ hai. Phần thanh toán “ăn uống” đã ghi nhận một lần và không được thực hiện lại.

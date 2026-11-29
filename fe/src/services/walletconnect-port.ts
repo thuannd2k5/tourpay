@@ -19,6 +19,9 @@ export class WalletConnectPort implements WalletPort {
   private expiryTimer?:ReturnType<typeof setTimeout>;
   private revision=0;
   private cancel?:()=>void;
+  private pendingRequest?:symbol;
+  private reconnectRequired=false;
+  get signingRecovery(){return this.reconnectRequired?'reconnect' as const:this.pendingRequest?'pending' as const:null;}
   private listeners=new Set<(session:WalletSession|null)=>void>();
   private bindings:Array<[WcProvider,string,(value:unknown)=>void]>=[];
   constructor(private factory:()=>Promise<WcProvider>,private onUri:(uri:string|null)=>void) {}
@@ -57,10 +60,11 @@ export class WalletConnectPort implements WalletPort {
       const provider=this.provider ?? await this.factory();
       if(revision!==this.revision) throw new Error('Wallet connection was cancelled');
       if(!this.provider) {this.provider=provider;this.bind(provider);}
+      this.pendingRequest=undefined;
       if(provider.session) await provider.disconnect();
       const session=await provider.connect({namespaces:{stellar:{chains:[STELLAR_TESTNET_CHAIN],methods:['stellar_signXDR','stellar_signMessage'],events:['accountsChanged']}}});
       if(revision!==this.revision) {if(session && provider.session?.topic===session.topic) await provider.disconnect();throw new Error('Wallet connection was cancelled');}
-      const address=this.account(session);this.topic=session!.topic;this.approvedAddress=address;this.onUri(null);
+      const address=this.account(session);this.topic=session!.topic;this.approvedAddress=address;this.reconnectRequired=false;this.onUri(null);
       const topic=this.topic;
       this.expiryTimer=setTimeout(()=>{if(this.topic===topic)this.invalidate();},Math.min(session!.expiry*1000-Date.now(),2147483647));
       return {address};
@@ -74,12 +78,19 @@ export class WalletConnectPort implements WalletPort {
   async getAddress():Promise<{address:string}>{return {address:this.current().address};}
   async getNetworkDetails():Promise<{networkPassphrase:string}>{this.current();return {networkPassphrase:TESTNET_PASSPHRASE};}
   private async request(provider:WcProvider,method:string,params:Record<string,unknown>):Promise<unknown> {
+    if(this.reconnectRequired)throw new Error('Mobile wallet signing session requires reconnect');
+    if(this.pendingRequest)throw new Error('An unanswered mobile wallet request must finish first');
+    const token=Symbol();this.pendingRequest=token;
     try {return await provider.request({method,params},STELLAR_TESTNET_CHAIN);}
     catch(error) {
+      // A peer JSON-RPC rejection answers the prompt. A local/transport timeout does not prove that it did.
+      const answered=error&&typeof error==='object'&&'code' in error&&typeof error.code==='number'&&Number.isFinite(error.code);
+      if(this.pendingRequest===token&&!answered)this.reconnectRequired=true;
       if(error instanceof Error) throw error;
       const message=error && typeof error==='object' && 'message' in error && typeof error.message==='string'?error.message:'Mobile wallet rejected the request. Reconnect and try again.';
       throw new Error(message,{cause:error});
     }
+    finally {if(this.pendingRequest===token)this.pendingRequest=undefined;}
   }
   async signTransaction(xdr:string,options:{address:string;networkPassphrase:string}):Promise<{signedTxXdr:string;signerAddress:string}> {
     const {provider,address}=this.current();
@@ -105,6 +116,7 @@ export class WalletConnectPort implements WalletPort {
   }
   async disconnect():Promise<{error?:unknown}> {
     this.revision++;this.cancel?.();this.cancel=undefined;
+    this.pendingRequest=undefined;this.reconnectRequired=false;
     const provider=this.provider;this.provider=undefined;this.invalidate();
     for(const [instance,name,callback] of this.bindings.splice(0)) instance.removeListener(name,callback);
     if(provider?.session) await provider.disconnect();

@@ -1,12 +1,19 @@
 'use client';
 import Link from 'next/link';
+import type {SigningRecovery} from '../../services/wallet-adapter';
 export function signatureWaitMessage(error:unknown):string|null {
   const text=error instanceof Error?error.message:'';
-  if(/signature wait stopped/i.test(text))return 'Đã dừng chờ phản hồi ký. Kiểm tra trạng thái rồi tiếp tục đúng giao dịch; nếu ví không hiện yêu cầu, kết nối lại ví. Chữ ký trả về muộn sẽ không được tự gửi.';
+  if(/unanswered mobile wallet request/i.test(text))return 'Varial còn giữ yêu cầu ký trước. Đóng hẳn rồi mở lại ví, bấm Cancel/Từ chối ở hộp ký cũ, sau đó kiểm tra lại trên TourPay.';
+  if(/mobile wallet signing session requires reconnect/i.test(text))return 'Phiên ký chưa được xác nhận đã kết thúc. Hãy ngắt phiên cũ và kết nối WalletConnect mới trước khi ký tiếp.';
+  if(/signature wait stopped/i.test(text))return 'Đã dừng chờ phản hồi ký. Chữ ký trả về muộn không được tự gửi. Hãy xử lý yêu cầu ký cũ theo hướng dẫn khôi phục trước khi ký tiếp.';
   if(/signature timed out/i.test(text))return 'Ví chưa phản hồi trong thời gian chờ. Kiểm tra trạng thái, mở đúng tài khoản trong Varial hoặc kết nối lại ví trước khi tiếp tục.';
   if(/prepared transaction expired/i.test(text))return 'Lượt ký đã hết hạn. Kiểm tra trạng thái để xác nhận kết quả trước khi tạo lượt ký mới.';
   if(/transaction state changed/i.test(text))return 'Trạng thái giao dịch đã thay đổi. Hãy kiểm tra kết quả trước khi tiếp tục.';
   return null;
+}
+export function SignatureRecoveryNotice({recovery,checking,onCheck,onReconnect}:{recovery:SigningRecovery;checking?:boolean;onCheck:()=>void;onReconnect:()=>Promise<void>}) {
+  if(!recovery)return null;
+  return <section className="wallet-information-card wallet-notice trip-stack" aria-label="Khôi phục ký ví"><h3>Khôi phục xác nhận trong Varial</h3><p>{recovery==='pending'?'Ví chưa trả lời yêu cầu ký trước. TourPay tạm chặn ký tiếp để không xếp thêm yêu cầu vào hàng chờ.':'Phiên ký đã mất phản hồi hoặc hết thời gian chờ. Cần kết nối WalletConnect mới trước khi ký tiếp.'}</p><ol><li>Đóng hẳn Varial trong màn hình đa nhiệm, rồi mở lại đúng tài khoản.</li><li>Nếu hộp ký cũ xuất hiện, bấm <strong>Cancel / Từ chối</strong>.</li><li>Quay lại TourPay và kiểm tra lại trạng thái. Không cần tạo lại chuyến đi hoặc góp tiền.</li></ol><button className="tp-button secondary" disabled={checking} onClick={onCheck}>Kiểm tra lại sau khi từ chối</button><Link className="text-link" href="/" onClick={()=>void onReconnect()}>Ngắt phiên cũ và kết nối lại</Link><p className="support-text">Nếu vẫn chưa phục hồi, dùng liên kết trên để ngắt phiên cũ, rồi quét QR WalletConnect mới và đăng nhập lại. Việc này giữ nguyên yêu cầu chi và dữ liệu giao dịch.</p></section>;
 }
 export function SignatureWaitControls({waiting,onStop}:{waiting:boolean;onStop:()=>void}) {
   if(!waiting)return null;

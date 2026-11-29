@@ -1,7 +1,9 @@
 export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
 export interface WalletSession { address: string; networkPassphrase: string }
+export type SigningRecovery='pending'|'reconnect'|null;
 export interface WalletAdapter {
   readonly reuseSignedXdr?:boolean;
+  readonly signingRecovery?:SigningRecovery;
   connect(): Promise<WalletSession>;
   signTransaction(xdr: string, networkPassphrase: string): Promise<string>;
   signMessage(message: string): Promise<string>;
@@ -11,6 +13,7 @@ export interface WalletAdapter {
 }
 export interface WalletPort {
   readonly reuseSignedXdr?:boolean;
+  readonly signingRecovery?:SigningRecovery;
   isConnected(): Promise<{isConnected:boolean;error?:unknown}>;
   requestAccess(): Promise<{address:string;error?:unknown}>;
   getAddress(): Promise<{address:string;error?:unknown}>;

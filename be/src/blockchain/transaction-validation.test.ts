@@ -10,6 +10,14 @@ describe('transaction content and signature boundary',()=>{
   it('rejects another signer and missing signatures',()=>{const tx=make(),unsigned=tx.toXDR();expect(()=>verifySignedEnvelope(unsigned,unsigned,actor.publicKey())).toThrow();tx.sign(Keypair.random());expect(()=>verifySignedEnvelope(unsigned,tx.toXDR(),actor.publicKey())).toThrow();});
   it('rejects signatures for another network',()=>{const original=make();const other=TransactionBuilder.fromXDR(original.toXDR(),Networks.PUBLIC);other.sign(actor);expect(()=>verifySignedEnvelope(original.toXDR(),other.toXDR(),actor.publicKey())).toThrow();});
   it('accepts a whole-cent test transfer action',()=>expect(validateAction(actor.publicKey(),{action:'DEMO_TRANSFER',input:{recipient,amountAtomic:'10000000'}})).toEqual({action:'DEMO_TRANSFER',input:{recipient,amountAtomic:'10000000'}}));
+  it('pins every financial field in request action input and rejects client-selected token, expiry or invalid allocations',()=>{
+    const base={tripId:'aabbccdd-1234-1234-1234-aabbccddeeff',fundId:'12',contractId:new Asset('DEMOUSD',actor.publicKey()).contractId(Networks.TESTNET),requestId:'9'},request={recipient,amountAtomic:'10000000',allocations:[{memberAddress:actor.publicKey(),amountAtomic:'10000000'}],memo:'Khách sạn'};
+    for(const action of ['CREATE_REQUEST','REVISE_REQUEST','APPROVE_REQUEST','REJECT_REQUEST','CANCEL_REQUEST','EXPIRE_REQUEST','EXECUTE_REQUEST']){
+      const input={...base,...(action!=='CREATE_REQUEST'?{expectedVersion:1}:{}),...(['CREATE_REQUEST','REVISE_REQUEST'].includes(action)?{request}:{}),...(action==='REJECT_REQUEST'?{reason:'Không đồng ý'}:{})};expect(validateAction(actor.publicKey(),{action,input})).toEqual({action,input});
+      for(const change of [{requestId:'0'},{requestId:'01'},{expiresAt:123},{token:recipient},...(action!=='CREATE_REQUEST'?[{expectedVersion:0},{expectedVersion:1.1}]:[])])expect(()=>validateAction(actor.publicKey(),{action,input:{...input,...change}})).toThrow();
+    }
+    for(const change of [{amountAtomic:'0'},{allocations:[{memberAddress:actor.publicKey(),amountAtomic:'20000000'}]},{kind:'QR'},{expiresAt:123}])expect(()=>validateAction(actor.publicKey(),{action:'CREATE_REQUEST',input:{...base,request:{...request,...change}}})).toThrow();
+  });
   it('accepts canonical fund operations and rejects ambiguous ids or extra financial fields',()=>{
     const base={tripId:'aabbccdd-1234-1234-1234-aabbccddeeff',fundId:'18446744073709551615',contractId:new Asset('DEMOUSD',actor.publicKey()).contractId(Networks.TESTNET)};
     for(const action of ['CREATE_FUND','INVITE_MEMBER','ACCEPT_INVITE','ACTIVATE_FUND','CONTRIBUTE']){

@@ -32,29 +32,29 @@
     ]
   },
   "reconciliation": {
-    "actualAtomic": "4000000000",
-    "accountedAtomic": "4000000000",
+    "actualAtomic": "7000000000",
+    "accountedAtomic": "7000000000",
     "excessAtomic": "0"
   },
   "memberBalances": [
     {
       "address": "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA",
-      "demoUsdBalance": "899.0000000"
+      "demoUsdBalance": "799.0000000"
     },
     {
       "address": "GAAP7MQPXXPDLUBUQ7NBHPTJX633O34QHU73UMFMEHP5D3CYZDQQVX6X",
-      "demoUsdBalance": "900.0000000"
+      "demoUsdBalance": "800.0000000"
     },
     {
       "address": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN",
-      "demoUsdBalance": "900.0000000"
+      "demoUsdBalance": "800.0000000"
     },
     {
       "address": "GBDA3BBCENW2N2LJDNNZGMXP45SO6OAAPLL5WUJAE6QZDWJWNFMDAXJ6",
-      "demoUsdBalance": "900.0000000"
+      "demoUsdBalance": "800.0000000"
     }
   ],
-  "ledger": 5965956,
+  "ledger": 5971597,
   "receipts": {
     "create": "c672708f7ba38014d0d746443c031e2a19630e39a4b6ac0b146bbff015ca2f74",
     "invite-1": "b09e6e3a622f8d734d9270b263f16991c5a832116e3ed0ce3e50a5e623e9e40d",

@@ -1,15 +1,19 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TxStatus } from '@tourpay/shared-types';
 import { readBalances, readDemoConfig } from '../../services/api-client';
 import { useTransaction } from '../../hooks/use-transaction';
+import {transactionRoute} from '../../services/transaction-route';
+import {TransactionFailureDetail,SignatureWaitControls,SignatureRecoveryNotice,signatureWaitMessage} from './signature-wait';
 import { useWallet, type WalletMethod } from './wallet-provider';
 import { WalletConnectPairing } from './walletconnect-pairing';
 import { WalletLoginPanel } from '../auth/wallet-login-panel';
 import { useAuth } from '../auth/auth-provider';
 const statusLabels:Record<TxStatus,string>={PREPARED:'Chờ ký và gửi giao dịch',SUBMITTED:'Đã gửi · đang đối soát',PENDING:'Đang chờ mạng xác nhận',UNKNOWN:'Chưa xác định · cần kiểm tra lại',SUCCESS:'Giao dịch thành công',FAILED:'Giao dịch thất bại trên mạng',EXPIRED:'Giao dịch hết hạn, chưa được mạng ghi nhận'};
 function message(error:unknown) {
+  const wait=signatureWaitMessage(error);if(wait)return wait;
   const value=error instanceof Error?error.message:'Không thực hiện được thao tác';
   if(/requires HTTPS/.test(value)) return 'Ví iPhone cần mở TourPay bằng địa chỉ HTTPS thử nghiệm. Kết nối từ localhost HTTP chưa hỗ trợ ký trên Varial Mobile.';
   if(/Failed to fetch|NetworkError|fetch failed/i.test(value)) return 'Tạm mất kết nối API. Bấm Làm mới để đọc lại số dư; không cần ký lại giao dịch đã thành công.';
@@ -66,7 +70,7 @@ function WalletActions({address}:{address:string}) {
   const [localError,setLocalError]=useState<unknown>(null);
   const view=transaction.view;
   const unsettled=!!view && !['SUCCESS','FAILED','EXPIRED'].includes(view.status);
-  const blocked=auth.session?.address!==address || transaction.busy || (unsettled && view.status!=='PREPARED');
+  const blocked=auth.session?.address!==address || transaction.busy || !!transaction.walletRecovery || (unsettled && view.status!=='PREPARED');
   const execute=async(kind:'trustline'|'transfer'|'resume')=>{
     setLocalError(null);
     try {
@@ -75,15 +79,17 @@ function WalletActions({address}:{address:string}) {
     }catch(error){setLocalError(error);}
   };
   return <section className="tp-card actions-card"><div className="section-heading"><h2>Ví Testnet</h2><button className="text-link" disabled={balances.isFetching} onClick={()=>void Promise.all([balances.refetch(),config.refetch(),transaction.refresh()])}>Làm mới</button></div>
+    <SignatureRecoveryNotice recovery={transaction.waitingForSignature||auth.busy?null:transaction.walletRecovery} checking={transaction.checking} onCheck={()=>void transaction.refresh()} onReconnect={()=>adapter.disconnect()}/>
     {balances.isPending?<p className="description">Đang đọc số dư…</p>:balances.error?<p role="alert" className="tp-error">{message(balances.error)}</p>:<><div className="balance-panel"><p>Số dư DEMOUSD</p><strong>{balances.data?.demoUsdBalance ?? '0'}</strong><small>{balances.data?.xlmBalance ?? '0'} XLM · dùng cho phí mạng</small></div>
       {!balances.data?.funded && <p className="tp-error">Ví chưa có XLM Testnet. Hãy cấp XLM thử trước khi ký giao dịch.</p>}
       {config.isPending?<p>Đang tải thông tin tài sản…</p>:!config.data?.ready?<p role="alert" className="tp-error">Chưa tải được cấu hình DEMOUSD. Hãy kiểm tra API và thiết lập Testnet.</p>:!balances.data?.trustline?<><h3>Thêm DEMOUSD vào ví</h3><p className="description">Xác nhận trustline trong ví để nhận tài sản thử nghiệm.</p><button className="tp-button primary" disabled={blocked || !balances.data?.funded || !!transaction.pendingAction} onClick={()=>void execute('trustline')}>Cho phép nhận DEMOUSD</button></>:<><h3>Gửi thử đến cửa hàng</h3><p className="description">Chuyển <strong>1 DEMOUSD</strong> từ ví cá nhân đến ví cửa hàng demo.</p><details className="recipient-details"><summary>Xem địa chỉ nhận</summary><p className="public-address">{config.data.merchantAddress}</p></details><button className="tp-button primary" disabled={blocked || !!transaction.pendingAction || !balances.data?.funded || Number(balances.data?.demoUsdBalance ?? '0')<1} onClick={()=>void execute('transfer')}>Ký và gửi 1 DEMOUSD</button>{balances.data?.demoUsdBalance==='0.0000000' && <p className="support-text">Đã có trustline. Hãy nhận DEMOUSD từ bộ cấp token của dự án rồi làm mới số dư.</p>}</>}
     </>}
     <div aria-live="polite" className="transaction-status">
       {transaction.busy && <p>Đang xử lý… Hãy kiểm tra cửa sổ ví nếu có yêu cầu ký.</p>}
-      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3>{view.txHash && view.status!=='PREPARED' && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
-      {transaction.pendingAction && (!view || view.status==='PREPARED') && <button className="tp-button secondary" disabled={transaction.busy} onClick={()=>void execute('resume')}>Tiếp tục giao dịch đang mở</button>}
-      {(view || transaction.pendingAction) && <button className="text-link check-status" disabled={transaction.busy} onClick={()=>void transaction.refresh()}>Kiểm tra trạng thái giao dịch</button>}
+      <SignatureWaitControls waiting={transaction.waitingForSignature} onStop={transaction.cancelSignatureWait}/>
+      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3><TransactionFailureDetail code={view.errorCode}/>{view.txHash && !transaction.busy && !['PREPARED','EXPIRED'].includes(view.status) && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
+      {transaction.pendingAction && !transaction.walletRecovery && (!view || view.status==='PREPARED') && ('tripId' in transaction.pendingAction.input?<Link className="text-link" href={transactionRoute(transaction.pendingAction)}>Mở giao dịch đang chờ</Link>:<button className="tp-button secondary" disabled={transaction.busy} onClick={()=>void execute('resume')}>Tiếp tục giao dịch đang mở</button>)}
+      {(view || transaction.pendingAction) && <button className="text-link check-status" disabled={transaction.checking} onClick={()=>void transaction.refresh()}>Kiểm tra trạng thái giao dịch</button>}
       {(localError || transaction.error) && <p role="alert" className="tp-error">{message(localError || transaction.error)}</p>}
     </div>
   </section>;

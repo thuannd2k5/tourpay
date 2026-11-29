@@ -20,6 +20,7 @@ pub fn create(env: &Env, actor: Address, id: u64) -> Result<Fund, Error> {
         state: FundState::Draft,
         invited: Vec::new(env),
         members,
+        expenses: contributions.clone(),
         contributions,
         balance: 0,
         reserved: 0,
@@ -76,6 +77,7 @@ pub fn accept(env: &Env, actor: Address, id: u64) -> Result<Fund, Error> {
     fund.invited.remove(index);
     fund.members.push_back(actor.clone());
     fund.contributions.set(actor.clone(), 0);
+    fund.expenses.set(actor.clone(), 0);
     storage::save(env, &fund);
     MemberAccepted { fund_id: id, actor }.publish(env);
     Ok(fund)

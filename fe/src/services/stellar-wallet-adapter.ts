@@ -14,6 +14,7 @@ export class StellarWalletAdapter implements WalletAdapter {
   private stopWatch?:()=>void;
   constructor(private readonly port:WalletPort) {}
   get reuseSignedXdr():boolean {return this.port.reuseSignedXdr!==false;}
+  get signingRecovery(){return this.port.signingRecovery??null;}
 
   private publish(session:WalletSession|null) { this.session=session;for(const listener of this.listeners) listener(session); }
   private invalidate() { this.revision++;this.publish(null); }
@@ -24,6 +25,8 @@ export class StellarWalletAdapter implements WalletAdapter {
     return {address:address.address,networkPassphrase:network.networkPassphrase};
   }
   private async requireCurrent(expected:WalletSession, revision:number) {
+    if(this.signingRecovery==='pending')throw new Error('An unanswered mobile wallet request must finish first');
+    if(this.signingRecovery==='reconnect')throw new Error('Mobile wallet signing session requires reconnect');
     const current=await this.inspect();
     if(revision!==this.revision || !this.session || current.address!==expected.address || current.networkPassphrase!==expected.networkPassphrase) {
       this.invalidate();throw new Error('Wallet account or network changed. Connect again.');

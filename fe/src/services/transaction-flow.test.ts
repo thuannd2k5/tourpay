@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TransactionFlow, type IntentApi } from './transaction-flow';
 import type { ChainAction } from '@tourpay/shared-types';
 const action:ChainAction={action:'ADD_TRUSTLINE',input:{}};
@@ -15,6 +15,53 @@ function fixture() {
 }
 describe('recoverable transaction flow',()=>{
   beforeEach(()=>sessionStorage.clear());
+  afterEach(()=>vi.useRealTimers());
+  it('does not reopen a cached envelope with only one second left or replace its intent',async()=>{
+    const f=fixture(),prepare=f.api.prepare,sign=vi.fn(async()=> 'signed');f.api.prepare=async(...args)=>({...await prepare(...args),expiresAt:new Date(Date.now()+1000).toISOString()});
+    await expect(f.flow.run(action,sign)).rejects.toThrow(/too close to expiry/i);
+    const id=f.flow.currentIntentId();await expect(f.flow.run(action,sign)).rejects.toThrow(/too close to expiry/i);
+    expect(sign).not.toHaveBeenCalled();expect(f.calls.submit).toBe(0);expect(f.calls.prepare).toBe(1);expect(f.flow.currentIntentId()).toBe(id);
+  });
+  it('reserves thirty seconds for submission when waiting on an older envelope',async()=>{
+    vi.useFakeTimers();const f=fixture(),prepare=f.api.prepare,sign=vi.fn(()=>new Promise<string>(()=>{}));f.api.prepare=async(...args)=>({...await prepare(...args),expiresAt:new Date(Date.now()+60000).toISOString()});
+    const result=f.flow.run(action,sign),stopped=expect(result).rejects.toThrow(/timed out/i);
+    for(let i=0;i<30&&!sign.mock.calls.length;i++)await Promise.resolve();await vi.advanceTimersByTimeAsync(30001);await stopped;
+    expect(f.calls.submit).toBe(0);expect(f.flow.pendingAction()).toEqual(action);
+  });
+  it('checks the submission margin again after a slow wallet context check',async()=>{
+    vi.useFakeTimers();const f=fixture();const result=f.flow.run(action,async()=>{vi.setSystemTime(Date.now()+151000);return 'signed';});
+    await expect(result).rejects.toThrow(/too close to expiry/i);expect(f.calls.submit).toBe(0);
+  });
+  it('does not open the signer if the wait was stopped before the signer started',async()=>{
+    const f=fixture(),sign=vi.fn(async()=> 'signed');const flow=new TransactionFlow(f.api,sessionStorage,'wallet-A',f.guard,true,waiting=>{if(waiting)flow.cancelSignatureWait();});
+    await expect(flow.run(action,sign)).rejects.toThrow(/stopped/i);expect(sign).not.toHaveBeenCalled();expect(f.calls.submit).toBe(0);
+  });
+  it('stops an unanswered signer, ignores its late signature and resumes the same intent with fresh confirmation',async()=>{
+    const f=fixture();let finish!:(xdr:string)=>void;const sign=vi.fn(()=>new Promise<string>(resolve=>{finish=resolve;}));
+    const result=f.flow.run(action,sign),stopped=expect(result).rejects.toThrow(/stopped/i);
+    for(let i=0;i<30&&!sign.mock.calls.length;i++)await Promise.resolve();expect(sign).toHaveBeenCalledTimes(1);
+    const before=JSON.parse(sessionStorage.getItem('tourpay:testnet:intent:wallet-A')!);f.flow.cancelSignatureWait();await stopped;finish('late-signed');await Promise.resolve();expect(f.calls.submit).toBe(0);
+    expect(JSON.parse(sessionStorage.getItem('tourpay:testnet:intent:wallet-A')!).signedXdr).toBeUndefined();expect(f.flow.pendingAction()).toEqual(action);
+    await f.flow.run(action,async()=> 'fresh-signed');const after=JSON.parse(sessionStorage.getItem('tourpay:testnet:intent:wallet-A')!);expect(after.clientRequestId).toBe(before.clientRequestId);expect(after.token).toBe(before.token);expect(f.calls.prepare).toBe(1);expect(f.calls.submit).toBe(1);
+  });
+  it('times out an unanswered signature after 90 seconds without submitting or forgetting the intent',async()=>{
+    vi.useFakeTimers();const f=fixture(),sign=vi.fn(()=>new Promise<string>(()=>{}));const result=f.flow.run(action,sign),timedOut=expect(result).rejects.toThrow(/timed out/i);
+    for(let i=0;i<30&&!sign.mock.calls.length;i++)await Promise.resolve();await vi.advanceTimersByTimeAsync(90001);await timedOut;expect(f.calls.submit).toBe(0);expect(f.flow.pendingAction()).toEqual(action);
+  });
+  it('never opens an expired prepared transaction in the wallet',async()=>{
+    const f=fixture(),prepare=f.api.prepare,sign=vi.fn(async()=> 'signed');f.api.prepare=async(...args)=>({...await prepare(...args),expiresAt:new Date(Date.now()-1000).toISOString()});
+    await expect(f.flow.run(action,sign)).rejects.toThrow(/expired/i);expect(sign).not.toHaveBeenCalled();expect(f.calls.submit).toBe(0);
+  });
+  it('ends a pending signature when reconciliation proves the transaction expired and ignores a late reply',async()=>{
+    const f=fixture();let finish!:(xdr:string)=>void;const sign=vi.fn(()=>new Promise<string>(resolve=>{finish=resolve;}));const result=f.flow.run(action,sign),expired=expect(result).rejects.toThrow(/expired/i);
+    for(let i=0;i<30&&!sign.mock.calls.length;i++)await Promise.resolve();f.api.reconcile=async id=>({intentId:id,status:'EXPIRED',txHash:'a'.repeat(64),errorCode:'NOT_SUBMITTED_BEFORE_EXPIRY'});expect((await f.flow.reconcile())?.status).toBe('EXPIRED');await expired;finish('late-signed');await Promise.resolve();expect(f.calls.submit).toBe(0);expect(f.flow.pendingAction()).toBeNull();
+  });
+  it('ignores reconciliation of an old intent while a new intent is waiting for a signature',async()=>{
+    const f=fixture();f.control.status='SUCCESS';await f.flow.run(action,async()=> 'signed');let finishRead!:(view:{intentId:string;status:'SUCCESS';txHash:string;errorCode:null})=>void;const oldId=f.flow.currentIntentId()!;
+    f.api.reconcile=()=>new Promise(resolve=>{finishRead=resolve;});const oldRead=f.flow.reconcile(),sign=vi.fn(()=>new Promise<string>(()=>{}));let settled=false;
+    const result=f.flow.run(action,sign).then(()=>{settled=true;return null;},error=>{settled=true;return error;});for(let i=0;i<30&&!sign.mock.calls.length;i++)await Promise.resolve();
+    finishRead({intentId:oldId,status:'SUCCESS',txHash:'a'.repeat(64),errorCode:null});await oldRead;for(let i=0;i<10;i++)await Promise.resolve();const settledByOldRead=settled;f.flow.cancelSignatureWait();const error=await result;expect(settledByOldRead).toBe(false);expect(error?.message).toMatch(/stopped/i);expect(f.calls.submit).toBe(1);
+  });
   it.each([400,403,404,409,422])('allows correcting an action definitively rejected before preparation (%i)',async status=>{
     const f=fixture();f.api.prepare=async()=>{throw Object.assign(new Error('Invalid invited address'),{status});};
     await expect(f.flow.run(action,async()=> 'signed')).rejects.toThrow('Invalid invited address');

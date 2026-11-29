@@ -15,7 +15,15 @@ export class EventProjector implements OnModuleInit,OnModuleDestroy {
     const events=page.events.map(event=>decodeFundEvent(event,contractId));
     if(typeof page.cursor!=='string'||!page.cursor)throw new Error('Missing event pagination cursor');
     await this.db.$transaction(async tx=>{
-      for(const e of events)await tx.chainEvent.upsert({where:{network_txHash_eventIndex:{network:'testnet',txHash:e.txHash,eventIndex:e.eventIndex}},create:{network:'testnet',...e,projectedAt:new Date()},update:{}});
+      for(const e of events){
+        await tx.chainEvent.upsert({where:{network_txHash_eventIndex:{network:'testnet',txHash:e.txHash,eventIndex:e.eventIndex}},create:{network:'testnet',...e,projectedAt:new Date()},update:{}});
+        if(e.payload.kind==='request_paid'){
+          const p=e.payload,key={network:'testnet',contractId,fundId:p.fundId!,requestId:p.requestId!};
+          const prior=await tx.paymentProjection.findUnique({where:{network_contractId_fundId_requestId:key}});
+          if(prior&&(prior.txHash!==e.txHash||prior.amountAtomic.toString()!==p.amountAtomic||prior.version!==BigInt(p.version!)))throw new Error('Conflicting payment projection');
+          await tx.paymentProjection.upsert({where:{network_contractId_fundId_requestId:key},create:{...key,expenseId:p.expenseId!,version:BigInt(p.version!),recipient:p.recipient!,amountAtomic:p.amountAtomic!,allocations:JSON.parse(p.allocations!),txHash:e.txHash,ledger:e.ledger},update:{}});
+        }
+      }
       await tx.syncCursor.upsert({where:{network_contractId:{network:'testnet',contractId}},create:{network:'testnet',contractId,lastLedger:BigInt(page.latestLedger),eventCursor:page.cursor},update:{lastLedger:BigInt(page.latestLedger),eventCursor:page.cursor}});
     });
   }
@@ -24,14 +32,16 @@ export class EventProjector implements OnModuleInit,OnModuleDestroy {
     try{
       await this.db.$transaction(async tx=>{
         const locked=await tx.$queryRaw<Array<{locked:boolean}>>`SELECT pg_try_advisory_xact_lock(847263, 3) AS locked`;if(!locked[0]?.locked)return;
-        const d=this.reader.deployment();
+        const deployments=this.reader.deployments();
         if((await this.reader.server.getNetwork()).passphrase!==this.reader.config.networkPassphrase)throw new Error('Wrong RPC network');
+        for(const d of deployments){
         for(let i=0;i<3;i++){
           const cursor=await this.db.syncCursor.findUnique({where:{network_contractId:{network:'testnet',contractId:d.contractId}}});
           const page=await this.reader.server.getEvents({filters:[{type:'contract',contractIds:[d.contractId]}],limit:100,...(cursor?.eventCursor?{cursor:cursor.eventCursor}:{startLedger:d.deployLedger})});
           await this.savePage(d.contractId,page);if(page.events.length<100)break;
         }
-        const rows=await this.db.trip.findMany({where:{proposedFundId:{not:null},OR:[{contractId:null},{contractId:d.contractId}]},include:{owner:true},orderBy:[{chainCheckedAt:{sort:'asc',nulls:'first'}},{id:'asc'}],take:10});
+        }
+        const rows=await this.db.trip.findMany({where:{proposedFundId:{not:null},OR:[{contractId:null},{contractId:{in:deployments.map(d=>d.contractId)}}]},include:{owner:true},orderBy:[{chainCheckedAt:{sort:'asc',nulls:'first'}},{id:'asc'}],take:10});
         for(const row of rows){try{await this.funds.synchronize(row);}catch{await this.db.trip.update({where:{id:row.id},data:{chainCheckedAt:new Date()}});}}
       },{timeout:240000});
     }catch{this.logger.warn('Fund synchronization deferred; retained verified data and event cursor');}

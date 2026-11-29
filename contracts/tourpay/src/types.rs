@@ -1,4 +1,4 @@
-use soroban_sdk::{Address, Map, Vec, contracttype};
+use soroban_sdk::{Address, Map, String, Vec, contracttype};
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -16,6 +16,7 @@ pub struct Fund {
     pub invited: Vec<Address>,
     pub members: Vec<Address>,
     pub contributions: Map<Address, i128>,
+    pub expenses: Map<Address, i128>,
     pub balance: i128,
     pub reserved: i128,
 }
@@ -26,4 +27,48 @@ pub enum DataKey {
     Token,
     Fund(u64),
     TotalAccounted,
+    Request(u64, u64),
+    RequestIds(u64),
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Allocation {
+    pub member: Address,
+    pub amount: i128,
+}
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RequestInput {
+    pub recipient: Address,
+    pub amount: i128,
+    pub allocations: Vec<Allocation>,
+    pub memo: String,
+}
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum RequestState {
+    Pending,
+    Approved,
+    Paid,
+    Rejected,
+    Cancelled,
+    Expired,
+}
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Request {
+    pub id: u64,
+    pub fund_id: u64,
+    pub creator: Address,
+    pub token: Address,
+    pub version: u32,
+    pub state: RequestState,
+    pub input: RequestInput,
+    pub approvals: Vec<Address>,
+    pub created_at: u64,
+    pub expires_at: u64,
+    pub paid_at: Option<u64>,
+    pub reason: Option<String>,
+    pub expense_id: Option<u64>,
 }

@@ -12,7 +12,7 @@
 
 **Nguồn thiết kế duy nhất:** [TourPay Mobile - Quỹ du lịch + QR Demo](https://www.figma.com/design/taFuWMPNXpu50xQrlI26dg?node-id=2-478), file key `taFuWMPNXpu50xQrlI26dg`, node bắt đầu `2:478`. Dùng bản này cho cả desktop, mobile và PWA. Bản Figma web cũ không dùng để coding hoặc lập danh sách màn hình. Desktop được điều chỉnh bố cục responsive từ bản Mobile này, giữ hệ thống thành phần, màu sắc và luồng chức năng.
 
-**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) đã được người dùng nghiệm thu. Mốc 2 (TP04–TP06) đã nghiệm thu theo yêu cầu bắt đầu Mốc 3 ngày 28/11/2026. Mốc 3 (TP07–TP08) đã được chủ dự án nghiệm thu sau khi góp quỹ thành công, từ chối ký và tải lại giữ nguyên số dư; chưa chuyển Mốc 4. Xem [Mốc 1](../../milestones/01-foundation.md) và [biên bản Mốc 2](../../milestones/02-wallet-testnet.md).
+**Ngày lập:** 27/11/2026. **Trạng thái:** Mốc 1 (TP01–TP03) đã được người dùng nghiệm thu. Mốc 2 (TP04–TP06) đã nghiệm thu theo yêu cầu bắt đầu Mốc 3 ngày 28/11/2026. Mốc 3 (TP07–TP08) đã được chủ dự án nghiệm thu sau khi góp quỹ thành công, từ chối ký và tải lại giữ nguyên số dư; Mốc 4 (TP09–TP11) đã được chủ dự án nghiệm thu ngày 29/11/2026 sau khi kiểm tra bản sửa giao diện cuối; chưa bắt đầu Mốc 5. Xem [Mốc 1](../../milestones/01-foundation.md) và [biên bản Mốc 2](../../milestones/02-wallet-testnet.md).
 
 ## Quy trình thực hiện và nghiệm thu từng mốc
 
@@ -27,7 +27,7 @@ Quy trình do chủ dự án yêu cầu: chỉ thực hiện một mốc coding 
 
 Mỗi lần bàn giao có bốn phần: **Đã làm**, **Đã kiểm tra**, **Bạn chạy thử như sau**, **Kết quả mong đợi và trạng thái nghiệm thu**. Hướng dẫn chỉ yêu cầu public key hoặc thông tin lỗi đã che dữ liệu nhạy cảm; không yêu cầu người dùng gửi private key/seed phrase.
 
-Tình trạng hiện tại: **Mốc 1, Mốc 2 và Mốc 3 đã nghiệm thu.** Bằng chứng và hướng dẫn tại [Mốc 3](../../milestones/03-trips-funds.md). Không bắt đầu Mốc 4 trước yêu cầu chuyển mốc.
+Tình trạng hiện tại: **Mốc 1–4 đã nghiệm thu.** Bằng chứng ở [Mốc 3](../../milestones/03-trips-funds.md) và [Mốc 4](../../milestones/04-requests-payments.md). Đã đối chiếu điều kiện sang Mốc 5; chỉ bắt đầu triển khai khi chủ dự án yêu cầu.
 
 ## Global Constraints
 
@@ -249,7 +249,7 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 - [x] Kiểm tra auth bằng ca thiếu chữ ký/sai actor; không chỉ dựa toàn bộ test vào `mock_all_auths`. Chạy `cargo test -p tourpay funds`, `stellar contract build` rồi deploy testnet bản dùng cho luồng này.
 - [x] Nối BE đọc/project event; FE mời/tham gia/kích hoạt/góp tiền. Trip metadata được tạo ở trạng thái draft; chỉ gắn quỹ/kích hoạt thành công sau khi xác minh giao dịch tạo quỹ, không coi việc INSERT Trip là đã có quỹ on-chain. Chạy 4 người góp 100 → quỹ 400 DEMOUSD thật. Ghi hash/balance, commit.
 
-**Kết quả Mốc 3:** TP07 checkpoint `95f5efb`; Rust 12 tests, unit 137 tests, DB/API 35 tests; proof on-chain và giới hạn demo ở biên bản Mốc 3. Chủ dự án đã nghiệm thu thủ công ngày 28/11/2026: 3 ví thật mỗi ví góp100, quỹ300; từ chối ký và tải lại không đổi số dư. Chưa triển khai Mốc 4.
+**Kết quả Mốc 3:** TP07 checkpoint `95f5efb`; Rust 12 tests, unit 137 tests, DB/API 35 tests; proof on-chain và giới hạn demo ở biên bản Mốc 3. Chủ dự án đã nghiệm thu thủ công ngày 28/11/2026: 3 ví thật mỗi ví góp100, quỹ300; từ chối ký và tải lại không đổi số dư. Mốc 4 được triển khai riêng bên dưới theo yêu cầu tiếp theo của chủ dự án.
 
 ### Mốc 4 — Duyệt chi và chuyển tiền
 
@@ -259,10 +259,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `create_request(env, actor, fund_id, request_id, input)`; `revise_request(env, actor, fund_id, request_id, input)`; `get_request(fund_id, request_id) -> RequestView`. `RequestView` có version, expiry, approval addresses và allocations. Revision giữ request ID, tăng version, thay toàn bộ nội dung được duyệt.
 
-- [ ] Viết test T03/T08/T09/T22/T28: ngoài nhóm tạo bị chặn; phần chia sai/trùng/người ngoài bị chặn; đổi recipient/amount/token/quỹ/phần chia/đơn/hạn không giữ duyệt. Quỹ/token cố định của request không được sửa chéo: tạo request mới nếu đổi quỹ/token.
-- [ ] Implement input/type/error, hạn thường `created_at + 24 giờ`; revision tạo hạn mới theo quy tắc contract, không cho FE nhập hạn tùy ý. Không cho sửa request đã PAID hoặc trạng thái kết thúc; tạo request khác khi cần.
-- [ ] Làm form chi trực tiếp, chia đều/tùy chỉnh, tóm tắt trước ký; hiển thị version và phần chịu chi từng người. Kiểm tra độc lập ở Rust dù FE đã validate.
-- [ ] Chạy `cargo test -p tourpay requests` và test validator TP02; kiểm tra 10,00 chia ba người giữ tổng; commit.
+- [x] Viết test T03/T08/T09/T22/T28: ngoài nhóm tạo bị chặn; phần chia sai/trùng/người ngoài bị chặn; đổi recipient/amount/token/quỹ/phần chia/đơn/hạn không giữ duyệt. Quỹ/token cố định của request không được sửa chéo: tạo request mới nếu đổi quỹ/token.
+- [x] Implement input/type/error, hạn thường `created_at + 24 giờ`; revision tạo hạn mới theo quy tắc contract, không cho FE nhập hạn tùy ý. Không cho sửa request đã PAID hoặc trạng thái kết thúc; tạo request khác khi cần.
+- [x] Làm form chi trực tiếp, chia đều/tùy chỉnh, tóm tắt trước ký; hiển thị version và phần chịu chi từng người. Kiểm tra độc lập ở Rust dù FE đã validate.
+- [x] Chạy `cargo test -p tourpay requests` và test validator TP02; kiểm tra 10,00 chia ba người giữ tổng; commit.
 
 ### TP10: Hai lượt duyệt, giữ trước tiền, từ chối/hủy/hết hạn
 
@@ -270,11 +270,11 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `approve_request(env, actor, fund_id, request_id, expected_version)`, `reject_request(...)`, `cancel_request(...)`, `expire_request(...)`. Mutation kiểm tra phiên bản; hàm expire nhận actor hợp lệ để xử lý release khi thời gian đã qua. `available = accounted_balance - reserved`.
 
-- [ ] Viết test T04–T07/T21/T23–T25: cấm tự duyệt/trùng ví; thành viên góp 0 vẫn được duyệt; hai người khác đạt ngưỡng; sai version/hết hạn bị chặn.
-- [ ] Implement lượt thứ hai kiểm tra tiền khả dụng trước khi chốt approval/reserve; thiếu tiền thì không lưu lượt cuối. Reject/cancel/expire/revise giải phóng đúng một lần, không đổi số dư thực tế.
-- [ ] Test quỹ 100, A=80 đủ duyệt, B=40 không hoàn tất lượt cuối; hủy A giải phóng 80; hai giao dịch cùng cạnh tranh số dư chỉ request được chain xử lý hợp lệ trước giữ tiền.
-- [ ] FE hiển thị số dư tổng/đã giữ/khả dụng, ai duyệt, lý do từ chối và countdown theo timestamp chain. Không tự mở chi vì đồng hồ máy chưa hết hạn.
-- [ ] Chạy `cargo test -p tourpay approvals`, test FE approval panel và commit.
+- [x] Viết test T04–T07/T21/T23–T25: cấm tự duyệt/trùng ví; thành viên góp 0 vẫn được duyệt; hai người khác đạt ngưỡng; sai version/hết hạn bị chặn.
+- [x] Implement lượt thứ hai kiểm tra tiền khả dụng trước khi chốt approval/reserve; thiếu tiền thì không lưu lượt cuối. Reject/cancel/expire/revise giải phóng đúng một lần, không đổi số dư thực tế.
+- [x] Test quỹ 100, A=80 đủ duyệt, B=40 không hoàn tất lượt cuối; hủy A giải phóng 80; hai giao dịch cùng cạnh tranh số dư chỉ request được chain xử lý hợp lệ trước giữ tiền.
+- [x] FE hiển thị số dư tổng/đã giữ/khả dụng, ai duyệt, lý do từ chối và countdown theo timestamp chain. Không tự mở chi vì đồng hồ máy chưa hết hạn.
+- [x] Chạy `cargo test -p tourpay approvals`, test FE approval panel và commit.
 
 ### TP11: Thực hiện thanh toán và ghi nhận chi phí
 
@@ -282,12 +282,16 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `execute_request(env, actor, fund_id, request_id, expected_version)`; sự kiện payment có fund/request/version/recipient/amount; allocation gắn một `expense_id` duy nhất và không ghi lặp.
 
-- [ ] Viết test T06/T10/T13/T26: mọi thành viên hợp lệ có thể thực hiện request đủ duyệt; ngoài nhóm/thiếu auth bị chặn; request đã trả không thực hiện lại.
-- [ ] Implement kiểm tra quyền/version/trạng thái/hạn/reserve và chuyển SAC; thành công giảm balance và reserve tương ứng, ghi chi phí một lần. Transfer lỗi rollback, không PAID/không ghi chi/không mất khoản giữ trước đang hợp lệ.
-- [ ] Nối FE/BE pipeline TP06; thanh toán khách sạn 120 từ quỹ 400 → 280, kiểm tra cả ví nhận và ledger. Không thử lại intent tiền mới khi trạng thái chưa rõ.
-- [ ] Chạy `cargo test -p tourpay payments`, test projector idempotency; lưu bằng chứng testnet rồi commit. Đây là mốc hoàn thành lõi demo đầu tiên.
+- [x] Viết test T06/T10/T13/T26: mọi thành viên hợp lệ có thể thực hiện request đủ duyệt; ngoài nhóm/thiếu auth bị chặn; request đã trả không thực hiện lại.
+- [x] Implement kiểm tra quyền/version/trạng thái/hạn/reserve và chuyển SAC; thành công giảm balance và reserve tương ứng, ghi chi phí một lần. Transfer lỗi rollback, không PAID/không ghi chi/không mất khoản giữ trước đang hợp lệ.
+- [x] Nối FE/BE pipeline TP06; thanh toán khách sạn 120 từ quỹ 400 → 280, kiểm tra cả ví nhận và ledger. Không thử lại intent tiền mới khi trạng thái chưa rõ.
+- [x] Chạy `cargo test -p tourpay payments`, test projector idempotency; lưu bằng chứng testnet rồi commit. Đây là mốc hoàn thành lõi demo đầu tiên.
+
+**Kết quả kỹ thuật Mốc 4:** Rust 27; unit 193 (102 FE + 56 BE + 35 validators); DB/API 47; lint/typecheck/build/Wasm đạt; proof vận hành 400 → 280, cửa hàng +120. Immutable v3 dùng quỹ mới; registry giữ v2 và không đổi liên kết quỹ cũ. `ApprovalPanel`/`RequestSummary` ghép chi tiết và biên nhận trong `approval-panel.tsx`; `RequestWorkspace` ghép thực hiện/thao tác trong `requests-client.tsx`, không tách các file nhỏ dự kiến ban đầu. Có 100 yêu cầu/quỹ, phân trang 20; mã chi phí gắn contract/quỹ/yêu cầu. Review độc lập trước đó phát hiện ba lỗi đã sửa bằng RED→GREEN. Đã bổ sung một vòng rà soát độc lập toàn Mốc 4 và các sửa chưa commit ngày 29/11: không phát hiện lỗi Important/Critical trong phạm vi đã rà soát. [Báo cáo, giới hạn và bước thử](../../milestones/04-requests-payments.md). **Chủ dự án đã nghiệm thu ngày 29/11/2026; chưa bắt đầu Mốc 5.**
 
 ### Mốc 5 — Hóa đơn và hoàn ứng
+
+**Điều kiện vào mốc:** TP09–TP11 đã được nghiệm thu, kiểm thử và rà soát bổ sung đạt; có thể bắt đầu TP12 khi chủ dự án yêu cầu. Mốc này bổ sung lưu hóa đơn riêng tư, ghi nhận khoản ứng trước và hoàn đúng một lần qua hai lượt duyệt. Cấu hình kho S3-compatible và định danh khoản chi/hoàn ứng là công việc TP12, chưa triển khai. Contract v3 bất biến hiện không có ABI hoàn ứng: khi triển khai phần mới phải dùng revision/quỹ demo mới và giữ nguyên quỹ, deployment và biên nhận v3; không tự chuyển tiền hoặc nâng cấp quỹ cũ. QR thuộc Mốc 6.
 
 ### TP12: Tệp đính kèm và hoàn tiền ứng trước
 
@@ -484,7 +488,7 @@ Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm ch
 - Auth: phiên backend không thay chữ ký on-chain; ví đổi/mạng đổi làm mất ngữ cảnh ký cũ; test thiếu auth độc lập với mock.
 - Đồng thời: reserve kiểm tra trên contract; cùng đơn được chống trùng ở registry chung; projector/job có idempotency.
 - Quyết toán: phase SETTLING khóa phát sinh chi/góp, snapshot bất biến, tất cả xác nhận, ledger thu nợ riêng và trạng thái hoàn riêng.
-- Phạm vi hiện tại: TP01–TP08 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu qua Mốc 1–3. TP09–TP22 chưa thực hiện; bắt đầu Mốc 4 khi chủ dự án yêu cầu.
+- Phạm vi hiện tại: TP01–TP11 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu qua Mốc 1–4. TP12–TP22 chưa thực hiện; đã đối chiếu điều kiện bắt đầu TP12, chưa tự triển khai Mốc 5.
 
 ## 8. Nguồn triển khai để tra cứu theo phiên bản đã khóa
 

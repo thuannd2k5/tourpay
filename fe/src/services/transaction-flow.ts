@@ -1,4 +1,5 @@
 import type { ChainAction, PreparedTransaction, TransactionView } from '@tourpay/shared-types';
+import {SIGNING_OPEN_MARGIN_MS,SUBMISSION_MARGIN_MS} from '@tourpay/shared-types';
 export interface IntentApi {
   prepare(actor:string,clientRequestId:string,action:ChainAction,token:string):Promise<PreparedTransaction>;
   submit(id:string,signedXdr:string,token:string):Promise<TransactionView>;
@@ -7,7 +8,8 @@ export interface IntentApi {
 interface StoredIntent {clientRequestId:string;token:string;action:ChainAction;prepared?:PreparedTransaction;signedXdr?:string;view?:TransactionView}
 const terminal=(view?:TransactionView)=>!!view && ['SUCCESS','FAILED','EXPIRED'].includes(view.status);
 export class TransactionFlow {
-  constructor(private api:IntentApi,private storage:Storage,private actor:string,private assertCurrent:()=>Promise<void>,private reuseSignedXdr=true) {}
+  private signatureWait?:{controller:AbortController;intentId:string};
+  constructor(private api:IntentApi,private storage:Storage,private actor:string,private assertCurrent:()=>Promise<void>,private reuseSignedXdr=true,private onSignatureWait?:(waiting:boolean)=>void) {}
   private key() {return `tourpay:testnet:intent:${this.actor}`;}
   private read():StoredIntent|null {const value=this.storage.getItem(this.key());return value ? JSON.parse(value) as StoredIntent : null;}
   private save(record:StoredIntent,replace=false) {
@@ -16,6 +18,24 @@ export class TransactionFlow {
     this.storage.setItem(this.key(),JSON.stringify(record));
   }
   pendingAction():ChainAction|null {const record=this.read();return record && !terminal(record.view) ? record.action : null;}
+  currentAction():ChainAction|null {return this.read()?.action??null;}
+  currentIntentId():string|null {return this.read()?.prepared?.intentId??null;}
+  subscribeSignatureWait(listener:(waiting:boolean)=>void) {this.onSignatureWait=listener;return()=>{if(this.onSignatureWait===listener)this.onSignatureWait=undefined;};}
+  cancelSignatureWait() {this.signatureWait?.controller.abort(new Error('Wallet signature wait stopped. Check the same transaction before continuing.'));}
+  private checkExpiry(prepared:PreparedTransaction,margin=SUBMISSION_MARGIN_MS) {
+    const remaining=Date.parse(prepared.expiresAt)-Date.now();
+    if(!Number.isFinite(remaining)||remaining<=0)throw new Error('Prepared transaction expired. Check its status before continuing.');
+    if(remaining<=margin)throw new Error('Prepared transaction too close to expiry. Wait for its status to expire before preparing a fresh signature.');
+    return remaining;
+  }
+  private async sign(prepared:PreparedTransaction,sign:(xdr:string,network:string)=>Promise<string>):Promise<string> {
+    const remaining=this.checkExpiry(prepared,SIGNING_OPEN_MARGIN_MS),controller=new AbortController();this.signatureWait={controller,intentId:prepared.intentId};
+    const stopped=new Promise<never>((_resolve,reject)=>controller.signal.addEventListener('abort',()=>reject(controller.signal.reason),{once:true}));
+    const timer=setTimeout(()=>controller.abort(new Error('Wallet signature timed out. Check the same transaction before continuing.')),Math.min(90000,remaining-SUBMISSION_MARGIN_MS));
+    this.onSignatureWait?.(true);
+    try {return await Promise.race([Promise.resolve().then(()=>{if(controller.signal.aborted)throw controller.signal.reason;return sign(prepared.unsignedXdr,prepared.networkPassphrase);}),stopped]);}
+    finally {clearTimeout(timer);if(this.signatureWait?.controller===controller)this.signatureWait=undefined;this.onSignatureWait?.(false);}
+  }
   async run(action:ChainAction,sign:(xdr:string,network:string)=>Promise<string>):Promise<TransactionView> {
     if(typeof navigator!=='undefined' && navigator.locks) return navigator.locks.request(this.key(),{mode:'exclusive',ifAvailable:true},lock=>{
       if(!lock) throw new Error('An unfinished transaction is being handled in another tab');
@@ -43,9 +63,15 @@ export class TransactionFlow {
       }
     }
     await this.assertCurrent();
+    this.checkExpiry(record.prepared);
     let signedXdr=record.signedXdr;
-    if(!signedXdr) {signedXdr=await sign(record.prepared.unsignedXdr,record.prepared.networkPassphrase);if(this.reuseSignedXdr) {record.signedXdr=signedXdr;this.save(record);}}
+    if(!signedXdr) signedXdr=await this.sign(record.prepared,sign);
     await this.assertCurrent();
+    const latest=this.read();
+    if(latest?.prepared?.intentId!==record.prepared.intentId)throw new Error('Transaction context changed. Check its status before continuing.');
+    if(latest.view&&latest.view.status!=='PREPARED')return latest.view;
+    this.checkExpiry(record.prepared);
+    if(this.reuseSignedXdr) {record.signedXdr=signedXdr;this.save(record);}
     record.view=await this.api.submit(record.prepared.intentId,signedXdr,record.token);
     if(record.view.status!=='PREPARED') delete record.signedXdr;
     this.save(record);
@@ -55,6 +81,8 @@ export class TransactionFlow {
     const record=this.read();if(!record?.prepared) return null;
     record.view=await this.api.reconcile(record.prepared.intentId,record.token);
     if(record.view.status!=='PREPARED') delete record.signedXdr;
-    this.save(record);return record.view;
+    this.save(record);
+    if(record.view.status!=='PREPARED'&&this.signatureWait?.intentId===record.prepared.intentId)this.signatureWait.controller.abort(new Error(record.view.status==='EXPIRED'?'Prepared transaction expired. Check its status before continuing.':'Transaction state changed. Check its status before continuing.'));
+    return record.view;
   }
 }

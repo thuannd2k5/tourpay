@@ -84,6 +84,23 @@ model Trip {
   @@index([ownerId])
 }
 
+model PaymentProjection {
+  id String @id @default(uuid()) @db.Uuid
+  network String
+  contractId String @db.VarChar(56)
+  fundId Decimal @db.Decimal(20, 0)
+  requestId Decimal @db.Decimal(20, 0)
+  expenseId Decimal @db.Decimal(20, 0)
+  version BigInt
+  recipient String @db.VarChar(56)
+  amountAtomic Decimal @db.Decimal(39, 0)
+  allocations Json
+  txHash String @db.VarChar(64)
+  ledger BigInt
+  @@unique([network, contractId, fundId, requestId])
+  @@index([network, contractId, fundId])
+}
+
 model TripMember {
   id String @id @default(uuid()) @db.Uuid
   tripId String @db.Uuid

@@ -78,6 +78,24 @@ describe('transaction intents persisted in PostgreSQL',()=>{
     await db.transactionIntent.update({where:{id:prepared.intentId},data:{expiresAt:new Date(Date.now()-1000)}});
     expect((await f.service.submit(prepared.intentId,f.sign(prepared.unsignedXdr),f.token,f.key.publicKey())).status).toBe('EXPIRED');expect(f.broadcasts).toHaveLength(0);
   });
+  it('does not claim or broadcast a signed envelope within thirty seconds of expiry',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token,f.key.publicKey());
+    await db.transactionIntent.update({where:{id:prepared.intentId},data:{expiresAt:new Date(Date.now()+1000)}});
+    await expect(f.service.submit(prepared.intentId,f.sign(prepared.unsignedXdr),f.token,f.key.publicKey())).rejects.toThrow(/too close to expiry/i);
+    expect(f.broadcasts).toHaveLength(0);expect((await f.repository.findById(prepared.intentId))?.broadcastAt).toBeNull();
+  });
+  it('retains the original unbroadcast intent when fresh preflight detects stale resources',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token,f.key.publicKey());
+    f.gateway.preflight=async()=>{throw new Error('Prepared transaction stale');};
+    await expect(f.service.submit(prepared.intentId,f.sign(prepared.unsignedXdr),f.token,f.key.publicKey())).rejects.toThrow(/stale/i);
+    const row=await f.repository.findById(prepared.intentId);expect(row?.status).toBe('PREPARED');expect(row?.broadcastAt).toBeNull();expect(f.broadcasts).toHaveLength(0);
+  });
+  it('retains a specific RPC rejection while reconciling and still accepts later chain proof',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token,f.key.publicKey());
+    f.gateway.broadcast=async()=>{throw Object.assign(new Error('RPC rejection'),{code:'RPC_TX_TOO_LATE'});};
+    const view=await f.service.submit(prepared.intentId,f.sign(prepared.unsignedXdr),f.token,f.key.publicKey());expect(view).toMatchObject({status:'UNKNOWN',errorCode:'RPC_TX_TOO_LATE'});
+    f.chain.set(view.txHash!,{status:'SUCCESS',ledger:'12000'});expect((await f.service.reconcile(prepared.intentId,f.token,f.key.publicKey())).status).toBe('SUCCESS');
+  });
   it('allows only one concurrent active intent for a wallet',async()=>{
     const f=fixture();const results=await Promise.allSettled([f.service.prepare(f.input,f.token,f.key.publicKey()),f.service.prepare({...f.input,clientRequestId:randomUUID()},randomBytes(32).toString('hex'),f.key.publicKey())]);
     expect(results.filter(row=>row.status==='fulfilled')).toHaveLength(1);

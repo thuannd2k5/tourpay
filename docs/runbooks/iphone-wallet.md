@@ -1,6 +1,6 @@
 # Kiểm chứng ví iPhone — phần còn mở của TP04
 
-Thiết bị mục tiêu: iPhone của chủ dự án, Varial Mobile; Safari là trình duyệt mục tiêu. PWA cài lên màn hình chính vẫn thuộc TP19. Hiện chưa ghi nhận phiên bản iOS/Varial chính xác; cần bổ sung khi nghiệm thu.
+Thiết bị mục tiêu: iPhone của chủ dự án, Varial Mobile; Safari là trình duyệt mục tiêu. Chủ dự án xác nhận ngày 29/11/2026: **Varial v1.31.30, iOS 26.2**. PWA cài lên màn hình chính vẫn thuộc TP19.
 
 Ví demo riêng: `GBI72JREMS5LMDLIR2YUO54Z6SHNES6FID4BNXUQOCFHBELCXHRZRD2D`, ban đầu được cấp 10.000 XLM Testnet. Ngày 28/11/2026 đã ký trustline bằng iPhone và được operator cấp 1.000 DEMOUSD, sau đó chuyển SAC qua Chrome + ví iPhone và Safari trên chính iPhone. Số dư DEMOUSD tại lần xác minh mới nhất là `996.0000000`. Bằng chứng nằm trong [biên bản Mốc 2](../milestones/02-wallet-testnet.md). PWA cài đặt chưa thử. Không nhập seed/private key vào TourPay.
 
@@ -123,3 +123,11 @@ Dừng frontend trước khi build theo thứ tự trên để tránh manifest c
 6. Thử lại trong Safari bằng cùng URL HTTPS, chuyển qua ứng dụng ví rồi trở lại, giữ đúng intent/hash. PWA đã cài đặt còn phải thử riêng tại TP19.
 
 Các mục chưa có bằng chứng vẫn giữ mở trong kế hoạch/biên bản Mốc 2. Ghi hash, trạng thái và điều kiện thử sau mỗi bước, không đánh dấu đạt bằng mock.
+
+### Phân biệt đóng hộp ký và từ chối ký (Mốc 4)
+
+Varial v1.31.30 / iOS 26.2: người dùng đã xác nhận chạm bên ngoài hộp ký có thể làm ẩn giao diện trong khi yêu cầu vẫn chờ. Đóng hẳn và mở lại Varial làm hộp cũ xuất hiện. TourPay không điều khiển được hộp native; phải chọn đúng tài khoản và Cancel/Từ chối các hộp cũ. Nếu protocol không còn phản hồi, ngắt phiên WalletConnect đã chọn và quét QR mới. Không xóa dữ liệu giao dịch để bỏ qua trạng thái chưa rõ.
+
+Lượt ký envelope hết hạn sau 3 phút, khác hạn yêu cầu chi 24 giờ. Bản thử giữ 30 giây dự phòng trước gửi, chỉ mở ký khi còn hơn 45 giây; phản hồi đến quá muộn không được tự gửi. Chờ đối soát xác nhận intent hết hạn rồi ký lại trên **cùng yêu cầu chi**, không tạo khoản chi khác. Kiểm tra và bài test hiện tại ở [biên bản Mốc 4](../milestones/04-requests-payments.md).
+
+Việc đóng/mở lại Varial ở nhánh khôi phục **không phải bước ký thông thường**. Bình thường ví nhận yêu cầu, người dùng xác nhận và TourPay đọc kết quả. Ngày 29/11, chủ dự án đã xác nhận mở lại Varial và Cancel hộp cũ khôi phục được; vẫn ghi nhận giới hạn trải nghiệm native, không tuyên bố web đã sửa được hộp thoại của ví.

@@ -1,6 +1,6 @@
 import { Inject, Injectable, BadRequestException, ConflictException } from '@nestjs/common';
 import {assertSubmissionTime,resultCode} from './submission-safety';
-import { Asset, Contract, Networks, Operation, rpc, Transaction, TransactionBuilder, nativeToScVal } from '@stellar/stellar-sdk';
+import { Asset, Contract, Networks, Operation, rpc, Transaction, TransactionBuilder, nativeToScVal, scValToNative, StrKey } from '@stellar/stellar-sdk';
 import type { ChainAction, WalletBalanceView } from '@tourpay/shared-types';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/env';
@@ -19,6 +19,15 @@ export class StellarGateway implements GatewayPort {
   private async network() {
     if((await this.server.getNetwork()).passphrase!==Networks.TESTNET) throw new Error('RPC is not Stellar testnet');
   }
+  private simulationFailure(simulation:rpc.Api.SimulateTransactionResponse,fallback:string):never {
+    const sac=this.demo.get().sacId;
+    for(const diagnostic of simulation.events??[]){
+      const e=diagnostic.event;if(!e.contractId||StrKey.encodeContract(e.contractId.value)!==sac||e.body.type!=='v0')continue;
+      const data=scValToNative(e.body.v0.data);
+      if(Array.isArray(data)&&data[0]==='trustline entry is missing for account'&&typeof data[1]==='string'&&StrKey.isValidEd25519PublicKey(data[1]))throw new BadRequestException('Ví nhận '+data[1].slice(0,6)+'…'+data[1].slice(-6)+' chưa cho phép nhận DEMOUSD. Kết nối ví cửa hàng trên trang chủ TourPay, bấm “Cho phép nhận DEMOUSD” và ký; sau đó thử lại cùng yêu cầu nếu đơn còn hạn. Tiền chưa được chuyển.');
+    }
+    throw new BadRequestException(fallback);
+  }
   async prepare(actor:string,action:ChainAction):Promise<Transaction> {
     await this.network();
     const demo=this.demo.get();
@@ -26,9 +35,12 @@ export class StellarGateway implements GatewayPort {
     const account=await this.server.getAccount(actor);
     const builder=new TransactionBuilder(account,{fee:'100',networkPassphrase:Networks.TESTNET});
     if(action.action==='ADD_TRUSTLINE') return builder.addOperation(Operation.changeTrust({asset:new Asset('DEMOUSD',demo.issuer),limit:'1000000'})).setTimeout(180).build();
+    if(action.action==='CREATE_ORDER'){
+      const input=action.input,tx=builder.addOperation(new Contract(input.contractId).call('create_order',nativeToScVal(actor,{type:'address'}),nativeToScVal(input.orderId),nativeToScVal(BigInt(input.amountAtomic),{type:'i128'}),nativeToScVal(input.recipient,{type:'address'}))).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});if(!rpc.Api.isSimulationSuccess(simulation))throw new BadRequestException('Chưa tạo được đơn. Kiểm tra ví Testnet, mã đơn và số tiền');return rpc.assembleTransaction(tx,simulation).build();
+    }
     if(action.action.endsWith('_REQUEST')){
       const tx=builder.addOperation(requestCall(actor,action as RequestAction)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});
-      if(!rpc.Api.isSimulationSuccess(simulation))throw new BadRequestException('Không mô phỏng được yêu cầu chi. Kiểm tra phiên bản, quyền, hạn dùng và tiền khả dụng');
+      if(!rpc.Api.isSimulationSuccess(simulation))this.simulationFailure(simulation,'Không mô phỏng được yêu cầu chi. Kiểm tra phiên bản, quyền, hạn dùng và tiền khả dụng');
       return rpc.assembleTransaction(tx,simulation).build();
     }
     if(action.action!=='DEMO_TRANSFER'&&'tripId' in action.input&&!action.action.endsWith('_REQUEST')) {

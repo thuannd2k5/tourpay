@@ -309,17 +309,19 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 ### Mốc 6 — Cửa hàng và QR
 
+**Trạng thái 30/11/2026:** TP13–TP14 đã được chủ dự án nghiệm thu và cho phép chốt commit, gồm bản sửa bỏ lượt ký sau Cancel để chuyển đơn khác. Contract riêng m6-qr-v1/ABI5, quỹ 240 → 200, cửa hàng nhận đúng 40 và quỹ thứ hai không trả trùng. [Báo cáo và hướng dẫn](../../milestones/06-merchant-qr-payments.md).
+
 ### TP13: Đơn cửa hàng on-chain và chống trả trùng toàn contract
 
 **Files:** `contracts/tourpay/src/{orders,requests,storage}.rs`, `contracts/tourpay/src/tests/orders.rs`, `be/src/modules/merchants/`, `packages/validators/src/qr.ts`, `fe/src/features/merchant/`.
 
 **Interfaces:** `create_order(env, actor, order_id, amount, recipient)` với actor là merchant được ký; lưu immutable order, hạn chain `created_at + 15 phút`. `get_order(merchant, order_id) -> OrderView`. QR v1 chứa `{ v: 1, network, contractId, merchantAddress, orderId }`; không lấy amount/recipient từ QR làm dữ liệu có thẩm quyền.
 
-- [ ] Viết test T11/T13/T25/T27: sai tài sản/mạng/contract, đơn hết hạn, trùng merchant+order ID và sửa recipient bị chặn.
-- [ ] Implement registry order chung toàn contract; execute QR đối chiếu order và request, chuyển tiền + đánh dấu paid trong một transaction. Token nhận phải là SAC được cấu hình; merchant phải ký việc đăng ký.
-- [ ] Test hai fund ID cùng trả BKK-001: một lần thành công, một lần bị chặn; quỹ thua không mất tiền, khoản giữ của nó được giải phóng qua đường hủy/hết hạn hợp lệ.
-- [ ] Làm màn cửa hàng tạo/hiển thị QR, chờ xác nhận, biên nhận/lịch sử; BE index order theo sự kiện, không tự đánh dấu đã nhận.
-- [ ] Chạy `cargo test -p tourpay orders`; kiểm tra QR serialize/parse round trip và commit.
+- [x] Viết test T11/T13/T25/T27: sai tài sản/mạng/contract, đơn hết hạn, trùng merchant+order ID và sửa recipient bị chặn.
+- [x] Implement registry order chung toàn contract; execute QR đối chiếu order và request, chuyển tiền + đánh dấu paid trong một transaction. Token nhận phải là SAC được cấu hình; merchant phải ký việc đăng ký.
+- [x] Test hai fund ID cùng trả BKK-001: một lần thành công, một lần bị chặn; quỹ thua không mất tiền, khoản giữ của nó được giải phóng qua đường hủy/hết hạn hợp lệ.
+- [x] Làm màn cửa hàng tạo/hiển thị QR, chờ xác nhận, biên nhận/lịch sử; BE index order theo sự kiện, không tự đánh dấu đã nhận.
+- [x] Kết quả Rust/QR đã đạt, chủ dự án đã nghiệm thu và cho phép commit. Lệnh `cargo test -p tourpay orders`; kiểm tra QR serialize/parse round trip và commit.
 
 ### TP14: Quét QR trên app, chọn quỹ và thanh toán
 
@@ -327,10 +329,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `parseOrderQr(raw: string): OrderReferenceV1`; từ ref gọi API/getter TP13; tạo `RequestInput(kind=QR)` rồi dùng pipeline duyệt/execute đã có. Không thêm đường chi bỏ qua hai lượt duyệt.
 
-- [ ] Viết test QR hỏng, sai network/contract, hết hạn, đơn đã trả, người dùng không cấp camera; không tạo giao dịch sai và có đường nhập/tải ảnh khi camera không dùng được.
-- [ ] Implement camera/ảnh, preview cửa hàng/recipient/token/amount lấy từ chain, chọn quỹ và người chia; hiển thị hạn 15 phút xuyên suốt chờ duyệt.
-- [ ] Demo BKK-001=40 sau hoàn ứng: quỹ 240 → 200, cửa hàng tăng 40. Quét lại hiện biên nhận, không trả lần hai. Kiểm tra thật camera trên mobile HTTPS.
-- [ ] Chạy `npm run test --workspace=@tourpay/fe -- qr`, `npm run test:e2e --workspace=@tourpay/fe -- qr-payment`; commit.
+- [x] Viết test QR hỏng, sai network/contract, hết hạn, đơn đã trả, người dùng không cấp camera; không tạo giao dịch sai và có đường nhập/tải ảnh khi camera không dùng được.
+- [x] Implement camera/ảnh, preview cửa hàng/recipient/token/amount lấy từ chain, chọn quỹ và người chia; hiển thị hạn 15 phút xuyên suốt chờ duyệt.
+- [x] Demo Testnet vận hành và thử QR của chủ dự án đã đạt. BKK-001=40 sau hoàn ứng: quỹ 240 → 200, cửa hàng tăng 40. Quét lại hiện biên nhận, không trả lần hai. Kiểm tra thật camera trên mobile HTTPS.
+- [x] Kiểm thử FE/browser và bản sửa Varial đã đạt; chủ dự án cho phép commit. Lệnh `npm run test --workspace=@tourpay/fe -- qr`, `npm run test:e2e --workspace=@tourpay/fe -- qr-payment`; commit.
 
 ### Mốc 7 — Quyết toán
 
@@ -490,7 +492,7 @@ Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm ch
 - Auth: phiên backend không thay chữ ký on-chain; ví đổi/mạng đổi làm mất ngữ cảnh ký cũ; test thiếu auth độc lập với mock.
 - Đồng thời: reserve kiểm tra trên contract; cùng đơn được chống trùng ở registry chung; projector/job có idempotency.
 - Quyết toán: phase SETTLING khóa phát sinh chi/góp, snapshot bất biến, tất cả xác nhận, ledger thu nợ riêng và trạng thái hoàn riêng.
-- Phạm vi hiện tại: TP01–TP11 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu qua Mốc 1–4. TP12 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu ngày 29/11/2026. TP13–TP22 chưa thực hiện.
+- Phạm vi hiện tại: TP01–TP11 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu qua Mốc 1–4. TP12 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu ngày 29/11/2026. TP13–TP14 đã tự kiểm chứng và được chủ dự án nghiệm thu ngày 30/11/2026; TP15–TP22 chưa thực hiện.
 
 ## 8. Nguồn triển khai để tra cứu theo phiên bản đã khóa
 

@@ -3,9 +3,10 @@ import { TransactionFlow, type IntentApi } from './transaction-flow';
 import type { ChainAction } from '@tourpay/shared-types';
 const action:ChainAction={action:'ADD_TRUSTLINE',input:{}};
 function fixture() {
-  const calls={prepare:0,submit:0},ids:string[]=[],tokens:string[]=[];
+  const calls={prepare:0,submit:0,abandon:0},ids:string[]=[],tokens:string[]=[];
   const control={prepareTimeout:false,submitTimeout:false,current:true,status:'PENDING' as 'PENDING'|'SUCCESS'};
   const api:IntentApi={
+    abandon:async id=>{calls.abandon++;return {intentId:id,status:'CANCELLED',txHash:null,errorCode:null};},
     prepare:async(_actor,id,_action,token)=>{calls.prepare++;ids.push(id);tokens.push(token);if(control.prepareTimeout) throw new Error('prepare timeout');return {intentId:id,unsignedXdr:'unsigned',networkPassphrase:'testnet',expiresAt:new Date(Date.now()+180000).toISOString()};},
     submit:async(id,_xdr,token)=>{calls.submit++;tokens.push(token);if(control.submitTimeout) throw new Error('submit timeout');return {intentId:id,status:control.status,txHash:'a'.repeat(64),errorCode:null};},
     reconcile:async(id)=>({intentId:id,status:control.status,txHash:'a'.repeat(64),errorCode:null}),
@@ -14,6 +15,32 @@ function fixture() {
   return {api,calls,ids,tokens,control,guard,flow:new TransactionFlow(api,sessionStorage,'wallet-A',guard)};
 }
 describe('recoverable transaction flow',()=>{
+  it('abandons a refused unsigned intent and immediately permits a different action without submitting the old one',async()=>{
+    const f=fixture();await expect(f.flow.run(action,async()=>{throw Error('User rejected');})).rejects.toThrow();
+    expect(f.flow.canAbandon()).toBe(true);expect((await f.flow.abandon()).status).toBe('CANCELLED');expect(f.flow.pendingAction()).toBeNull();
+    await f.flow.run({action:'DEMO_TRANSFER',input:{recipient:'other',amountAtomic:'10000000'}},async()=> 'signed');expect(f.calls.prepare).toBe(2);expect(f.calls.abandon).toBe(1);expect(f.calls.submit).toBe(1);expect(f.ids[0]).not.toBe(f.ids[1]);
+  });
+  it('retains the same key on a lost abandon response and reconciles cancellation without signing',async()=>{
+    const f=fixture();await expect(f.flow.run(action,async()=>{throw Error('User rejected');})).rejects.toThrow();f.api.abandon=async()=>{throw Error('Lost response');};
+    await expect(f.flow.abandon()).rejects.toThrow('Lost response');expect(f.flow.pendingAction()).toEqual(action);
+    f.api.reconcile=async id=>({intentId:id,status:'CANCELLED',txHash:null,errorCode:null});await f.flow.reconcile();expect(f.flow.pendingAction()).toBeNull();expect(f.calls.submit).toBe(0);
+  });
+  it('does not offer abandonment after a signed submit timeout with unknown result',async()=>{
+    const f=fixture();f.control.submitTimeout=true;await expect(f.flow.run(action,async()=> 'signed')).rejects.toThrow();expect(f.flow.canAbandon()).toBe(false);await expect(f.flow.abandon()).rejects.toThrow();expect(f.calls.abandon).toBe(0);
+  });
+  it('keeps cancellation terminal when an older PREPARED status response arrives late',async()=>{
+    const f=fixture();await expect(f.flow.run(action,async()=>{throw Error('User rejected');})).rejects.toThrow();let reply!:(value:import('@tourpay/shared-types').TransactionView)=>void;
+    f.api.reconcile=()=>new Promise(resolve=>{reply=resolve;});const reading=f.flow.reconcile(),id=f.flow.currentIntentId()!;await f.flow.abandon();reply({intentId:id,status:'PREPARED',txHash:'a'.repeat(64),errorCode:null});expect((await reading)?.status).toBe('CANCELLED');expect(f.flow.pendingAction()).toBeNull();
+  });
+  it('recovers a lost prepare response on refresh using the same key without asking for another signature',async()=>{
+    const f=fixture(),sign=vi.fn(async()=> 'signed');f.control.prepareTimeout=true;
+    await expect(f.flow.run(action,sign)).rejects.toThrow('prepare timeout');
+    const stored=JSON.parse(sessionStorage.getItem('tourpay:testnet:intent:wallet-A')!);
+    f.control.prepareTimeout=false;f.api.reconcile=async id=>({intentId:id,status:'EXPIRED',txHash:'a'.repeat(64),errorCode:null});
+    expect((await f.flow.reconcile())?.status).toBe('EXPIRED');
+    expect(f.ids).toEqual([stored.clientRequestId,stored.clientRequestId]);expect(f.tokens).toEqual([stored.token,stored.token]);
+    expect(sign).not.toHaveBeenCalled();expect(f.calls.submit).toBe(0);expect(f.flow.pendingAction()).toBeNull();
+  });
   beforeEach(()=>sessionStorage.clear());
   afterEach(()=>vi.useRealTimers());
   it('does not reopen a cached envelope with only one second left or replace its intent',async()=>{

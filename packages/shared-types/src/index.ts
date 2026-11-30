@@ -6,3 +6,5 @@ export * from './expenses';
 export * from './transactions';
 export * from './settlements';
 export * from './trips';
+
+export * from './orders';

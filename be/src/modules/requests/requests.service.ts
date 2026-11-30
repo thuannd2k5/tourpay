@@ -1,4 +1,5 @@
-import {BadRequestException,ConflictException,ForbiddenException,Inject,Injectable,ServiceUnavailableException} from '@nestjs/common';
+import {OrdersService} from '../merchants/orders.service';
+import {BadRequestException,ConflictException,ForbiddenException,Inject,Injectable,ServiceUnavailableException,Optional} from '@nestjs/common';
 import {nativeToScVal} from '@stellar/stellar-sdk';
 import type {PrismaClient} from '../../generated/prisma/client';
 import type {RequestAction,RequestsContext,RequestView} from '@tourpay/shared-types';
@@ -12,7 +13,7 @@ import {decodeFund} from '../../blockchain/fund-decoder';
 import {authorizeRequestAction} from './request-rules';
 @Injectable()
 export class RequestsService {
-  constructor(@Inject(PrismaService) readonly db:PrismaClient,@Inject(TripsService) readonly trips:TripsService,@Inject(FundsService) readonly funds:FundsService,@Inject(FundReader) readonly reader:FundReader){}
+  constructor(@Inject(PrismaService) readonly db:PrismaClient,@Inject(TripsService) readonly trips:TripsService,@Inject(FundsService) readonly funds:FundsService,@Inject(FundReader) readonly reader:FundReader,@Optional() @Inject(OrdersService) readonly orders?:OrdersService){}
   async get(actor:TripActor,tripId:string,offset=0):Promise<RequestsContext>{
     if(!Number.isInteger(offset)||offset<0||offset>100)throw new BadRequestException('Trang yêu cầu không hợp lệ');
     const row=await this.trips.record(actor,tripId),context=await this.funds.synchronize(row);
@@ -39,9 +40,13 @@ export class RequestsService {
     const result=await this.reader.query(row.owner.walletAddress,'get_request',[nativeToScVal(BigInt(context.fund.id),{type:'u64'}),nativeToScVal(BigInt(action.input.requestId),{type:'u64'})],d.contractId);
     const request:RequestView|null=result.value===null?null:decodeRequest(result.value,context.fund.id,d.sacId,context.fund.memberAddresses,d.contractVersion);
     authorizeRequestAction(address,action,context.fund,request,BigInt(context.chainTimestamp));
+    const qrCreate=action.action==='CREATE_QR_REQUEST';
+    if(qrCreate||request?.kind==='QR'&&['APPROVE_REQUEST','EXECUTE_REQUEST','REVISE_REQUEST'].includes(action.action)){
+      if(!this.orders||d.contractVersion!==5)throw new ConflictException('Quỹ chưa hỗ trợ QR');const reference=qrCreate?action.input.orderRef:request!.orderRef!,input='request' in action.input?action.input.request:request!.input;await this.orders.payable(address,d.contractId,reference,input,qrCreate?undefined:request!.expiresAt);
+    }
     const create=action.action==='CREATE_REIMBURSEMENT_REQUEST';
     if(create||((action.action==='APPROVE_REQUEST'||action.action==='EXECUTE_REQUEST')&&request?.kind==='REIMBURSEMENT')){
-      if(d.contractVersion!==4)throw new ConflictException('Quỹ chưa hỗ trợ hoàn ứng');
+      if(d.contractVersion<4)throw new ConflictException('Quỹ chưa hỗ trợ hoàn ứng');
       const expenseId=create?action.input.expenseId:request!.advanceExpenseId!,meta=await this.db.advanceMetadata.findFirst({where:{tripId:action.input.tripId,contractId:d.contractId,fundId:context.fund.id,expenseId},include:{upload:true,creator:true}});
       let proof=create?action.input.proofHash:'';
       if(!create){const e=await this.reader.query(row.owner.walletAddress,'get_expense',[nativeToScVal(BigInt(context.fund.id),{type:'u64'}),nativeToScVal(BigInt(expenseId),{type:'u64'})],d.contractId);const expense=decodeExpense(e.value,context.fund.id,context.fund.memberAddresses);if(expense.requestId!==request!.id||expense.claimantAddress!==request!.creatorAddress)throw new ConflictException('Khoản ứng không khớp yêu cầu');proof=expense.proofHash;}

@@ -45,5 +45,23 @@ pub struct RequestChanged {
     pub expense_id: Option<u64>,
     pub advance_id: Option<u64>,
     pub advance_booked: bool,
+    pub order_merchant: Option<Address>,
+    pub order_id: Option<soroban_sdk::String>,
     pub allocations: Vec<crate::Allocation>,
+}
+
+#[contractevent]
+pub struct OrderChanged {
+    #[topic]
+    pub merchant: Address,
+    #[topic]
+    pub order_id: soroban_sdk::String,
+    pub action: Symbol,
+    pub amount: i128,
+    pub token: Address,
+    pub created_at: u64,
+    pub expires_at: u64,
+    pub paid_at: Option<u64>,
+    pub paid_fund: Option<u64>,
+    pub paid_request: Option<u64>,
 }

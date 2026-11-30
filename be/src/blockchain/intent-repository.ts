@@ -16,6 +16,10 @@ export class IntentRepository {
     const user=await this.db.user.upsert({where:{walletAddress:input.actor},create:{walletAddress:input.actor},update:{}});
     return this.db.transactionIntent.create({data:{userId:user.id,network:'testnet',action:input.action,tripId:input.tripId,actionInput:input.actionInput,unsignedXdr:input.unsignedXdr,txHash:input.txHash,expiresAt:input.expiresAt,clientRequestId:input.clientRequestId,capabilityHash:input.capabilityHash,payloadHash:input.payloadHash},include:{user:true}});
   }
+  async abandonPrepared(id:string){
+    const result=await this.db.transactionIntent.updateMany({where:{id,status:'PREPARED',broadcastAt:null,signedXdr:null},data:{status:'CANCELLED',errorCode:null,txHash:null}});
+    return result.count===1;
+  }
   async markBroadcast(id:string,signedXdr:string) {
     const now=new Date();
     const result=await this.db.transactionIntent.updateMany({where:{id,status:'PREPARED',broadcastAt:null},data:{status:'SUBMITTED',broadcastAt:now,lastBroadcastAt:now,signedXdr,errorCode:null}});
@@ -26,7 +30,7 @@ export class IntentRepository {
     return result.count===1;
   }
   async update(id:string,data:{status:'PENDING'|'UNKNOWN'|'SUCCESS'|'FAILED'|'EXPIRED';errorCode?:string|null;confirmedLedger?:bigint}) {
-    await this.db.transactionIntent.updateMany({where:{id,status:{notIn:['SUCCESS','FAILED','EXPIRED']}},data});
+    await this.db.transactionIntent.updateMany({where:{id,status:{notIn:['SUCCESS','FAILED','EXPIRED','CANCELLED']}},data});
     return this.findById(id);
   }
   listUnsettled() {return this.db.transactionIntent.findMany({where:{broadcastAt:{not:null},capabilityHash:{not:null},status:{in:['SUBMITTED','PENDING','UNKNOWN']}},include:{user:true},orderBy:[{updatedAt:'asc'},{id:'asc'}],take:20});}

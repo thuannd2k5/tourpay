@@ -1,5 +1,7 @@
 import type {ChainAction} from '@tourpay/shared-types';
 export function transactionRoute(action:ChainAction):string {
+  if(action.action==='CREATE_ORDER')return '/merchant';
+  if(action.action==='CREATE_QR_REQUEST')return '/pay/scan';
   if(!('tripId' in action.input))return '/';
   const trip=`/trips/${encodeURIComponent(action.input.tripId)}`;
   if(action.action==='CREATE_REIMBURSEMENT_REQUEST')return `${trip}/expenses`;

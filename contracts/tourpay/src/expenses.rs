@@ -100,6 +100,7 @@ pub fn create(
         input,
         Some(expense_id),
         expense.booked,
+        None,
     )?;
     expense.request_id = request_id;
     save(env, &expense);

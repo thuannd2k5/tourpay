@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import {describe,it,expect,vi} from 'vitest';
-import {Account,Contract,Keypair,Networks,SorobanDataBuilder,TransactionBuilder,xdr,nativeToScVal} from '@stellar/stellar-sdk';
+import {Account,Contract,Keypair,Networks,SorobanDataBuilder,TransactionBuilder,xdr,nativeToScVal,StrKey} from '@stellar/stellar-sdk';
 import {StellarGateway} from './stellar-gateway';
 const actor=Keypair.random().publicKey();
 const config={host:'127.0.0.1',port:3001,databaseUrl:'postgresql://localhost/test',feOrigin:'http://localhost:3000',networkPassphrase:Networks.TESTNET,rpcUrl:'https://soroban-testnet.stellar.org'};
@@ -53,4 +53,17 @@ describe('fund preparation failures',()=>{
     Object.assign(gateway,{server:{getNetwork:async()=>({passphrase:Networks.TESTNET}),getAccount:async()=>new Account(actor,'1'),simulateTransaction:async()=>({error:'insufficient balance',latestLedger:1})}});
     await expect(gateway.prepare(actor,{action:'CONTRIBUTE',input:{tripId:'x',fundId:'12',contractId:'CCN3EIPJZRNO5ZURV24DECXRPEQJRBIQ2ZSZLIRY42VRZUIC4FZ7QEMQ',amountAtomic:'1000000000'}})).rejects.toMatchObject({status:400});
   });
+});
+
+describe('QR recipient setup failures',()=>{
+ function missingLine(source:string){return new xdr.DiagnosticEvent({inSuccessfulContractCall:false,event:new xdr.ContractEvent({ext:xdr.ExtensionPoint.v0(),contractId:new xdr.ContractId(StrKey.decodeContract(source)),type:xdr.ContractEventType.diagnostic,body:xdr.ContractEventBody.v0(new xdr.ContractEventV0({topics:[],data:nativeToScVal([nativeToScVal('trustline entry is missing for account'),nativeToScVal(actor,{type:'address'})])}))})});}
+ const action={action:'EXECUTE_REQUEST' as const,input:{tripId:'trip',contractId:contract,fundId:'1',requestId:'1',expectedVersion:1}};
+ it('identifies the missing recipient trustline from the configured SAC before asking for a signature',async()=>{
+  const {gateway}=preflightFixture();Object.assign(gateway,{server:{getNetwork:async()=>({passphrase:Networks.TESTNET}),getAccount:async()=>new Account(actor,'1'),simulateTransaction:async()=>({_parsed:true,error:'HostError: Error(Contract, #13)',latestLedger:1,events:[missingLine(contract)]})}});
+  await expect(gateway.prepare(actor,action)).rejects.toThrow(/chưa cho phép nhận DEMOUSD/);
+ });
+ it('does not mistake the same contract error number or another contract diagnostic for missing DEMOUSD permission',async()=>{
+  const {gateway}=preflightFixture();Object.assign(gateway,{server:{getNetwork:async()=>({passphrase:Networks.TESTNET}),getAccount:async()=>new Account(actor,'1'),simulateTransaction:async()=>({_parsed:true,error:'HostError: Error(Contract, #13)',latestLedger:1,events:[missingLine('CC5WVLCY5EQJJPOZZK76NDNGQWU5I7OTI54HBXD7MZUZ7GJD7XKJK6QU')]})}});
+  await expect(gateway.prepare(actor,action)).rejects.toThrow(/Không mô phỏng được yêu cầu chi/);
+ });
 });

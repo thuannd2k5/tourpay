@@ -1,0 +1,1 @@
+import {TripShell} from '../../../features/trips/trip-shell';import {QrPaymentClient} from '../../../features/qr/qr-payment-flow';export default async function Page({searchParams}:{searchParams:Promise<{tripId?:string}>}){const query=await searchParams;return <TripShell><QrPaymentClient initialTrip={typeof query.tripId==='string'?query.tripId:undefined}/></TripShell>;}

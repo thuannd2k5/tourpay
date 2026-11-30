@@ -1,8 +1,9 @@
 import {Inject,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
-import type {rpc} from '@stellar/stellar-sdk';
+import {scValToNative,type rpc} from '@stellar/stellar-sdk';
 import {PrismaService} from '../database/prisma.service';
 import type {PrismaClient} from '../generated/prisma/client';
 import {FundReader} from './fund-reader';
+import {decodeOrderEvent} from './order-events';
 import {decodeFundEvent} from './fund-events';
 import {FundsService} from '../modules/funds/funds.service';
 @Injectable()
@@ -12,11 +13,17 @@ export class EventProjector implements OnModuleInit,OnModuleDestroy {
   onModuleInit(){this.timer=setInterval(()=>void this.tick(),5000);this.timer.unref();void this.tick();}
   onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
   async savePage(contractId:string,page:rpc.Api.GetEventsResponse,version=3){
-    const events=page.events.map(event=>decodeFundEvent(event,contractId,version));
+    const events=page.events.map(event=>version>=5&&scValToNative(event.topic[0]!)==='order_changed'?decodeOrderEvent(event,contractId,this.reader.deployment(contractId).sacId):decodeFundEvent(event,contractId,version));
     if(typeof page.cursor!=='string'||!page.cursor)throw new Error('Missing event pagination cursor');
     await this.db.$transaction(async tx=>{
       for(const e of events){
         await tx.chainEvent.upsert({where:{network_txHash_eventIndex:{network:'testnet',txHash:e.txHash,eventIndex:e.eventIndex}},create:{network:'testnet',...e,projectedAt:new Date()},update:{}});
+        if(e.payload.kind==='order_created'||e.payload.kind==='order_paid'){
+          const p=e.payload as Record<string,string|null>,key={network:'testnet',contractId,merchantAddress:p.merchantAddress!,orderId:p.orderId!},prior=await tx.orderProjection.findUnique({where:{network_contractId_merchantAddress_orderId:key}});
+          if(prior&&(prior.token!==p.token||prior.amountAtomic.toString()!==p.amountAtomic||prior.expiresAt.toString()!==p.expiresAt||prior.createdAt.toString()!==p.createdAt||(prior.paidTxHash&&p.paidAt&&(prior.paidTxHash!==e.txHash||prior.paidFundId?.toString()!==p.paidFundId||prior.paidRequestId?.toString()!==p.paidRequestId))))throw Error('Conflicting order projection');
+          const paid=p.paidAt?{paidAt:BigInt(p.paidAt),paidFundId:p.paidFundId,paidRequestId:p.paidRequestId,paidTxHash:e.txHash}:{};
+          await tx.orderProjection.upsert({where:{network_contractId_merchantAddress_orderId:key},create:{...key,token:p.token!,amountAtomic:p.amountAtomic!,createdAt:BigInt(p.createdAt!),expiresAt:BigInt(p.expiresAt!),createdTxHash:e.txHash,ledger:e.ledger,...paid},update:p.paidAt?{...paid,ledger:e.ledger}:{} });
+        }
         if(e.payload.kind==='request_paid'){
           const p=e.payload,key={network:'testnet',contractId,fundId:p.fundId!,requestId:p.requestId!};
           const prior=await tx.paymentProjection.findUnique({where:{network_contractId_fundId_requestId:key}});

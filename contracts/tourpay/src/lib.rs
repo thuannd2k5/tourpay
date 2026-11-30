@@ -4,17 +4,62 @@ mod error;
 mod events;
 mod expenses;
 mod funds;
+mod orders;
 mod requests;
 mod storage;
 mod types;
 pub use error::Error;
-pub use types::{AdvanceExpense, Allocation, Fund, FundState, Request, RequestInput, RequestState};
+pub use types::{
+    AdvanceExpense, Allocation, Fund, FundState, Order, OrderRef, Request, RequestInput,
+    RequestState,
+};
 
 #[contract]
 pub struct TourPay;
 
 #[contractimpl]
 impl TourPay {
+    pub fn create_order(
+        env: Env,
+        actor: Address,
+        order_id: soroban_sdk::String,
+        amount: i128,
+        recipient: Address,
+    ) -> Result<Order, Error> {
+        orders::create(&env, actor, order_id, amount, recipient)
+    }
+    pub fn get_order(env: Env, merchant: Address, order_id: soroban_sdk::String) -> Option<Order> {
+        orders::find(&env, &OrderRef { merchant, order_id })
+    }
+    pub fn order_context(
+        env: Env,
+        merchant: Address,
+        order_id: soroban_sdk::String,
+    ) -> (Option<Order>, u64) {
+        (
+            orders::find(&env, &OrderRef { merchant, order_id }),
+            env.ledger().timestamp(),
+        )
+    }
+    pub fn create_qr_request(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        request_id: u64,
+        merchant: Address,
+        order_id: soroban_sdk::String,
+        input: RequestInput,
+    ) -> Result<Request, Error> {
+        orders::request(
+            &env,
+            actor,
+            fund_id,
+            request_id,
+            OrderRef { merchant, order_id },
+            input,
+        )
+    }
+
     pub fn create_reimbursement_request(
         env: Env,
         actor: Address,
@@ -153,7 +198,7 @@ impl TourPay {
         storage::touch_instance(&env);
     }
     pub fn version() -> u32 {
-        4
+        5
     }
     pub fn asset(env: Env) -> Address {
         storage::token(&env)

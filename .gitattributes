@@ -1,0 +1,3 @@
+# Keep receipt checksums and exported design artifacts identical across checkouts.
+*.pdf binary
+*.png binary

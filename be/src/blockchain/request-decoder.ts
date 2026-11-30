@@ -1,6 +1,6 @@
 import type {RequestView} from '@tourpay/shared-types';
 import {StrKey} from '@stellar/stellar-sdk';
-export function decodeRequest(value:unknown,fundId:string,asset:string,members:string[]):RequestView {
+export function decodeRequest(value:unknown,fundId:string,asset:string,members:string[],version=3):RequestView {
   const fail=()=>{throw new Error('Invalid on-chain request');};
   if(!value||typeof value!=='object')return fail();
   const r=value as Record<string,unknown>,u64=(v:unknown):v is bigint=>typeof v==='bigint'&&v>=0n&&v<=18446744073709551615n;
@@ -15,7 +15,9 @@ export function decodeRequest(value:unknown,fundId:string,asset:string,members:s
   const seen=new Set<string>();let sum=0n;
   const allocations=i.allocations.map(a=>{if(!a||typeof a.member!=='string'||!members.includes(a.member)||seen.has(a.member)||!money(a.amount))return fail();seen.add(a.member);sum+=a.amount;return {memberAddress:a.member,amountAtomic:a.amount.toString()};});
   if(sum!==i.amount)return fail();
-  if(state==='PAID'){if(!u64(r.paid_at)||r.paid_at<r.created_at||r.paid_at>=r.expires_at||r.expense_id!==r.id)return fail();}else if(r.paid_at!==null||r.expense_id!==null)return fail();
+  const advance=version>=4?r.advance_id:null,booked=version>=4?r.advance_booked:false;
+  if(version>=4&&((advance!==null&&!u64(advance))||typeof booked!=='boolean'||(advance===null&&booked)||(advance!==null&&(i.recipient!==r.creator||(['APPROVED','PAID'].includes(state)&&!booked)))))return fail();
+  if(state==='PAID'){if(!u64(r.paid_at)||r.paid_at<r.created_at||r.paid_at>=r.expires_at||r.expense_id!==(advance??r.id))return fail();}else if(r.paid_at!==null||r.expense_id!==null)return fail();
   if(state==='REJECTED'?(typeof r.reason!=='string'||!r.reason||new TextEncoder().encode(r.reason).length>280):r.reason!==null)return fail();
-  return {id:r.id.toString(),fundId,creatorAddress:r.creator,token:asset,version:Number(r.version),state,input:{recipient:i.recipient,amountAtomic:i.amount.toString(),allocations,memo:i.memo},approvalAddresses:r.approvals as string[],createdAt:r.created_at.toString(),expiresAt:r.expires_at.toString(),paidAt:typeof r.paid_at==='bigint'?r.paid_at.toString():null,reason:typeof r.reason==='string'?r.reason:null,expenseId:typeof r.expense_id==='bigint'?r.expense_id.toString():null};
+  return {...(version>=4?{kind:advance===null?'DIRECT' as const:'REIMBURSEMENT' as const,advanceExpenseId:typeof advance==='bigint'?advance.toString():null,advanceBooked:booked as boolean}:{}),id:r.id.toString(),fundId,creatorAddress:r.creator,token:asset,version:Number(r.version),state,input:{recipient:i.recipient,amountAtomic:i.amount.toString(),allocations,memo:i.memo},approvalAddresses:r.approvals as string[],createdAt:r.created_at.toString(),expiresAt:r.expires_at.toString(),paidAt:typeof r.paid_at==='bigint'?r.paid_at.toString():null,reason:typeof r.reason==='string'?r.reason:null,expenseId:typeof r.expense_id==='bigint'?r.expense_id.toString():null};
 }

@@ -34,6 +34,8 @@ model User {
   ownedTrips Trip[] @relation("TripOwner")
   memberships TripMember[]
   intents TransactionIntent[]
+  receiptUploads ReceiptUpload[]
+  advanceClaims AdvanceMetadata[]
 }
 
 model Session {
@@ -80,6 +82,8 @@ model Trip {
   createdAt DateTime @default(now())
   members TripMember[]
   intents TransactionIntent[]
+  receiptUploads ReceiptUpload[]
+  advanceClaims AdvanceMetadata[]
   @@unique([network, contractId, fundId])
   @@index([ownerId])
 }
@@ -91,6 +95,7 @@ model PaymentProjection {
   fundId Decimal @db.Decimal(20, 0)
   requestId Decimal @db.Decimal(20, 0)
   expenseId Decimal @db.Decimal(20, 0)
+  kind String @default("DIRECT")
   version BigInt
   recipient String @db.VarChar(56)
   amountAtomic Decimal @db.Decimal(39, 0)
@@ -98,6 +103,7 @@ model PaymentProjection {
   txHash String @db.VarChar(64)
   ledger BigInt
   @@unique([network, contractId, fundId, requestId])
+  @@unique([network, contractId, fundId, kind, expenseId])
   @@index([network, contractId, fundId])
 }
 
@@ -160,4 +166,41 @@ model SyncCursor {
   eventCursor String?
   updatedAt DateTime @updatedAt
   @@unique([network, contractId])
+}
+
+model ReceiptUpload {
+  id String @id @default(uuid()) @db.Uuid
+  tripId String @db.Uuid
+  uploaderId String @db.Uuid
+  trip Trip @relation(fields:[tripId],references:[id],onDelete:Restrict)
+  uploader User @relation(fields:[uploaderId],references:[id],onDelete:Restrict)
+  advance AdvanceMetadata?
+  fileName String
+  mimeType String
+  size Int
+  sha256 String @db.VarChar(64)
+  objectKey String @unique
+  tokenHash String @db.VarChar(64)
+  sessionBinding String @db.VarChar(64)
+  expiresAt DateTime
+  status String @default("PENDING")
+  createdAt DateTime @default(now())
+  @@unique([tripId, sha256])
+  @@index([uploaderId])
+}
+
+model AdvanceMetadata {
+  id String @id @default(uuid()) @db.Uuid
+  tripId String @db.Uuid
+  creatorId String @db.Uuid
+  trip Trip @relation(fields:[tripId],references:[id],onDelete:Restrict)
+  creator User @relation(fields:[creatorId],references:[id],onDelete:Restrict)
+  contractId String @db.VarChar(56)
+  fundId Decimal @db.Decimal(20,0)
+  expenseId Decimal @db.Decimal(20,0)
+  uploadId String @unique @db.Uuid
+  upload ReceiptUpload @relation(fields:[uploadId],references:[id],onDelete:Restrict)
+  createdAt DateTime @default(now())
+  @@unique([tripId, expenseId])
+  @@index([contractId, fundId])
 }

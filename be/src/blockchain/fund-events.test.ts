@@ -4,6 +4,11 @@ import {decodeFundEvent} from './fund-events';
 const contractId='CCN3EIPJZRNO5ZURV24DECXRPEQJRBIQ2ZSZLIRY42VRZUIC4FZ7QEMQ',actor=Keypair.random().publicKey();
 const event=()=>({id:'0025622696851197952-0000000004',type:'contract' as const,ledger:100,ledgerClosedAt:'2026-11-28T00:00:00Z',transactionIndex:1,operationIndex:0,txHash:'a'.repeat(64),contractId:new Contract(contractId),topic:[nativeToScVal('contribution',{type:'symbol'}),nativeToScVal(12n,{type:'u64'})],value:nativeToScVal({actor:nativeToScVal(actor,{type:'address'}),amount:nativeToScVal(10000000n,{type:'i128'}),balance:nativeToScVal(10000000n,{type:'i128'})})});
 describe('fund event decoding',()=>{
+  it('distinguishes repayment of an existing expense from booking a new direct expense',()=>{
+    const data={actor:nativeToScVal(actor,{type:'address'}),request_id:nativeToScVal(10n,{type:'u64'}),version:nativeToScVal(1,{type:'u32'}),action:nativeToScVal('paid',{type:'symbol'}),recipient:nativeToScVal(actor,{type:'address'}),amount:nativeToScVal(10000000n,{type:'i128'}),expense_id:nativeToScVal(99n,{type:'u64'}),advance_id:nativeToScVal(99n,{type:'u64'}),advance_booked:nativeToScVal(true),allocations:nativeToScVal([{member:nativeToScVal(actor,{type:'address'}),amount:nativeToScVal(10000000n,{type:'i128'})}])};
+    const e={...event(),topic:[nativeToScVal('request_changed',{type:'symbol'}),nativeToScVal(12n,{type:'u64'})],value:nativeToScVal(data)};
+    expect(decodeFundEvent(e,contractId,4).payload).toMatchObject({requestId:'10',expenseId:'99',expenseKind:'REIMBURSEMENT'});
+  });
   it('accepts a lifecycle event whose optional expense id is omitted by Soroban',()=>{
     const e={...event(),topic:[nativeToScVal('request_changed',{type:'symbol'}),nativeToScVal(12n,{type:'u64'})],value:nativeToScVal({actor:nativeToScVal(actor,{type:'address'}),request_id:nativeToScVal(1n,{type:'u64'}),version:nativeToScVal(1,{type:'u32'}),action:nativeToScVal('created',{type:'symbol'}),recipient:nativeToScVal(actor,{type:'address'}),amount:nativeToScVal(10000000n,{type:'i128'}),allocations:nativeToScVal([{member:nativeToScVal(actor,{type:'address'}),amount:nativeToScVal(10000000n,{type:'i128'})}])})};
     expect(decodeFundEvent(e,contractId).payload).toMatchObject({kind:'request_created',expenseId:null,requestId:'1'});

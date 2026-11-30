@@ -28,7 +28,7 @@ export class FundsService {
     else await this.db.trip.update({where:{id:row.id},data:{chainCheckedAt:new Date()}});
     const latest=await this.db.trip.findUnique({where:{id:row.id},select:{fundSyncedLedger:true}});
     if(fund&&latest?.fundSyncedLedger&&BigInt(fund.ledger)<latest.fundSyncedLedger)throw new ServiceUnavailableException('Dữ liệu Stellar đang chậm hơn lần xác nhận trước. Hãy làm mới.');
-    return {contractId:deployment.contractId,fund,contractVersion:deployment.contractVersion??2,supportsSpending:deployment.contractVersion===3,currentContractId:this.reader.deployment().contractId};
+    return {contractId:deployment.contractId,fund,contractVersion:deployment.contractVersion??2,supportsSpending:deployment.contractVersion>=3,currentContractId:this.reader.deployment().contractId};
   }
   async get(actor:TripActor,id:string):Promise<FundContext>{
     const row=await this.trips.record(actor,id),context=await this.synchronize(row);

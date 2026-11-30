@@ -2,18 +2,62 @@
 use soroban_sdk::{Address, Env, contract, contractimpl, token};
 mod error;
 mod events;
+mod expenses;
 mod funds;
 mod requests;
 mod storage;
 mod types;
 pub use error::Error;
-pub use types::{Allocation, Fund, FundState, Request, RequestInput, RequestState};
+pub use types::{AdvanceExpense, Allocation, Fund, FundState, Request, RequestInput, RequestState};
 
 #[contract]
 pub struct TourPay;
 
 #[contractimpl]
 impl TourPay {
+    pub fn create_reimbursement_request(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        request_id: u64,
+        expense_id: u64,
+        proof_hash: soroban_sdk::BytesN<32>,
+        input: RequestInput,
+    ) -> Result<Request, Error> {
+        expenses::create(
+            &env, actor, fund_id, request_id, expense_id, proof_hash, input,
+        )
+    }
+    pub fn get_expense(env: Env, fund_id: u64, expense_id: u64) -> Option<AdvanceExpense> {
+        expenses::find(&env, fund_id, expense_id)
+    }
+    pub fn list_expenses(env: Env, fund_id: u64) -> soroban_sdk::Vec<AdvanceExpense> {
+        expenses::list(&env, fund_id)
+    }
+    pub fn expense_context(
+        env: Env,
+        fund_id: u64,
+    ) -> Result<
+        (
+            Fund,
+            soroban_sdk::Vec<AdvanceExpense>,
+            u64,
+            soroban_sdk::Vec<Request>,
+        ),
+        Error,
+    > {
+        let expenses = expenses::list(&env, fund_id);
+        let mut latest = soroban_sdk::Vec::new(&env);
+        for e in expenses.iter() {
+            latest.push_back(requests::find(&env, fund_id, e.request_id).ok_or(Error::Invariant)?);
+        }
+        Ok((
+            storage::load(&env, fund_id)?,
+            expenses,
+            env.ledger().timestamp(),
+            latest,
+        ))
+    }
     pub fn request_context(
         env: Env,
         fund_id: u64,
@@ -109,7 +153,7 @@ impl TourPay {
         storage::touch_instance(&env);
     }
     pub fn version() -> u32 {
-        3
+        4
     }
     pub fn asset(env: Env) -> Address {
         storage::token(&env)

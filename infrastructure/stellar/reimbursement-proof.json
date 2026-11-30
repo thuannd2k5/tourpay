@@ -1,0 +1,187 @@
+{
+  "network": "testnet",
+  "revision": "m5-reimbursements-v2",
+  "contractId": "CBUBR54JO6RA7QEIJILFXCGQT2FDRNKCWA5XQVHF77XK27ZD36CBNZ5A",
+  "fundId": "3385192988758716812",
+  "requestId": "2",
+  "expenseId": "99",
+  "claimantAddress": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN",
+  "claimantBefore": "640.0000000",
+  "claimantAfter": "680.0000000",
+  "proofHash": "96d343368257ac2d5581169216d2be1c5ecc0cc9b761f305b2dcaf28af1d483a",
+  "receiptFixture": "infrastructure/stellar/fixtures/m5-advance-receipt.pdf",
+  "ledger": 5983218,
+  "settlement": {
+    "txHash": "36a9f73c72e11cf11b666008f96e18abdf66d338b59413fed7cfea52df7c0488",
+    "ledger": 5983107,
+    "from": "CBUBR54JO6RA7QEIJILFXCGQT2FDRNKCWA5XQVHF77XK27ZD36CBNZ5A",
+    "to": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN",
+    "amountAtomic": "400000000",
+    "sacId": "CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5"
+  },
+  "snapshot": {
+    "balance": "2400000000",
+    "contributions": {
+      "GAAP7MQPXXPDLUBUQ7NBHPTJX633O34QHU73UMFMEHP5D3CYZDQQVX6X": "1000000000",
+      "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA": "1000000000",
+      "GBDA3BBCENW2N2LJDNNZGMXP45SO6OAAPLL5WUJAE6QZDWJWNFMDAXJ6": "1000000000",
+      "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN": "1000000000"
+    },
+    "expenses": {
+      "GAAP7MQPXXPDLUBUQ7NBHPTJX633O34QHU73UMFMEHP5D3CYZDQQVX6X": "400000000",
+      "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA": "400000000",
+      "GBDA3BBCENW2N2LJDNNZGMXP45SO6OAAPLL5WUJAE6QZDWJWNFMDAXJ6": "400000000",
+      "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN": "400000000"
+    },
+    "id": "3385192988758716812",
+    "invited": [],
+    "members": [
+      "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA",
+      "GAAP7MQPXXPDLUBUQ7NBHPTJX633O34QHU73UMFMEHP5D3CYZDQQVX6X",
+      "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN",
+      "GBDA3BBCENW2N2LJDNNZGMXP45SO6OAAPLL5WUJAE6QZDWJWNFMDAXJ6"
+    ],
+    "outstanding": "0",
+    "owner": "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA",
+    "reserved": "0",
+    "state": [
+      "Active"
+    ]
+  },
+  "expense": {
+    "booked": true,
+    "claimant": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN",
+    "fund_id": "3385192988758716812",
+    "id": "99",
+    "input": {
+      "allocations": [
+        {
+          "amount": "100000000",
+          "member": "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA"
+        },
+        {
+          "amount": "100000000",
+          "member": "GAAP7MQPXXPDLUBUQ7NBHPTJX633O34QHU73UMFMEHP5D3CYZDQQVX6X"
+        },
+        {
+          "amount": "100000000",
+          "member": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN"
+        },
+        {
+          "amount": "100000000",
+          "member": "GBDA3BBCENW2N2LJDNNZGMXP45SO6OAAPLL5WUJAE6QZDWJWNFMDAXJ6"
+        }
+      ],
+      "amount": "400000000",
+      "memo": "Taxi advanced by Minh",
+      "recipient": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN"
+    },
+    "paid_at": "1795939180",
+    "proof_hash": {
+      "0": 150,
+      "1": 211,
+      "2": 67,
+      "3": 54,
+      "4": 130,
+      "5": 87,
+      "6": 172,
+      "7": 45,
+      "8": 85,
+      "9": 129,
+      "10": 22,
+      "11": 146,
+      "12": 22,
+      "13": 210,
+      "14": 190,
+      "15": 28,
+      "16": 94,
+      "17": 204,
+      "18": 12,
+      "19": 201,
+      "20": 183,
+      "21": 97,
+      "22": 243,
+      "23": 5,
+      "24": 178,
+      "25": 220,
+      "26": 175,
+      "27": 40,
+      "28": 175,
+      "29": 29,
+      "30": 72,
+      "31": 58
+    },
+    "request_id": "2"
+  },
+  "request": {
+    "advance_booked": true,
+    "advance_id": "99",
+    "approvals": [
+      "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA",
+      "GAAP7MQPXXPDLUBUQ7NBHPTJX633O34QHU73UMFMEHP5D3CYZDQQVX6X"
+    ],
+    "created_at": "1795939165",
+    "creator": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN",
+    "expense_id": "99",
+    "expires_at": "1796025565",
+    "fund_id": "3385192988758716812",
+    "id": "2",
+    "input": {
+      "allocations": [
+        {
+          "amount": "100000000",
+          "member": "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA"
+        },
+        {
+          "amount": "100000000",
+          "member": "GAAP7MQPXXPDLUBUQ7NBHPTJX633O34QHU73UMFMEHP5D3CYZDQQVX6X"
+        },
+        {
+          "amount": "100000000",
+          "member": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN"
+        },
+        {
+          "amount": "100000000",
+          "member": "GBDA3BBCENW2N2LJDNNZGMXP45SO6OAAPLL5WUJAE6QZDWJWNFMDAXJ6"
+        }
+      ],
+      "amount": "400000000",
+      "memo": "Taxi advanced by Minh",
+      "recipient": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN"
+    },
+    "paid_at": "1795939180",
+    "reason": null,
+    "state": [
+      "Paid"
+    ],
+    "token": "CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5",
+    "version": 1
+  },
+  "reconciliation": [
+    "2400000000",
+    "2400000000",
+    "0"
+  ],
+  "receipts": {
+    "create": "21a21c8ecd55451d00a4c934b8ce0ea02687f4d5ea49ab3398ec02092c8b9321",
+    "invite-1": "cab7c071302704df1ad91ce4c9edc699c8bd72f50cb9cf9bc11faa2d9eb5fc27",
+    "accept-1": "90cefb071b69c86c4c5949c3b98167b6611bd146f581aaa02e5feff3624ca7be",
+    "invite-2": "a1dd1fc83690ef0d85e43438e69a4647b4553229e6652101f108c4e977515535",
+    "accept-2": "18875281c02cd5458912eaaa7f41ca1b33b7a642199009b16f90b40acff76362",
+    "invite-3": "64ca92baa56e2eca6956a104828e73365703b79db6790bf26105aa3516491956",
+    "accept-3": "6a03c4aa378c5e80226b46c53d0df8a52ec1a83d3db4bf7c348d1498079f21e4",
+    "activate": "2585ea74fb3c0259527d45e2dd71231d00453de5dbbec74f7213134e6993f640",
+    "contribute-0": "ddb2973985c8a6cb528b858131a857d87fe13389e197bb4ed5125421ebbc6c17",
+    "contribute-1": "b8ee74b588530e3b789e25499776a3a5f18a8470d62554b09740b7687ba26b2d",
+    "contribute-2": "cf064c383796b7e153f4a2ac5de476a65b48d77df92d279c80dd7feb9c90efb6",
+    "contribute-3": "389377a8a2ef6f0fc4f98b4ef205903a0a01e7dcb9f98c05511ca1b29dad44a6",
+    "direct-create": "5c6264feaa60c0f1b8e450f71b25cdc55513c90e022509d38f3d966ab2842278",
+    "direct-approve-0": "5ede63a1d6ba20529f3c710622ad872bbe3aaf660131b5439d1a39a754352128",
+    "direct-approve-1": "c06e7b5ea09403588e4336d334b6f60dd9bdfde8b1a84860fb65420b29cad278",
+    "direct-pay": "10c0bb801091a0e01ba5f61113c587edcc07c08a73fe0dedaec7053353875c71",
+    "advance-create": "7ac22635077d351613d2592cdb9a8b9827a8d5366a88739a103904179939bc2a",
+    "advance-approve-0": "3232c3fffdbbef6f4b5028320021292150704c1baae2170ec8cef15081cc0a0d",
+    "advance-approve-1": "36e9c10dad894dde5c4a8be202e012677dc76bba93530d657dae5cb32e0171ef",
+    "advance-pay": "36a9f73c72e11cf11b666008f96e18abdf66d338b59413fed7cfea52df7c0488"
+  }
+}

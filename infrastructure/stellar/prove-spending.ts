@@ -11,7 +11,8 @@ async function main(){
   await ensureNetwork();const demo=readDemoConfig();
   const deploymentPath=process.argv[2]??'infrastructure/stellar/fund-deployments/m4-spending-v1.json';
   const d=JSON.parse(readFileSync(resolve(deploymentPath),'utf8')) as {network:string;contractVersion:number;contractId:string;sacId:string;wasmHash:string;revision:string};
-  if(d.network!=='testnet'||d.contractVersion!==3||d.sacId!==demo.sacId||createHash('sha256').update(readFileSync('target/wasm32v1-none/release/tourpay.wasm')).digest('hex')!==d.wasmHash)throw new Error('Untrusted spending deployment');
+  if(d.network!=='testnet'||d.contractVersion!==3||d.sacId!==demo.sacId)throw new Error('Untrusted spending deployment');
+  const canonical=JSON.parse(readFileSync(resolve('infrastructure/stellar/fund-deployments',d.revision+'.json'),'utf8'));if(canonical.contractId!==d.contractId||canonical.wasmHash!==d.wasmHash||canonical.sacId!==d.sacId)throw Error('Deployment does not match archived registry');
   const contract=new Contract(d.contractId),entry=(await rpcServer.getLedgerEntries(contract.getFootprint())).entries[0]?.val;
   if(entry?.type!=='contractData'||entry.contractData.val.type!=='scvContractInstance'||entry.contractData.val.instance.executable.type!=='contractExecutableWasm'||Buffer.from(entry.contractData.val.instance.executable.wasmHash.value).toString('hex')!==d.wasmHash)throw new Error('Contract executable mismatch');
   const people=['an','linh','minh','vy'].map(name=>demo.identities[name]!),owner=people[0]!,merchant=demo.identities.merchant!;

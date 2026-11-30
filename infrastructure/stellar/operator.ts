@@ -52,7 +52,7 @@ export async function balance(address:string,asset:Asset):Promise<string|null> {
   const account=await response.json() as {balances:Array<{asset_code?:string;asset_issuer?:string;balance:string}>};
   return account.balances.find(row=>row.asset_code===asset.code && row.asset_issuer===asset.issuer)?.balance ?? null;
 }
-export async function submitOnce(key:string,identity:string,source:string,operations:Parameters<TransactionBuilder['addOperation']>[0][],soroban=false):Promise<string> {
+export async function submitOnce(key:string,identity:string,source:string,operations:Parameters<TransactionBuilder['addOperation']>[0][],soroban=false,leeway?:{cpuInstructions:number}):Promise<string> {
   if(!/^[a-zA-Z0-9_-]+$/.test(key)) throw new Error('Invalid journal key');
   const journal=resolve(journalDirectory,`${key}.json`);
   const legacyJournal=resolve('.local/testnet-journal',`${key}.json`);
@@ -64,7 +64,7 @@ export async function submitOnce(key:string,identity:string,source:string,operat
     let builder=new TransactionBuilder(account,{fee:'100',networkPassphrase:Networks.TESTNET});
     for(const operation of operations) builder=builder.addOperation(operation);
     const raw=builder.setTimeout(180).build();
-    const tx=soroban?await rpcServer.prepareTransaction(raw):raw;
+    const tx=soroban?(leeway?rpc.assembleTransaction(raw,await rpcServer.simulateTransaction(raw,leeway)).build():await rpcServer.prepareTransaction(raw)):raw;
     const unsignedPath=resolve(journalDirectory,`${key}.xdr`);
     writeFileSync(unsignedPath,tx.toXDR(),{mode:0o600});
     const signedXdr=cli(['tx','sign','--network','testnet','--sign-with-key',identity,unsignedPath]);

@@ -1,6 +1,7 @@
+import {createHash} from 'node:crypto';
 import { CanActivate,ExecutionContext,ForbiddenException,Inject,Injectable } from '@nestjs/common';
 import { AuthService,type LoginSession } from './auth.service';
-export interface AuthRequest {headers:Record<string,string|string[]|undefined>;method:string;authSession?:LoginSession}
+export interface AuthRequest {headers:Record<string,string|string[]|undefined>;method:string;authSession?:LoginSession;authSessionBinding?:string}
 export function requestOrigin(req:AuthRequest):string {
   const origin=req.headers.origin,declared=req.headers['x-tourpay-origin'];
   if((origin!==undefined&&typeof origin!=='string')||(declared!==undefined&&typeof declared!=='string')||(origin&&declared&&origin!==declared))throw new ForbiddenException('Invalid application origin');
@@ -22,6 +23,6 @@ export class SessionGuard implements CanActivate {
   constructor(@Inject(AuthService) readonly auth:AuthService) {}
   async canActivate(context:ExecutionContext):Promise<boolean> {
     const req=context.switchToHttp().getRequest<AuthRequest>();
-    req.authSession=await this.auth.current(sessionCookie(req),requestOrigin(req));return true;
+    req.authSession=await this.auth.current(sessionCookie(req),requestOrigin(req));req.authSessionBinding=createHash('sha256').update(sessionCookie(req)).digest('hex');return true;
   }
 }

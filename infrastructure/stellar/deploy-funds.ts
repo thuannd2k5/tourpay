@@ -15,7 +15,7 @@ async function main(){
   const wasmHash=createHash('sha256').update(wasm).digest('hex');
   const previous=existsSync(output)?JSON.parse(readFileSync(output,'utf8')) as {revision:string;wasmHash:string;contractId:string}:null;
   const flag=process.argv.indexOf('--revision'),explicit=flag>=0?process.argv[flag+1]:process.argv[2],revision=explicit??previous?.revision,activate=process.argv.includes('--activate')||process.argv.includes('activate');
-  if(!revision||!/^(m3-funds|m4-spending)-v[1-9]\d*$/.test(revision))throw new Error('Supply an explicit --revision m4-spending-v1');
+  if(!revision||!/^(m3-funds|m4-spending|m5-reimbursements)-v[1-9]\d*$/.test(revision))throw new Error('Supply an explicit --revision m5-reimbursements-v1');
   if(!explicit&&previous?.wasmHash!==wasmHash)throw new Error('Wasm changed: deploy an explicit new revision; never replace a contract holding funds');
   const directory=resolve('infrastructure/stellar/fund-deployments');mkdirSync(directory,{recursive:true});
   if(previous){const oldPath=resolve(directory,`${previous.revision}.json`);if(existsSync(oldPath)){const saved=JSON.parse(readFileSync(oldPath,'utf8')) as typeof previous;if(saved?.contractId!==previous.contractId||saved.wasmHash!==previous.wasmHash)throw new Error('Conflicting archived deployment');}else writeJsonAtomic(oldPath,previous);}
@@ -35,7 +35,7 @@ async function main(){
   if(!rpc.Api.isSimulationSuccess(result)||!result.result||scValToNative(result.result.retval)!==demo.sacId)throw new Error('Deployed contract token verification failed');
   const versionTx=new TransactionBuilder(await rpcServer.getAccount(source.address),{fee:'100',networkPassphrase:Networks.TESTNET}).addOperation(new Contract(contractId).call('version')).setTimeout(180).build(),versionResult=await rpcServer.simulateTransaction(versionTx);
   if(!rpc.Api.isSimulationSuccess(versionResult)||!versionResult.result)throw new Error('Cannot verify contract version');const contractVersion=scValToNative(versionResult.result.retval) as number;
-  if(contractVersion!==3)throw new Error('New milestone 4 deployment must use contract version 3');
+  const expectedVersion=revision.startsWith('m5-')?4:revision.startsWith('m4-')?3:2;if(contractVersion!==expectedVersion)throw new Error('Contract ABI version does not match the named revision');
   const receipt=await rpcServer.getTransaction(deployHash);
   if(receipt.status!=='SUCCESS')throw new Error('Deployment receipt is not confirmed');
   const value={network:'testnet',revision,contractVersion,contractId,assetCode:'DEMOUSD',sacId:demo.sacId,wasmHash,deployer:source.address,salt:salt.toString('hex'),uploadHash,deployHash,deployLedger:receipt.ledger};

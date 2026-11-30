@@ -1,5 +1,17 @@
 name: tourpay
 services:
+  object-storage:
+    image: rustfs/rustfs:1.0.0-beta.9
+    profiles: ["storage"]
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:?Configure local S3 credentials}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:?Configure local S3 credentials}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    ports: ["127.0.0.1:${S3_PORT:-59000}:9000"]
+    volumes: ["tourpay_receipts:/data"]
   postgres:
     image: postgres:17-alpine
     environment:
@@ -55,4 +67,5 @@ services:
       retries: 12
       start_period: 20s
 volumes:
+  tourpay_receipts:
   tourpay_postgres:

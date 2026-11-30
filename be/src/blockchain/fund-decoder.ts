@@ -6,7 +6,7 @@ export function decodeFund(value:unknown,id:string,owner:string,ledger:number,ve
   const f=value as Record<string,unknown>,addresses=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(a=>typeof a==='string'&&(StrKey.isValidEd25519PublicKey(a)||StrKey.isValidContract(a)))&&new Set(v).size===v.length;
   const amount=(v:unknown):v is bigint=>typeof v==='bigint'&&v>=0n&&v<=(1n<<127n)-1n&&v%100000n===0n;
   const state=Array.isArray(f.state)&&f.state.length===1?f.state[0]:null;
-  if(f.id!==BigInt(id)||f.owner!==owner||!['Draft','Active'].includes(state)||!addresses(f.members)||!addresses(f.invited)||!f.members.includes(owner)||f.members.length+f.invited.length>10||f.invited.some(a=>(f.members as string[]).includes(a))||!amount(f.balance)||!amount(f.reserved)||f.reserved>f.balance||![2,3,4].includes(version)||(version===2&&f.reserved!==0n)||!Number.isSafeInteger(ledger)||ledger<=0)return invalid();
+  if(f.id!==BigInt(id)||f.owner!==owner||!['Draft','Active'].includes(state)||!addresses(f.members)||!addresses(f.invited)||!f.members.includes(owner)||f.members.length+f.invited.length>10||f.invited.some(a=>(f.members as string[]).includes(a))||!amount(f.balance)||!amount(f.reserved)||f.reserved>f.balance||![2,3,4,5].includes(version)||(version===2&&f.reserved!==0n)||!Number.isSafeInteger(ledger)||ledger<=0)return invalid();
   if(state==='Active'&&(f.members.length<3||f.invited.length))return invalid();
   if(!f.contributions||typeof f.contributions!=='object'||Array.isArray(f.contributions))return invalid();
   const map=f.contributions as Record<string,unknown>;

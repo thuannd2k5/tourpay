@@ -30,4 +30,7 @@ pub enum Error {
     AlreadyApproved = 25,
     InsufficientAvailable = 26,
     NotApproved = 27,
+    InvalidOrder = 28,
+    OrderPaid = 29,
+    OrderExpired = 30,
 }

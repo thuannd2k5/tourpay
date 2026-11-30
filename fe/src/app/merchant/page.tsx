@@ -1,0 +1,1 @@
+import {TripShell} from '../../features/trips/trip-shell';import {MerchantClient} from '../../features/merchant/merchant-client';export default function Page(){return <TripShell><MerchantClient/></TripShell>;}

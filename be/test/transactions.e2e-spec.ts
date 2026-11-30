@@ -32,6 +32,28 @@ function fixture() {
   return {key,token,chain,broadcasts,control,gateway,repository,service,input,sign};
 }
 describe('transaction intents persisted in PostgreSQL',()=>{
+  it('abandons an unbroadcast intent, frees the wallet, and blocks a late signed submission of that intent',async()=>{
+    const f=fixture(),prepared=await f.service.prepare(f.input,f.token,f.key.publicKey()),signed=f.sign(prepared.unsignedXdr);
+    expect(await f.service.abandon(prepared.intentId,f.token,f.key.publicKey())).toMatchObject({status:'CANCELLED',txHash:null});
+    expect((await f.service.abandon(prepared.intentId,f.token,f.key.publicKey())).status).toBe('CANCELLED');
+    expect((await f.service.submit(prepared.intentId,signed,f.token,f.key.publicKey())).status).toBe('CANCELLED');expect(f.broadcasts).toHaveLength(0);expect((await f.repository.findById(prepared.intentId))?.unsignedXdr).toBe(prepared.unsignedXdr);
+    const next=await f.service.prepare({...f.input,clientRequestId:randomUUID()},randomBytes(32).toString('hex'),f.key.publicKey());expect(next.intentId).not.toBe(prepared.intentId);
+  });
+  it('requires the owner session and exact capability to abandon a prepared intent',async()=>{
+    const f=fixture(),p=await f.service.prepare(f.input,f.token,f.key.publicKey());
+    await expect(f.service.abandon(p.intentId,randomBytes(32).toString('hex'),f.key.publicKey())).rejects.toThrow(/access token/);
+    await expect(f.service.abandon(p.intentId,f.token,Keypair.random().publicKey())).rejects.toThrow(/another wallet/);
+    expect((await f.repository.findById(p.intentId))?.status).toBe('PREPARED');
+  });
+  it.each(['SUBMITTED','PENDING','UNKNOWN'] as const)('does not abandon a broadcast intent with status %s',async status=>{
+    const f=fixture(),p=await f.service.prepare(f.input,f.token,f.key.publicKey());await f.repository.markBroadcast(p.intentId,f.sign(p.unsignedXdr));await db.transactionIntent.update({where:{id:p.intentId},data:{status}});
+    await expect(f.service.abandon(p.intentId,f.token,f.key.publicKey())).rejects.toThrow();expect((await f.repository.findById(p.intentId))?.status).toBe(status);
+  });
+  it('makes concurrent abandon and submit mutually exclusive and never revives a cancelled intent',async()=>{
+    const f=fixture(),p=await f.service.prepare(f.input,f.token,f.key.publicKey());await Promise.allSettled([f.service.abandon(p.intentId,f.token,f.key.publicKey()),f.service.submit(p.intentId,f.sign(p.unsignedXdr),f.token,f.key.publicKey())]);
+    const row=await f.repository.findById(p.intentId);expect(['CANCELLED','PENDING']).toContain(row?.status);expect(f.broadcasts.length).toBe(row?.status==='CANCELLED'?0:1);
+    if(row?.status==='CANCELLED'){await f.repository.update(p.intentId,{status:'UNKNOWN'});expect((await f.repository.findById(p.intentId))?.status).toBe('CANCELLED');}
+  });
   beforeAll(async()=>{
     await pool.query(`CREATE SCHEMA "${schema}"`);created=true;
     execFileSync(process.execPath,[require.resolve('prisma/build/index.js'),'migrate','deploy'],{cwd:resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:url.toString()},stdio:'pipe',timeout:30000});

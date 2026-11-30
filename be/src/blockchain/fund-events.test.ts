@@ -12,6 +12,7 @@ describe('fund event decoding',()=>{
   it('accepts a lifecycle event whose optional expense id is omitted by Soroban',()=>{
     const e={...event(),topic:[nativeToScVal('request_changed',{type:'symbol'}),nativeToScVal(12n,{type:'u64'})],value:nativeToScVal({actor:nativeToScVal(actor,{type:'address'}),request_id:nativeToScVal(1n,{type:'u64'}),version:nativeToScVal(1,{type:'u32'}),action:nativeToScVal('created',{type:'symbol'}),recipient:nativeToScVal(actor,{type:'address'}),amount:nativeToScVal(10000000n,{type:'i128'}),allocations:nativeToScVal([{member:nativeToScVal(actor,{type:'address'}),amount:nativeToScVal(10000000n,{type:'i128'})}])})};
     expect(decodeFundEvent(e,contractId).payload).toMatchObject({kind:'request_created',expenseId:null,requestId:'1'});
+    expect(decodeFundEvent(e,contractId,5).payload).toMatchObject({kind:'request_created',expenseKind:'DIRECT'});
   });
   it('indexes versioned payment receipts with expense id without treating every lifecycle event as spending',()=>{
     const data={actor:nativeToScVal(actor,{type:'address'}),request_id:nativeToScVal(1n,{type:'u64'}),version:nativeToScVal(2,{type:'u32'}),action:nativeToScVal('paid',{type:'symbol'}),recipient:nativeToScVal(actor,{type:'address'}),amount:nativeToScVal(10000000n,{type:'i128'}),expense_id:nativeToScVal(1n,{type:'u64'}),allocations:nativeToScVal([{member:nativeToScVal(actor,{type:'address'}),amount:nativeToScVal(10000000n,{type:'i128'})}])};

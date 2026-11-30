@@ -16,6 +16,7 @@ enum TripState {
 }
 
 enum TransactionStatus {
+  CANCELLED
   PREPARED
   SUBMITTED
   PENDING
@@ -203,4 +204,24 @@ model AdvanceMetadata {
   createdAt DateTime @default(now())
   @@unique([tripId, expenseId])
   @@index([contractId, fundId])
+}
+
+model OrderProjection {
+ id String @id @default(uuid()) @db.Uuid
+ network String
+ contractId String @db.VarChar(56)
+ merchantAddress String @db.VarChar(56)
+ orderId String @db.VarChar(32)
+ token String @db.VarChar(56)
+ amountAtomic Decimal @db.Decimal(39,0)
+ createdAt BigInt
+ expiresAt BigInt
+ paidAt BigInt?
+ paidFundId Decimal? @db.Decimal(20,0)
+ paidRequestId Decimal? @db.Decimal(20,0)
+ createdTxHash String @db.VarChar(64)
+ paidTxHash String? @db.VarChar(64)
+ ledger BigInt
+ @@unique([network,contractId,merchantAddress,orderId])
+ @@index([network,merchantAddress,createdAt])
 }

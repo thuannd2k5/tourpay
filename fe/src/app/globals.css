@@ -129,3 +129,12 @@ h3 {font-size:15px;font-weight:600;margin:22px 0 8px;}
 .pairing-panel h3 {margin-top:0;}
 .pairing-panel img {display:block;margin:12px auto;max-width:100%;height:auto;}
 @media(max-width:700px) {.tp-shell {padding-left:20px;padding-right:20px;max-width:430px;}.tp-header{min-height:56px;padding-top:env(safe-area-inset-top);}.wallet-layout{grid-template-columns:1fr;gap:14px;}.tp-card{padding:20px;}.tp-footer{flex-direction:column;padding:24px 0;}.steps-card{display:none;}.wallet-connect-mobile{background:var(--tp-primary);color:#fff;}.wallet-connect-mobile:hover:enabled{background:#0624df;}.wallet-connect-extension{background:#fff;color:var(--tp-primary);}.wallet-connect-extension:hover:enabled{background:#f5f6fc;}}
+
+.merchant-layout {display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;}
+.qr-camera {display:block;max-width:100%;width:100%;border-radius:20px;background:#0a1440;}
+.qr-camera[hidden] {display:none;}
+.qr-code-card {align-items:center;}
+.qr-code-card canvas {max-width:100%;height:auto!important;}
+.qr-code-card details,.qr-code-card textarea {width:100%;}
+.trip-navigation {flex-wrap:wrap;}
+@media(max-width:700px){.merchant-layout{grid-template-columns:1fr;}}

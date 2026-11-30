@@ -13,6 +13,7 @@ pub fn execute(
     actor.require_auth();
     let (mut f, mut r) = load(env, &actor, fund, id, version)?;
     live(env, &r)?;
+    crate::orders::check(env, &r, &r.input)?;
     if r.state != RequestState::Approved
         || r.approvals.len() != 2
         || r.approvals.get(0) == r.approvals.get(1)
@@ -55,6 +56,7 @@ pub fn execute(
         &r.input.recipient,
         &r.input.amount,
     );
+    crate::orders::paid(env, &r)?;
     f.balance = balance;
     f.reserved = reserved;
     r.state = RequestState::Paid;
@@ -76,6 +78,7 @@ pub fn approve(
     actor.require_auth();
     let (mut f, mut r) = load(env, &actor, fund, id, version)?;
     live(env, &r)?;
+    crate::orders::check(env, &r, &r.input)?;
     if actor == r.creator {
         return Err(Error::SelfApproval);
     }
@@ -235,6 +238,8 @@ fn event(env: &Env, r: &Request, actor: Address, action: &str) {
         expense_id: r.expense_id,
         advance_id: r.advance_id,
         advance_booked: r.advance_booked,
+        order_merchant: r.order_merchant.clone(),
+        order_id: r.order_id.clone(),
         allocations: r.input.allocations.clone(),
     }
     .publish(env);
@@ -268,7 +273,7 @@ pub fn create(
     input: RequestInput,
 ) -> Result<Request, Error> {
     actor.require_auth();
-    create_linked(env, actor, fund, id, input, None, false)
+    create_linked(env, actor, fund, id, input, None, false, None)
 }
 pub(crate) fn create_linked(
     env: &Env,
@@ -278,6 +283,7 @@ pub(crate) fn create_linked(
     input: RequestInput,
     advance_id: Option<u64>,
     advance_booked: bool,
+    order_ref: Option<crate::OrderRef>,
 ) -> Result<Request, Error> {
     let f = storage::load(env, fund)?;
     member(&f, &actor)?;
@@ -314,12 +320,18 @@ pub(crate) fn create_linked(
         input,
         approvals: Vec::new(env),
         created_at: now,
-        expires_at: now.checked_add(86400).ok_or(Error::Overflow)?,
+        expires_at: if let Some(ref order) = order_ref {
+            crate::orders::live_order(env, order)?.expires_at
+        } else {
+            now.checked_add(86400).ok_or(Error::Overflow)?
+        },
         paid_at: None,
         reason: None,
         expense_id: None,
         advance_id,
         advance_booked,
+        order_merchant: order_ref.as_ref().map(|o| o.merchant.clone()),
+        order_id: order_ref.as_ref().map(|o| o.order_id.clone()),
     };
     if previous.is_none() {
         values.push_back(id);
@@ -394,6 +406,7 @@ pub fn revise(
     }
     live(env, &r)?;
     validate(env, &f, &input)?;
+    crate::orders::check(env, &r, &input)?;
     release(&mut f, &r)?;
     if r.advance_id.is_some() {
         crate::expenses::revise(env, &r, &input)?;
@@ -403,7 +416,9 @@ pub fn revise(
     r.state = RequestState::Pending;
     r.approvals = Vec::new(env);
     r.created_at = env.ledger().timestamp();
-    r.expires_at = r.created_at.checked_add(86400).ok_or(Error::Overflow)?;
+    if r.order_merchant.is_none() {
+        r.expires_at = r.created_at.checked_add(86400).ok_or(Error::Overflow)?;
+    }
     storage::save(env, &f);
     save(env, &r);
     event(env, &r, actor, "revised");

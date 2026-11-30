@@ -33,6 +33,7 @@ pub enum DataKey {
     Expense(u64, u64),
     ExpenseIds(u64),
     Receipt(u64, BytesN<32>),
+    Order(Address, String),
 }
 
 #[contracttype]
@@ -77,6 +78,8 @@ pub struct Request {
     pub expense_id: Option<u64>,
     pub advance_id: Option<u64>,
     pub advance_booked: bool,
+    pub order_merchant: Option<Address>,
+    pub order_id: Option<String>,
 }
 
 #[contracttype]
@@ -90,4 +93,24 @@ pub struct AdvanceExpense {
     pub booked: bool,
     pub paid_at: Option<u64>,
     pub request_id: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OrderRef {
+    pub merchant: Address,
+    pub order_id: String,
+}
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Order {
+    pub merchant: Address,
+    pub order_id: String,
+    pub token: Address,
+    pub amount: i128,
+    pub created_at: u64,
+    pub expires_at: u64,
+    pub paid_at: Option<u64>,
+    pub paid_fund: Option<u64>,
+    pub paid_request: Option<u64>,
 }

@@ -32,7 +32,7 @@ Dùng liên kết phiên bản 1.3 ở đầu trang để tra cứu yêu cầu h
 
 - [Kế hoạch coding TourPay chi tiết theo giai đoạn](superpowers/plans/2026-11-27-tourpay-implementation.md)
 
-Kế hoạch có 10 mốc coding trong ba giai đoạn lớn và 22 đầu việc, bao gồm file dự kiến, interface liên kết, bước thực hiện, lệnh kiểm chứng và tiêu chí bàn giao. T01-T30 được ánh xạ tới task sở hữu logic. **Mốc 1–5 đã được chủ dự án nghiệm thu; Mốc 5 gồm hóa đơn, hoàn ứng và xem/tải chứng từ trên trình duyệt/điện thoại, xác nhận ngày 29/11/2026.**
+Kế hoạch có 10 mốc coding trong ba giai đoạn lớn và 22 đầu việc, bao gồm file dự kiến, interface liên kết, bước thực hiện, lệnh kiểm chứng và tiêu chí bàn giao. T01-T30 được ánh xạ tới task sở hữu logic. **Mốc 1–6 đã được chủ dự án nghiệm thu; Mốc 5 gồm hóa đơn, hoàn ứng và xem/tải chứng từ trên trình duyệt/điện thoại, xác nhận ngày 29/11/2026; Mốc 6 gồm QR và bản sửa bỏ lượt ký, xác nhận ngày 30/11/2026.**
 
 Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả tự kiểm tra, hướng dẫn chủ dự án chạy thử, rồi chờ nghiệm thu. Nếu có lỗi thì sửa và kiểm tra lại trong mốc đó. Chỉ qua mốc tiếp theo khi chủ dự án xác nhận chạy tốt và yêu cầu chuyển mốc; chi tiết nằm ở đầu file kế hoạch.
 
@@ -53,3 +53,7 @@ Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả
 - [Mốc 5: hóa đơn và hoàn ứng — đã nghiệm thu](milestones/05-receipts-reimbursements.md)
 - [Chạy storage và bản thử Mốc 5](runbooks/receipts-reimbursements.md)
 - [Giao diện Mốc 5 desktop/mobile](design/05-receipts-reimbursements.md)
+
+- [Mốc 6: cửa hàng và thanh toán QR — đã nghiệm thu](milestones/06-merchant-qr-payments.md)
+- [Chạy Mốc 6](runbooks/merchant-qr.md)
+- [Giao diện và kiểm tra Mốc 6](design/06-merchant-qr.md)

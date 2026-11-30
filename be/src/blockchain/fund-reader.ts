@@ -20,12 +20,13 @@ export class FundReader {
     }catch{throw new ServiceUnavailableException('Chưa xác minh được cấu hình contract quỹ Testnet');}
   }
   deployment(id?:string):FundDeployment {const entries=this.deployments(),d=id?entries.find(d=>d.contractId===id):entries[0];if(!d)throw new ServiceUnavailableException('Contract chưa được đăng ký');return d;}
-  async query(owner:string,method:'asset'|'find_fund'|'get_request'|'list_requests'|'request_context'|'get_expense'|'expense_context',args:ReturnType<typeof nativeToScVal>[]=[],contractId?:string){
+  async query(owner:string,method:'asset'|'find_fund'|'get_request'|'list_requests'|'request_context'|'get_expense'|'expense_context'|'order_context',args:ReturnType<typeof nativeToScVal>[]=[],contractId?:string){
     const d=this.deployment(contractId),account=await this.server.getAccount(owner);
     const tx=new TransactionBuilder(account,{fee:'100',networkPassphrase:Networks.TESTNET}).addOperation(new Contract(d.contractId).call(method,...args)).setTimeout(180).build(),r=await this.server.simulateTransaction(tx);
     if(!rpc.Api.isSimulationSuccess(r)||!r.result)throw new ServiceUnavailableException('Chưa đọc được dữ liệu từ Stellar');
     return {value:scValToNative(r.result.retval) as unknown,ledger:r.latestLedger};
   }
+  async verify(contractId:string,actor:string){const d=this.deployment(contractId);if((await this.server.getNetwork()).passphrase!==Networks.TESTNET)throw new Error('Wrong network');const entry=(await this.server.getLedgerEntries(new Contract(contractId).getFootprint())).entries[0]?.val;if(entry?.type!=='contractData'||entry.contractData.val.type!=='scvContractInstance'||entry.contractData.val.instance.executable.type!=='contractExecutableWasm'||Buffer.from(entry.contractData.val.instance.executable.wasmHash.value).toString('hex')!==d.wasmHash||(await this.query(actor,'asset',[],d.contractId)).value!==d.sacId)throw Error('Unverified order contract');}
   async read(id:string,owner:string,contractId?:string):Promise<FundDetail|null> {
     try{
       const d=this.deployment(contractId);

@@ -1,12 +1,13 @@
 import type { ChainAction, PreparedTransaction, TransactionView } from '@tourpay/shared-types';
 import {SIGNING_OPEN_MARGIN_MS,SUBMISSION_MARGIN_MS} from '@tourpay/shared-types';
 export interface IntentApi {
+  abandon(id:string,token:string):Promise<TransactionView>;
   prepare(actor:string,clientRequestId:string,action:ChainAction,token:string):Promise<PreparedTransaction>;
   submit(id:string,signedXdr:string,token:string):Promise<TransactionView>;
   reconcile(id:string,token:string):Promise<TransactionView>;
 }
 interface StoredIntent {clientRequestId:string;token:string;action:ChainAction;prepared?:PreparedTransaction;signedXdr?:string;view?:TransactionView}
-const terminal=(view?:TransactionView)=>!!view && ['SUCCESS','FAILED','EXPIRED'].includes(view.status);
+const terminal=(view?:TransactionView)=>!!view && ['SUCCESS','FAILED','EXPIRED','CANCELLED'].includes(view.status);
 export class TransactionFlow {
   private signatureWait?:{controller:AbortController;intentId:string};
   constructor(private api:IntentApi,private storage:Storage,private actor:string,private assertCurrent:()=>Promise<void>,private reuseSignedXdr=true,private onSignatureWait?:(waiting:boolean)=>void) {}
@@ -15,6 +16,7 @@ export class TransactionFlow {
   private save(record:StoredIntent,replace=false) {
     const current=this.read();
     if(current && current.clientRequestId!==record.clientRequestId && !replace) return;
+    if(current?.clientRequestId===record.clientRequestId&&terminal(current.view)&&!terminal(record.view))return;
     this.storage.setItem(this.key(),JSON.stringify(record));
   }
   pendingAction():ChainAction|null {const record=this.read();return record && !terminal(record.view) ? record.action : null;}
@@ -77,9 +79,26 @@ export class TransactionFlow {
     this.save(record);
     return record.view;
   }
+  canAbandon():boolean{const r=this.read();return !!r?.prepared&&!r.signedXdr&&!this.signatureWait&&(!r.view||r.view.status==='PREPARED');}
+  async abandon():Promise<TransactionView>{
+    const work=async()=>{
+      await this.assertCurrent();if(!this.canAbandon())throw Error('Only an unsigned, unbroadcast transaction can be abandoned. Check its status.');
+      const record=this.read()!;record.view=await this.api.abandon(record.prepared!.intentId,record.token);delete record.signedXdr;this.save(record);return record.view;
+    };
+    if(typeof navigator!=='undefined'&&navigator.locks)return navigator.locks.request(this.key(),{mode:'exclusive',ifAvailable:true},lock=>{if(!lock)throw Error('An unfinished transaction is being handled in another tab');return work();});
+    return work();
+  }
   async reconcile():Promise<TransactionView|null> {
-    const record=this.read();if(!record?.prepared) return null;
+    const record=this.read();if(!record)return null;
+    if(!record.prepared){
+      try {record.prepared=await this.api.prepare(this.actor,record.clientRequestId,record.action,record.token);this.save(record);}
+      catch(error){
+        if(error&&typeof error==='object'&&'status' in error&&[400,403,404,409,422].includes(Number(error.status))&&this.read()?.clientRequestId===record.clientRequestId){this.storage.removeItem(this.key());return null;}
+        throw error;
+      }
+    }
     record.view=await this.api.reconcile(record.prepared.intentId,record.token);
+    const latest=this.read();if(latest?.clientRequestId===record.clientRequestId&&terminal(latest.view)&&!terminal(record.view))return latest.view!;
     if(record.view.status!=='PREPARED') delete record.signedXdr;
     this.save(record);
     if(record.view.status!=='PREPARED'&&this.signatureWait?.intentId===record.prepared.intentId)this.signatureWait.controller.abort(new Error(record.view.status==='EXPIRED'?'Prepared transaction expired. Check its status before continuing.':'Transaction state changed. Check its status before continuing.'));

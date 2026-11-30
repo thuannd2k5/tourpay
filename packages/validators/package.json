@@ -1,1 +1,16 @@
-{"name":"@tourpay/validators","version":"0.1.0","private":true,"main":"dist/index.js","types":"dist/index.d.ts","dependencies":{"@tourpay/shared-types":"0.1.0"},"scripts":{"build":"tsc -p tsconfig.json","typecheck":"tsc -p tsconfig.json --noEmit","test":"vitest run"}}
+{
+  "name": "@tourpay/validators",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "dependencies": {
+    "@tourpay/shared-types": "0.1.0",
+    "@stellar/stellar-sdk": "17.4.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

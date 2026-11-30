@@ -15,6 +15,8 @@ export class TransactionsController {
   }
   @Post('transaction-intents') @UseGuards(SessionGuard)
   prepare(@Body() body:PrepareIntentInput,@Headers('x-intent-token') token:string,@Req() req:AuthRequest) {return this.intents.prepare(body,token,req.authSession!.address);}
+  @Post('transaction-intents/:id/abandon') @UseGuards(SessionGuard)
+  abandon(@Param('id') id:string,@Headers('x-intent-token') token:string,@Req() req:AuthRequest) {return this.intents.abandon(id,token,req.authSession!.address);}
   @Post('transaction-intents/:id/submit') @UseGuards(SessionGuard)
   submit(@Param('id') id:string,@Body() body:{signedXdr?:string},@Headers('x-intent-token') token:string,@Req() req:AuthRequest) {return this.intents.submit(id,body?.signedXdr ?? '',token,req.authSession!.address);}
   @Get('transactions/:id') @UseGuards(SessionGuard)

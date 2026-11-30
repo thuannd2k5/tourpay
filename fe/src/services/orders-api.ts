@@ -1,0 +1,3 @@
+import {apiRequest} from './api-client';
+import type {OrderConfig,OrderContext,OrderView} from '@tourpay/shared-types';
+export const ordersApi={config:()=>apiRequest<OrderConfig>('/v1/merchant/config'),list:()=>apiRequest<Array<OrderView&{contractId:string}>>('/v1/merchant/orders'),get:(contractId:string,merchant:string,id:string,signal?:AbortSignal)=>apiRequest<OrderContext>('/v1/merchant/orders/'+encodeURIComponent(merchant)+'/'+encodeURIComponent(id)+'?contractId='+encodeURIComponent(contractId),{signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000)})};

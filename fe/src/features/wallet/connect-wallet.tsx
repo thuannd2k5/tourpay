@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import {AbandonPrepared} from './abandon-prepared';
 import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TxStatus } from '@tourpay/shared-types';
@@ -11,7 +12,7 @@ import { useWallet, type WalletMethod } from './wallet-provider';
 import { WalletConnectPairing } from './walletconnect-pairing';
 import { WalletLoginPanel } from '../auth/wallet-login-panel';
 import { useAuth } from '../auth/auth-provider';
-const statusLabels:Record<TxStatus,string>={PREPARED:'Chờ ký và gửi giao dịch',SUBMITTED:'Đã gửi · đang đối soát',PENDING:'Đang chờ mạng xác nhận',UNKNOWN:'Chưa xác định · cần kiểm tra lại',SUCCESS:'Giao dịch thành công',FAILED:'Giao dịch thất bại trên mạng',EXPIRED:'Giao dịch hết hạn, chưa được mạng ghi nhận'};
+const statusLabels:Record<TxStatus,string>={CANCELLED:'Đã bỏ lượt ký · Chưa gửi lên Stellar',PREPARED:'Chờ ký và gửi giao dịch',SUBMITTED:'Đã gửi · đang đối soát',PENDING:'Đang chờ mạng xác nhận',UNKNOWN:'Chưa xác định · cần kiểm tra lại',SUCCESS:'Giao dịch thành công',FAILED:'Giao dịch thất bại trên mạng',EXPIRED:'Giao dịch hết hạn, chưa được mạng ghi nhận'};
 function message(error:unknown) {
   const wait=signatureWaitMessage(error);if(wait)return wait;
   const value=error instanceof Error?error.message:'Không thực hiện được thao tác';
@@ -69,7 +70,7 @@ function WalletActions({address}:{address:string}) {
   const transaction=useTransaction(address,adapter,auth.session?.address===address);
   const [localError,setLocalError]=useState<unknown>(null);
   const view=transaction.view;
-  const unsettled=!!view && !['SUCCESS','FAILED','EXPIRED'].includes(view.status);
+  const unsettled=!!view && !['SUCCESS','FAILED','EXPIRED','CANCELLED'].includes(view.status);
   const blocked=auth.session?.address!==address || transaction.busy || !!transaction.walletRecovery || (unsettled && view.status!=='PREPARED');
   const execute=async(kind:'trustline'|'transfer'|'resume')=>{
     setLocalError(null);
@@ -87,7 +88,8 @@ function WalletActions({address}:{address:string}) {
     <div aria-live="polite" className="transaction-status">
       {transaction.busy && <p>Đang xử lý… Hãy kiểm tra cửa sổ ví nếu có yêu cầu ký.</p>}
       <SignatureWaitControls waiting={transaction.waitingForSignature} onStop={transaction.cancelSignatureWait}/>
-      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3><TransactionFailureDetail code={view.errorCode}/>{view.txHash && !transaction.busy && !['PREPARED','EXPIRED'].includes(view.status) && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
+      {view && <><h3 className={view.status==='SUCCESS'?'success-text':''}>{statusLabels[view.status]}</h3><TransactionFailureDetail code={view.errorCode}/>{view.txHash && !transaction.busy && !['PREPARED','EXPIRED','CANCELLED'].includes(view.status) && <a className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${view.txHash}`} target="_blank" rel="noreferrer">Xem giao dịch trên Testnet ↗</a>}{view.status==='UNKNOWN' && <p className="support-text">Chưa có kết quả cuối cùng. Hãy tra lại giao dịch này; không gửi thêm khoản mới.</p>}</>}
+      <AbandonPrepared tx={transaction} onAbandoned={()=>setLocalError(null)}/>
       {transaction.pendingAction && !transaction.walletRecovery && (!view || view.status==='PREPARED') && ('tripId' in transaction.pendingAction.input?<Link className="text-link" href={transactionRoute(transaction.pendingAction)}>Mở giao dịch đang chờ</Link>:<button className="tp-button secondary" disabled={transaction.busy} onClick={()=>void execute('resume')}>Tiếp tục giao dịch đang mở</button>)}
       {(view || transaction.pendingAction) && <button className="text-link check-status" disabled={transaction.checking} onClick={()=>void transaction.refresh()}>Kiểm tra trạng thái giao dịch</button>}
       {(localError || transaction.error) && <p role="alert" className="tp-error">{message(localError || transaction.error)}</p>}

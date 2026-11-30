@@ -1,3 +1,4 @@
+import {OrdersService} from '../modules/merchants/orders.service';
 import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Networks } from '@stellar/stellar-sdk';
@@ -13,13 +14,13 @@ const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 const uuid=(value:unknown):value is string=>typeof value==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 @Injectable()
 export class TransactionIntentsService {
-  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort,@Optional() @Inject(FundsService) private readonly funds?:FundsService,@Optional() @Inject(RequestsService) private readonly requests?:RequestsService) {}
+  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort,@Optional() @Inject(FundsService) private readonly funds?:FundsService,@Optional() @Inject(RequestsService) private readonly requests?:RequestsService,@Optional() @Inject(OrdersService) private readonly orders?:OrdersService) {}
   private token(token:unknown):string {if(typeof token!=='string' || !/^[0-9a-f]{64}$/.test(token)) throw new BadRequestException('A 32-byte intent access token is required');return token;}
   private authorize(row:IntentRecord,token:string) {
     const expected=row.capabilityHash;
     if(!expected || !timingSafeEqual(Buffer.from(expected,'hex'),Buffer.from(digest(this.token(token)),'hex'))) throw new ForbiddenException('Invalid intent access token');
   }
-  private view(row:IntentRecord):TransactionView {return {intentId:row.id,txHash:row.txHash,status:row.status,errorCode:row.errorCode};}
+  private view(row:IntentRecord):TransactionView {return {intentId:row.id,txHash:row.status==='CANCELLED'?null:row.txHash,status:row.status,errorCode:row.errorCode};}
   private prepared(row:IntentRecord):PreparedTransaction {
     if(!row.unsignedXdr) throw new ConflictException('Intent has no prepared transaction');
     return {intentId:row.id,unsignedXdr:row.unsignedXdr,networkPassphrase:Networks.TESTNET,expiresAt:row.expiresAt.toISOString()};
@@ -39,10 +40,11 @@ export class TransactionIntentsService {
     }
     await this.repository.expirePrepared(input.actor);
     if(await this.repository.findActive(input.actor)) throw new ConflictException('This wallet has an unfinished transaction. Reconcile it before preparing another.');
+    if(action.action==='CREATE_ORDER'){if(!this.orders)throw new ForbiddenException('Merchant actions unavailable');await this.orders.authorize(input.actor,action);}
     if('tripId' in action.input){if(!this.funds)throw new ForbiddenException('Fund actions unavailable');await this.funds.authorize(input.actor,action as import('@tourpay/shared-types').TripChainAction);}
     if(action.action.endsWith('_REQUEST')){if(!this.requests)throw new ForbiddenException('Request actions unavailable');await this.requests.authorize(input.actor,action as import('@tourpay/shared-types').RequestAction);}
     const tx=await this.gateway.prepare(input.actor,action);
-    const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action,...('tripId' in action.input?{tripId:action.input.tripId,actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}: {})};
+    const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action,...(action.action==='CREATE_ORDER'?{actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}:{}),...('tripId' in action.input?{tripId:action.input.tripId,actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}: {})};
     try {return this.prepared(await this.repository.create(data));}
     catch(error) {if(error && typeof error==='object' && 'code' in error && error.code==='P2002') throw new ConflictException('A concurrent transaction is already prepared for this wallet');throw error;}
   }
@@ -53,6 +55,14 @@ export class TransactionIntentsService {
     if(!row) throw new NotFoundException('Intent not found');
     if(row.user.walletAddress!==sessionActor)throw new ForbiddenException('Intent belongs to another wallet');
     this.authorize(row,token);return row;
+  }
+  async abandon(id:string,token:string,sessionActor:string):Promise<TransactionView>{
+    const row=await this.get(id,token,sessionActor);
+    if(row.status==='CANCELLED')return this.view(row);
+    if(row.status==='PREPARED'&&await this.repository.abandonPrepared(id))return this.view((await this.repository.findById(id))!);
+    const current=(await this.repository.findById(id))!;
+    if(current.status==='CANCELLED')return this.view(current);
+    throw new ConflictException('Chỉ bỏ được lượt ký chưa gửi. Giao dịch đã gửi hoặc chưa rõ kết quả phải được kiểm tra trạng thái.');
   }
   async submit(id:string,signedXdr:string,token:string,sessionActor:string):Promise<TransactionView> {
     const row=await this.get(id,token,sessionActor);
@@ -72,7 +82,7 @@ export class TransactionIntentsService {
   }
   async reconcile(id:string,token:string,sessionActor:string):Promise<TransactionView> {return this.reconcileRow(await this.get(id,token,sessionActor));}
   async reconcileRow(row:IntentRecord):Promise<TransactionView> {
-    if(['SUCCESS','FAILED','EXPIRED'].includes(row.status)) return this.view(row);
+    if(['SUCCESS','FAILED','EXPIRED','CANCELLED'].includes(row.status)) return this.view(row);
     if(!row.broadcastAt) {
       await this.repository.expirePrepared(row.user.walletAddress);
       return this.view((await this.repository.findById(row.id))!);
@@ -95,7 +105,7 @@ export class TransactionIntentsService {
       }
     } catch { /* A timeout or missing history never proves a payment failed. */ }
     const current=(await this.repository.findById(row.id))!;
-    if(['SUCCESS','FAILED','EXPIRED'].includes(current.status)) return this.view(current);
+    if(['SUCCESS','FAILED','EXPIRED','CANCELLED'].includes(current.status)) return this.view(current);
     return this.view((await this.repository.update(row.id,{status:current.status==='SUBMITTED'?'PENDING':current.status as 'PENDING'|'UNKNOWN'}))!);
   }
 }

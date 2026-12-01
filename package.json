@@ -31,7 +31,8 @@
     "demo:prove:funds": "tsx infrastructure/stellar/prove-funds.ts",
     "demo:prove:spending": "tsx infrastructure/stellar/prove-spending.ts",
     "demo:prove:reimbursements": "tsx infrastructure/stellar/prove-reimbursements.ts",
-    "demo:prove:qr": "tsx infrastructure/stellar/prove-qr.ts"
+    "demo:prove:qr": "tsx infrastructure/stellar/prove-qr.ts",
+    "demo:prove:settlements": "tsx infrastructure/stellar/prove-settlements.ts"
   },
   "overrides": {
     "effect": "3.22.5",

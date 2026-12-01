@@ -1,5 +1,7 @@
+import {isSettlementAction} from '@tourpay/shared-types';
 import type {ChainAction} from '@tourpay/shared-types';
 export function transactionRoute(action:ChainAction):string {
+  if(isSettlementAction(action))return '/trips/'+action.input.tripId+'/settlement';
   if(action.action==='CREATE_ORDER')return '/merchant';
   if(action.action==='CREATE_QR_REQUEST')return '/pay/scan';
   if(!('tripId' in action.input))return '/';

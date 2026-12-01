@@ -2,7 +2,7 @@ use crate::{
     AdvanceExpense, Error, Fund, Request, RequestInput, RequestState, requests, storage,
     types::DataKey,
 };
-use soroban_sdk::{Address, BytesN, Env, Vec};
+use soroban_sdk::{Address, BytesN, Env, Map, Vec};
 pub fn find(env: &Env, fund: u64, id: u64) -> Option<AdvanceExpense> {
     storage::touch_instance(env);
     let key = DataKey::Expense(fund, id);
@@ -136,6 +136,14 @@ pub fn book(env: &Env, f: &mut Fund, r: &mut Request) -> Result<(), Error> {
     r.advance_booked = true;
     Ok(())
 }
+pub fn reimbursements(env: &Env, fund: u64) -> Map<Address, i128> {
+    let key = DataKey::Reimbursements(fund);
+    let value = env.storage().persistent().get(&key);
+    if value.is_some() {
+        storage::extend(env, &key);
+    }
+    value.unwrap_or(Map::new(env))
+}
 pub fn repay(env: &Env, f: &mut Fund, r: &Request) -> Result<(), Error> {
     let mut e = linked(env, r)?;
     if !e.booked || !r.advance_booked || f.outstanding < e.input.amount {
@@ -145,6 +153,16 @@ pub fn repay(env: &Env, f: &mut Fund, r: &Request) -> Result<(), Error> {
         .outstanding
         .checked_sub(e.input.amount)
         .ok_or(Error::Overflow)?;
+    let mut totals = reimbursements(env, f.id);
+    let next = totals
+        .get(e.claimant.clone())
+        .unwrap_or(0)
+        .checked_add(e.input.amount)
+        .ok_or(Error::Overflow)?;
+    totals.set(e.claimant.clone(), next);
+    let key = DataKey::Reimbursements(f.id);
+    env.storage().persistent().set(&key, &totals);
+    storage::extend(env, &key);
     e.paid_at = Some(env.ledger().timestamp());
     save(env, &e);
     Ok(())

@@ -5,6 +5,8 @@ use soroban_sdk::{Address, BytesN, Map, String, Vec, contracttype};
 pub enum FundState {
     Draft,
     Active,
+    Settling,
+    Closed,
 }
 
 #[contracttype]
@@ -20,6 +22,8 @@ pub struct Fund {
     pub balance: i128,
     pub reserved: i128,
     pub outstanding: i128,
+    pub settlement_deposits: i128,
+    pub settlement_refunds: i128,
 }
 
 #[contracttype]
@@ -28,8 +32,11 @@ pub enum DataKey {
     Token,
     Fund(u64),
     TotalAccounted,
+    Settlement(u64),
     Request(u64, u64),
     RequestIds(u64),
+    OpenRequestIds(u64),
+    Reimbursements(u64),
     Expense(u64, u64),
     ExpenseIds(u64),
     Receipt(u64, BytesN<32>),
@@ -113,4 +120,30 @@ pub struct Order {
     pub paid_at: Option<u64>,
     pub paid_fund: Option<u64>,
     pub paid_request: Option<u64>,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SettlementLine {
+    pub member: Address,
+    pub contributed: i128,
+    pub cost: i128,
+    pub reimbursed: i128,
+    pub net: i128,
+}
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Settlement {
+    pub id: u64,
+    pub fund_id: u64,
+    pub token: Address,
+    pub created_at: u64,
+    pub balance_at_start: i128,
+    pub total_debt: i128,
+    pub total_refund: i128,
+    pub lines: Vec<SettlementLine>,
+    pub confirmations: Vec<Address>,
+    pub debt_paid: Map<Address, i128>,
+    pub refunds_paid: Map<Address, i128>,
+    pub closed_at: Option<u64>,
 }

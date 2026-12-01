@@ -27,4 +27,7 @@ describe('reimbursement evidence and authoritative expense reads',()=>{
   const s=new RequestsService(db,trips,f.funds as unknown as FundsService,f.reader as unknown as FundReader),action={action:'CREATE_REIMBURSEMENT_REQUEST' as const,input:{tripId:f.trip.id,contractId,fundId:f.trip.proposedFundId,requestId:'10',expenseId:'99',proofHash:f.upload.sha256,request:{recipient:f.actor.address,amountAtomic:'400000000',allocations:[{memberAddress:f.actor.address,amountAtomic:'400000000'}],memo:'Taxi'}}};
   await expect(s.authorize(f.actor.address,action)).resolves.toBeUndefined();await expect(s.authorize(f.actor.address,{...action,input:{...action.input,proofHash:'ab'.repeat(32)}})).rejects.toThrow();await db.receiptUpload.update({where:{id:f.upload.id},data:{status:'PENDING'}});await expect(s.authorize(f.actor.address,action)).rejects.toThrow();
  });
+
+it('preserves history through SETTLING and CLOSED',async()=>{const f=await fixture();f.funds.synchronize.mockResolvedValue({contractId,contractVersion:6,fund:{id:f.trip.proposedFundId,memberAddresses:f.fund.members,ledger:'100'}} as never);for(const phase of ['Settling','Closed']){const fund={...f.fund,state:[phase],reserved:0n,outstanding:0n,settlement_deposits:0n,settlement_refunds:0n,balance:phase==='Closed'?0n:3000000000n,expenses:Object.fromEntries(f.fund.members.map((m,i)=>[m,i===0&&phase==='Closed'?3000000000n:0n]))};f.reader.query.mockResolvedValue({value:[fund,[],1200n,[]] as never,ledger:101});expect((await f.service.get(f.actor,f.trip.id)).fund.state).toBe(phase.toUpperCase());}});
+
 });

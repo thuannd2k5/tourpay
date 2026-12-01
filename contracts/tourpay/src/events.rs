@@ -65,3 +65,15 @@ pub struct OrderChanged {
     pub paid_fund: Option<u64>,
     pub paid_request: Option<u64>,
 }
+
+#[contractevent]
+pub struct SettlementChanged {
+    #[topic]
+    pub fund_id: u64,
+    pub settlement_id: u64,
+    pub actor: Address,
+    pub action: Symbol,
+    pub amount: i128,
+    pub balance: i128,
+    pub at: u64,
+}

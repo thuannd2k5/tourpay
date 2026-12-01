@@ -602,3 +602,7 @@ Nguồn thiết kế duy nhất cho coding: file TourPay Mobile dưới đây. B
 [Basal Pay tham khảo màu và trải nghiệm QR](https://basalpay.com/vi)
 
 Bài nhập môn VKU hướng tới một contract nhỏ, có thể bắt đầu bằng ghi số liệu. TourPay đã chọn phạm vi cao hơn: chuyển tài sản thử nghiệm và có kiểm soát quỹ. Vì vậy không thể chỉ sao chép bài mẫu rồi coi toàn bộ chức năng TourPay đã hoàn tất.
+
+## Triển khai quyết toán Mốc 7 (01/12/2026)
+
+ABI 6 dùng quỹ mới, không nâng cấp/di chuyển tiền quỹ cũ. Trưởng nhóm lập một phương án bất biến; mọi thành viên kể cả trưởng nhóm ký. Không sửa/hủy/mở lại hoặc bỏ qua người vắng. Thu mọi khoản thiếu trước hoàn; người thiếu tự ký nộp, ghi riêng khỏi đóng góp. Mỗi người tự nhận toàn bộ số ròng dương về ví đã khóa, theo dõi riêng để không trả lặp. Thành viên bất kỳ đóng sau khi mọi nghĩa vụ hoàn tất và số dư/giữ/ứng bằng 0. Hoàn ứng đã nhận hiện riêng, không cộng lại vào số ròng. [Nghiệm thu Mốc 7](milestones/07-settlements.md).

@@ -338,27 +338,29 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 ### TP15: Khóa quỹ chi, lập phương án và xác nhận tất cả
 
-**Files:** `contracts/tourpay/src/{settlements,funds,types}.rs`, `contracts/tourpay/src/tests/settlements.rs`, `be/src/modules/settlements/`, `fe/src/features/settlements/{settlement-preview,confirm-settlement}.tsx`.
+**Files:** `contracts/tourpay/src/{settlements,funds,types}.rs`, `contracts/tourpay/src/tests/settlements.rs`, `be/src/modules/settlements/`, `fe/src/features/settlements/settlement-client.tsx`.
 
-**Interfaces:** `start_settlement(env, actor, fund_id) -> SettlementId`, `confirm_settlement(env, actor, fund_id, settlement_id)`, `get_settlement(...) -> SettlementView`. Actor bắt đầu là trưởng nhóm; chỉ bắt đầu sau khi xử lý hết request mở và hoàn ứng. Contract tính ròng từ ledger, không nhận bảng chia tùy ý do BE tính.
+**Interfaces:** `start_settlement(env, actor, fund_id) -> Settlement`, `confirm_settlement(env, actor, fund_id, settlement_id)`, `get_settlement(...) -> SettlementView`. Actor bắt đầu là trưởng nhóm; chỉ bắt đầu sau khi xử lý hết request mở và hoàn ứng. Contract tính ròng từ ledger, không nhận bảng chia tùy ý do BE tính.
 
-- [ ] Viết test T15/T29: thiếu một người xác nhận chưa hoàn; đóng góp khác nhau 160/100/80/60, phần chi 50 mỗi người → nhận 110/50/30/10.
-- [ ] Implement khóa chi/góp mới khi vào SETTLING, chụp ledger bất biến, tính nghĩa vụ bằng số nguyên, xác nhận từng member một lần đúng settlement ID. Không dùng ngưỡng hai người cho bước này.
-- [ ] Test còn request mở/hoàn ứng chưa giải quyết thì không bắt đầu; không sửa phương án mà giữ xác nhận cũ; không cho leader bỏ qua thành viên im lặng.
-- [ ] FE hiển thị công thức, đóng góp/phần chi/đã hoàn ứng/khoản thiếu/nhận lại, trạng thái từng người; không cộng tiền hoàn ứng thêm vào refund.
-- [ ] Chạy `cargo test -p tourpay settlements`, test UI preview số ròng và commit.
+- [x] Viết test T15/T29: thiếu một người xác nhận chưa hoàn; đóng góp khác nhau 160/100/80/60, phần chi 50 mỗi người → nhận 110/50/30/10.
+- [x] Implement khóa chi/góp mới khi vào SETTLING, chụp ledger bất biến, tính nghĩa vụ bằng số nguyên, xác nhận từng member một lần đúng settlement ID. Không dùng ngưỡng hai người cho bước này.
+- [x] Test còn request mở/hoàn ứng chưa giải quyết thì không bắt đầu; không sửa phương án mà giữ xác nhận cũ; không cho leader bỏ qua thành viên im lặng.
+- [x] FE hiển thị công thức, đóng góp/phần chi/đã hoàn ứng/khoản thiếu/nhận lại, trạng thái từng người; không cộng tiền hoàn ứng thêm vào refund.
+- [x] Chạy `cargo test -p tourpay settlements`, test UI preview số ròng; đã qua. Commit chờ chủ dự án nghiệm thu.
 
 ### TP16: Thu nợ, hoàn từng người và đóng quỹ
 
-**Files:** `contracts/tourpay/src/settlements.rs`, `contracts/tourpay/src/tests/refunds.rs`, `be/src/modules/settlements/`, `fe/src/features/settlements/{pay-debt,claim-refund,settlement-status}.tsx`.
+**Files:** `contracts/tourpay/src/settlements.rs`, `contracts/tourpay/src/tests/refunds.rs`, `be/src/modules/settlements/`, `fe/src/features/settlements/settlement-client.tsx`.
 
 **Interfaces:** `pay_settlement_debt(env, actor, fund_id, settlement_id, amount)`, `claim_refund(env, actor, fund_id, settlement_id)`, `close_fund(env, actor, fund_id)`; actor claim là thành viên nhận khoản hoàn của chính mình, không tùy ý đổi recipient.
 
-- [ ] Viết test T16/T29: chưa thu đủ nợ thì không hoàn; người nợ tự ký nộp; không ghi khoản nộp thành contribution mới, không tính lại net sau khi khóa.
-- [ ] Implement trả đúng nghĩa vụ còn thiếu; refund tới ví đã khóa, theo dõi paid amount/status từng người, transfer lỗi không đánh dấu paid. Không có hoàn âm, không tự trích ví.
-- [ ] Test hoàn An thành công rồi Linh lỗi: retry Linh không trả An lại. Đóng quỹ chỉ khi nợ/refund/reserve/nghĩa vụ còn lại bằng 0 theo ledger quản lý.
-- [ ] Demo sau 200 chi phí, bốn người góp 100 → mỗi người refund 50, quỹ 200 → 0; chạy thêm fixture thiếu tiền với số ròng âm, không tái dùng số dư demo chính.
-- [ ] Chạy `cargo test -p tourpay refunds`, kiểm tra số dư ví thực và commit.
+- [x] Viết test T16/T29: chưa thu đủ nợ thì không hoàn; người nợ tự ký nộp; không ghi khoản nộp thành contribution mới, không tính lại net sau khi khóa.
+- [x] Implement trả đúng nghĩa vụ còn thiếu; refund tới ví đã khóa, theo dõi paid amount/status từng người, transfer lỗi không đánh dấu paid. Không có hoàn âm, không tự trích ví.
+- [x] Test hoàn An thành công rồi Linh lỗi: retry Linh không trả An lại. Đóng quỹ chỉ khi nợ/refund/reserve/nghĩa vụ còn lại bằng 0 theo ledger quản lý.
+- [x] Demo sau 200 chi phí, bốn người góp 100 → mỗi người refund 50, quỹ 200 → 0; chạy thêm fixture thiếu tiền với số ròng âm, không tái dùng số dư demo chính.
+- [x] Chạy `cargo test -p tourpay refunds`, kiểm tra SAC transfer thực; đã qua. Commit chờ chủ dự án nghiệm thu.
+
+- [x] Chủ dự án nghiệm thu hai [kịch bản Mốc 7](../../milestones/07-settlements.md) bằng ví trình duyệt ngày 01/12/2026, gồm hoàn đều và thu khoản thiếu trước hoàn; chốt commit sau kiểm tra kỹ thuật cuối. Safari/iPhone và PWA cho thao tác quyết toán mới tiếp tục kiểm chứng tại TP19. Chưa triển khai Mốc 8.
 
 ### Mốc 8 — Hoàn thiện ứng dụng
 

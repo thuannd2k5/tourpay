@@ -31,7 +31,7 @@ export function ExpensesClient({tripId}:{tripId:string}){
 export function ExpenseWorkspace({tripId,context}:{tripId:string;context:ExpensesContext}){
  const {session,adapter}=useWallet(),auth=useAuth(),client=useQueryClient(),address=session!.address,tx=useTransaction(address,adapter,auth.session?.address===address);
  const [preparing,setPreparing]=useState(false),[creating,setCreating]=useState(false),[review,setReview]=useState<Draft|null>(null),[ids,setIds]=useState<{requestId:string;expenseId:string}|null>(null),[binding,setBinding]=useState<{expenseId:string;proofHash:string}|null>(null),[submitted,setSubmitted]=useState<RequestAction|null>(null),[error,setError]=useState<string|null>(null);
- const blocked=preparing||tx.busy||!!tx.walletRecovery||!!tx.pendingAction||!!(tx.view&&['PENDING','SUBMITTED','UNKNOWN'].includes(tx.view.status));
+ const blocked=context.fund.state!=='ACTIVE'||preparing||tx.busy||!!tx.walletRecovery||!!tx.pendingAction||!!(tx.view&&['PENDING','SUBMITTED','UNKNOWN'].includes(tx.view.status));
  const pending=tx.pendingAction?.action==='CREATE_REIMBURSEMENT_REQUEST'&&tx.pendingAction.input.tripId===tripId&&tx.pendingAction.input.contractId===context.contractId&&tx.pendingAction.input.fundId===context.fund.id?tx.pendingAction:null;
  const same=tx.action&&'tripId' in tx.action.input&&tx.action.input.tripId===tripId&&tx.action.input.contractId===context.contractId&&tx.action.input.fundId===context.fund.id;
  useEffect(()=>{if(same&&tx.view?.status==='SUCCESS'&&!tx.pendingAction)for(const key of [['expenses',tripId],['requests',tripId],['fund',tripId],['trip',tripId]])void client.invalidateQueries({queryKey:key});},[tx.view?.status,tx.view?.intentId,tx.pendingAction,same,tripId,client]);

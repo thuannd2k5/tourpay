@@ -5,6 +5,8 @@ import type { ChainAction, WalletBalanceView } from '@tourpay/shared-types';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/env';
 import { DemoConfigService } from './demo-config.service';
+import {isSettlementAction} from '@tourpay/shared-types';
+import {settlementCall} from './settlement-call';
 import {requestCall} from './request-call';
 import type {RequestAction} from '@tourpay/shared-types';
 export interface ChainResult { status:'SUCCESS'|'FAILED'|'NOT_FOUND'; errorCode?:string; ledger?:string; oldestLedgerCloseTime?:number; latestLedgerCloseTime?:number }
@@ -35,6 +37,7 @@ export class StellarGateway implements GatewayPort {
     const account=await this.server.getAccount(actor);
     const builder=new TransactionBuilder(account,{fee:'100',networkPassphrase:Networks.TESTNET});
     if(action.action==='ADD_TRUSTLINE') return builder.addOperation(Operation.changeTrust({asset:new Asset('DEMOUSD',demo.issuer),limit:'1000000'})).setTimeout(180).build();
+    if(isSettlementAction(action)){const tx=builder.addOperation(settlementCall(actor,action)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});if(!rpc.Api.isSimulationSuccess(simulation))this.simulationFailure(simulation,'Chưa mô phỏng được quyết toán. Kiểm tra xác nhận, khoản nợ và trạng thái quỹ');return rpc.assembleTransaction(tx,simulation).build();}
     if(action.action==='CREATE_ORDER'){
       const input=action.input,tx=builder.addOperation(new Contract(input.contractId).call('create_order',nativeToScVal(actor,{type:'address'}),nativeToScVal(input.orderId),nativeToScVal(BigInt(input.amountAtomic),{type:'i128'}),nativeToScVal(input.recipient,{type:'address'}))).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});if(!rpc.Api.isSimulationSuccess(simulation))throw new BadRequestException('Chưa tạo được đơn. Kiểm tra ví Testnet, mã đơn và số tiền');return rpc.assembleTransaction(tx,simulation).build();
     }

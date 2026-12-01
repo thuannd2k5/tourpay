@@ -1,14 +1,14 @@
 {
   "network": "testnet",
-  "revision": "m6-qr-v1",
-  "contractVersion": 5,
-  "contractId": "CC5WVLCY5EQJJPOZZK76NDNGQWU5I7OTI54HBXD7MZUZ7GJD7XKJK6QU",
+  "revision": "m7-settlements-v1",
+  "contractVersion": 6,
+  "contractId": "CANDOAYV5C7GZ5533NXPMOHKKFUHWVODMIDPT3IPAKRA4SO3NINUEX3I",
   "assetCode": "DEMOUSD",
   "sacId": "CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5",
-  "wasmHash": "38f4eb6499ae9307fc0fab72abe7421186e426af4d144846d149b12382e84ec9",
+  "wasmHash": "71c1be72280ca1881d2c30cf26e33606f1fdff3bd09cb1dab3588cde983fb084",
   "deployer": "GBUJWGAU5IQPCZWNX7AAX36VATYCGQ5UGI6ZS6DUZO46G334RZJRSVKW",
-  "salt": "c1602a617d9c73f47f169a2efa26611a6151f428d01ad3e0257a0fc1fad1be75",
-  "uploadHash": "12e2e7c82541adefb8378f6825d118af84dbb902f1135e7ef70e3c517d0a347f",
-  "deployHash": "bc817ca78d6758b094d341482ce832eb90ba368e8a3cc468bdff37b7bbc3da47",
-  "deployLedger": 5998605
+  "salt": "409b42269d422163600a19deec99a400d72ea448ceee6b38ebf2ec1744a61daa",
+  "uploadHash": "d9be8b6dcf62cfdd2db922ceaa232ddb2713e0746a1e944b4461eb1c0847be1a",
+  "deployHash": "1736bb34354d1b2ca6378b5d68fb1e430ac010d6dd185055771641389ff62a6c",
+  "deployLedger": 6014522
 }

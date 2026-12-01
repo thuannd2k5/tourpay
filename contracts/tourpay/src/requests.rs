@@ -221,7 +221,30 @@ pub fn find(env: &Env, fund: u64, id: u64) -> Option<Request> {
     }
     r
 }
+pub fn open_ids(env: &Env, fund: u64) -> Vec<u64> {
+    let key = DataKey::OpenRequestIds(fund);
+    let value = env
+        .storage()
+        .persistent()
+        .get(&key)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(env, Error::Invariant));
+    storage::extend(env, &key);
+    value
+}
 fn save(env: &Env, r: &Request) {
+    let index_key = DataKey::OpenRequestIds(r.fund_id);
+    let mut open = open_ids(env, r.fund_id);
+    let is_open = matches!(r.state, RequestState::Pending | RequestState::Approved);
+    if is_open && !open.contains(&r.id) {
+        open.push_back(r.id);
+    }
+    if !is_open {
+        if let Some(i) = open.first_index_of(r.id) {
+            open.remove(i);
+        }
+    }
+    env.storage().persistent().set(&index_key, &open);
+    storage::extend(env, &index_key);
     let key = DataKey::Request(r.fund_id, r.id);
     env.storage().persistent().set(&key, r);
     storage::extend(env, &key);

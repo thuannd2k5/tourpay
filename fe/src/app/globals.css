@@ -138,3 +138,5 @@ h3 {font-size:15px;font-weight:600;margin:22px 0 8px;}
 .qr-code-card details,.qr-code-card textarea {width:100%;}
 .trip-navigation {flex-wrap:wrap;}
 @media(max-width:700px){.merchant-layout{grid-template-columns:1fr;}}
+
+.settlement-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.settlement-member{border:1px solid #eef0ff;min-width:0}.settlement-member.is-current{border-color:#1033ff}.settlement-numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.settlement-numbers dt{font-size:13px;color:#66719b}.settlement-numbers dd{margin:4px 0 0;font-weight:600}.settlement-member p{overflow-wrap:anywhere}@media(max-width:700px){.settlement-members{grid-template-columns:1fr}}

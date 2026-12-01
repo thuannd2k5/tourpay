@@ -6,12 +6,13 @@ mod expenses;
 mod funds;
 mod orders;
 mod requests;
+mod settlements;
 mod storage;
 mod types;
 pub use error::Error;
 pub use types::{
     AdvanceExpense, Allocation, Fund, FundState, Order, OrderRef, Request, RequestInput,
-    RequestState,
+    RequestState, Settlement, SettlementLine,
 };
 
 #[contract]
@@ -19,6 +20,62 @@ pub struct TourPay;
 
 #[contractimpl]
 impl TourPay {
+    pub fn start_settlement(env: Env, actor: Address, fund_id: u64) -> Result<Settlement, Error> {
+        settlements::start(&env, actor, fund_id)
+    }
+    pub fn confirm_settlement(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        settlement_id: u64,
+    ) -> Result<Settlement, Error> {
+        settlements::confirm(&env, actor, fund_id, settlement_id)
+    }
+    pub fn pay_settlement_debt(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        settlement_id: u64,
+        amount: i128,
+    ) -> Result<Settlement, Error> {
+        settlements::pay_debt(&env, actor, fund_id, settlement_id, amount)
+    }
+    pub fn claim_refund(
+        env: Env,
+        actor: Address,
+        fund_id: u64,
+        settlement_id: u64,
+    ) -> Result<Settlement, Error> {
+        settlements::claim(&env, actor, fund_id, settlement_id)
+    }
+    pub fn close_fund(env: Env, actor: Address, fund_id: u64) -> Result<Settlement, Error> {
+        settlements::close(&env, actor, fund_id)
+    }
+    pub fn get_settlement(env: Env, fund_id: u64) -> Option<Settlement> {
+        settlements::find(&env, fund_id)
+    }
+    pub fn settlement_context(
+        env: Env,
+        fund_id: u64,
+    ) -> Result<
+        (
+            Fund,
+            Option<Settlement>,
+            soroban_sdk::Vec<u64>,
+            u64,
+            soroban_sdk::Map<Address, i128>,
+        ),
+        Error,
+    > {
+        Ok((
+            storage::load(&env, fund_id)?,
+            settlements::find(&env, fund_id),
+            settlements::open_requests(&env, fund_id),
+            env.ledger().timestamp(),
+            expenses::reimbursements(&env, fund_id),
+        ))
+    }
+
     pub fn create_order(
         env: Env,
         actor: Address,
@@ -198,7 +255,7 @@ impl TourPay {
         storage::touch_instance(&env);
     }
     pub fn version() -> u32 {
-        5
+        6
     }
     pub fn asset(env: Env) -> Address {
         storage::token(&env)

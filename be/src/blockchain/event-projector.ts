@@ -3,6 +3,7 @@ import {scValToNative,type rpc} from '@stellar/stellar-sdk';
 import {PrismaService} from '../database/prisma.service';
 import type {PrismaClient} from '../generated/prisma/client';
 import {FundReader} from './fund-reader';
+import {decodeSettlementEvent} from './settlement-events';
 import {decodeOrderEvent} from './order-events';
 import {decodeFundEvent} from './fund-events';
 import {FundsService} from '../modules/funds/funds.service';
@@ -13,7 +14,7 @@ export class EventProjector implements OnModuleInit,OnModuleDestroy {
   onModuleInit(){this.timer=setInterval(()=>void this.tick(),5000);this.timer.unref();void this.tick();}
   onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
   async savePage(contractId:string,page:rpc.Api.GetEventsResponse,version=3){
-    const events=page.events.map(event=>version>=5&&scValToNative(event.topic[0]!)==='order_changed'?decodeOrderEvent(event,contractId,this.reader.deployment(contractId).sacId):decodeFundEvent(event,contractId,version));
+    const events=page.events.map(event=>version>=6&&scValToNative(event.topic[0]!)==='settlement_changed'?decodeSettlementEvent(event,contractId):version>=5&&scValToNative(event.topic[0]!)==='order_changed'?decodeOrderEvent(event,contractId,this.reader.deployment(contractId).sacId):decodeFundEvent(event,contractId,version));
     if(typeof page.cursor!=='string'||!page.cursor)throw new Error('Missing event pagination cursor');
     await this.db.$transaction(async tx=>{
       for(const e of events){

@@ -9,10 +9,10 @@ import {decodeOrder} from '../../blockchain/order-decoder';
 @Injectable()
 export class OrdersService {
  constructor(@Inject(PrismaService) readonly db:PrismaClient,@Inject(FundReader) readonly reader:FundReader){}
- config():OrderConfig{const d=this.reader.deployment();if(d.contractVersion!==5)throw new ConflictException('Contract hiện tại chưa hỗ trợ QR');return {contractId:d.contractId,token:d.sacId,network:'testnet'};}
+ config():OrderConfig{const d=this.reader.deployment();if(d.contractVersion<5)throw new ConflictException('Contract hiện tại chưa hỗ trợ QR');return {contractId:d.contractId,token:d.sacId,network:'testnet'};}
  async get(actor:string,contractId:string,merchantAddress:string,orderId:string):Promise<OrderContext>{
   try{parseOrderQr(JSON.stringify({v:1,network:'testnet',contractId,merchantAddress,orderId}));}catch{throw new BadRequestException('Tham chiếu đơn QR không hợp lệ');}
-  const d=this.reader.deployment(contractId);if(d.contractVersion!==5)throw new ConflictException('Contract chưa hỗ trợ đơn QR');await this.reader.verify(d.contractId,actor);
+  const d=this.reader.deployment(contractId);if(d.contractVersion<5)throw new ConflictException('Contract chưa hỗ trợ đơn QR');await this.reader.verify(d.contractId,actor);
   const r=await this.reader.query(actor,'order_context',[nativeToScVal(merchantAddress,{type:'address'}),nativeToScVal(orderId)],contractId);if(!Array.isArray(r.value)||r.value.length!==2||typeof r.value[1]!=='bigint'||r.value[1]<0n||!Number.isSafeInteger(r.ledger)||r.ledger<1)throw new ServiceUnavailableException('Chưa xác minh được đơn hàng');const [value,time]=r.value;
   const projection=await this.db.orderProjection.findUnique({where:{network_contractId_merchantAddress_orderId:{network:'testnet',contractId,merchantAddress,orderId}}});if(projection&&projection.ledger>BigInt(r.ledger))throw new ServiceUnavailableException('Dữ liệu đơn cũ hơn lần xác nhận trước');
   const order=value===null?null:decodeOrder(value,merchantAddress,orderId,d.sacId);if(projection?.paidAt&&(order?.paidAt!==projection.paidAt.toString()||order.paidFundId!==projection.paidFundId?.toString()||order.paidRequestId!==projection.paidRequestId?.toString()))throw new ServiceUnavailableException('Biên nhận đã xác nhận chưa khớp dữ liệu đọc lại');

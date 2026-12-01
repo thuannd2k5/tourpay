@@ -1,5 +1,6 @@
 import { Keypair, Networks, StrKey, Transaction, TransactionBuilder } from '@stellar/stellar-sdk';
 import type { ChainAction,DirectRequestInput,Allocation } from '@tourpay/shared-types';
+import {isSettlementAction} from '@tourpay/shared-types';
 import { parseAtomicAmount,validateAllocations,validOrderId } from '@tourpay/validators';
 export function validateDirectRequest(value:unknown):DirectRequestInput {
   if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid request');const r=value as Record<string,unknown>;
@@ -12,6 +13,10 @@ export function validateAction(actor:string,input:unknown):ChainAction {
   const value=input as Record<string,unknown>;
   if(Object.keys(value).some(key=>!['action','input'].includes(key)) || !value.input || typeof value.input!=='object' || Array.isArray(value.input)) throw new Error('Invalid action shape');
   const data=value.input as Record<string,unknown>;
+  if(typeof value.action==='string'&&isSettlementAction({action:value.action})){
+    const a=value.action,keys=['tripId','fundId','contractId',...(!['START_SETTLEMENT','CLOSE_FUND'].includes(a)?['settlementId']:[]),...(a==='PAY_SETTLEMENT_DEBT'?['amountAtomic']:[])];
+    if(Object.keys(data).length!==keys.length||Object.keys(data).some(k=>!keys.includes(k))||('settlementId' in data&&data.settlementId!=='1'))throw Error('Invalid settlement reference');validateAction(actor,{action:'CREATE_FUND',input:{tripId:data.tripId,fundId:data.fundId,contractId:data.contractId}});if(a==='PAY_SETTLEMENT_DEBT'&&(typeof data.amountAtomic!=='string'||BigInt(parseAtomicAmount(data.amountAtomic))<=0n))throw Error('Invalid debt amount');return {action:a,input:{...data}} as ChainAction;
+  }
   if(value.action==='CREATE_ORDER'){
     if(Object.keys(data).length!==4||Object.keys(data).some(k=>!['contractId','orderId','amountAtomic','recipient'].includes(k))||typeof data.contractId!=='string'||!StrKey.isValidContract(data.contractId)||!validOrderId(data.orderId)||data.recipient!==actor||typeof data.amountAtomic!=='string'||BigInt(parseAtomicAmount(data.amountAtomic))<=0n)throw Error('Invalid merchant order');return {action:'CREATE_ORDER',input:{...data}} as ChainAction;
   }

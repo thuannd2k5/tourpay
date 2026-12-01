@@ -33,4 +33,10 @@ pub enum Error {
     InvalidOrder = 28,
     OrderPaid = 29,
     OrderExpired = 30,
+    SettlementBlocked = 31,
+    WrongSettlement = 32,
+    AlreadyConfirmed = 33,
+    NotUnanimous = 34,
+    UnpaidDebt = 35,
+    AlreadyRefunded = 36,
 }

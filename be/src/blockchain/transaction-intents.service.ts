@@ -1,3 +1,5 @@
+import {SettlementsService} from '../modules/settlements/settlements.service';
+import {isSettlementAction} from '@tourpay/shared-types';
 import {OrdersService} from '../modules/merchants/orders.service';
 import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -14,7 +16,7 @@ const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 const uuid=(value:unknown):value is string=>typeof value==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 @Injectable()
 export class TransactionIntentsService {
-  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort,@Optional() @Inject(FundsService) private readonly funds?:FundsService,@Optional() @Inject(RequestsService) private readonly requests?:RequestsService,@Optional() @Inject(OrdersService) private readonly orders?:OrdersService) {}
+  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort,@Optional() @Inject(FundsService) private readonly funds?:FundsService,@Optional() @Inject(RequestsService) private readonly requests?:RequestsService,@Optional() @Inject(OrdersService) private readonly orders?:OrdersService,@Optional() @Inject(SettlementsService) private readonly settlements?:SettlementsService) {}
   private token(token:unknown):string {if(typeof token!=='string' || !/^[0-9a-f]{64}$/.test(token)) throw new BadRequestException('A 32-byte intent access token is required');return token;}
   private authorize(row:IntentRecord,token:string) {
     const expected=row.capabilityHash;
@@ -41,7 +43,8 @@ export class TransactionIntentsService {
     await this.repository.expirePrepared(input.actor);
     if(await this.repository.findActive(input.actor)) throw new ConflictException('This wallet has an unfinished transaction. Reconcile it before preparing another.');
     if(action.action==='CREATE_ORDER'){if(!this.orders)throw new ForbiddenException('Merchant actions unavailable');await this.orders.authorize(input.actor,action);}
-    if('tripId' in action.input){if(!this.funds)throw new ForbiddenException('Fund actions unavailable');await this.funds.authorize(input.actor,action as import('@tourpay/shared-types').TripChainAction);}
+    if(isSettlementAction(action)){if(!this.settlements)throw new ForbiddenException('Settlement actions unavailable');await this.settlements.authorize(input.actor,action);}
+    if('tripId' in action.input&&!isSettlementAction(action)){if(!this.funds)throw new ForbiddenException('Fund actions unavailable');await this.funds.authorize(input.actor,action as import('@tourpay/shared-types').TripChainAction);}
     if(action.action.endsWith('_REQUEST')){if(!this.requests)throw new ForbiddenException('Request actions unavailable');await this.requests.authorize(input.actor,action as import('@tourpay/shared-types').RequestAction);}
     const tx=await this.gateway.prepare(input.actor,action);
     const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action,...(action.action==='CREATE_ORDER'?{actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}:{}),...('tripId' in action.input?{tripId:action.input.tripId,actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}: {})};

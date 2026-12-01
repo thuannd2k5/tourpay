@@ -57,3 +57,7 @@ Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả
 - [Mốc 6: cửa hàng và thanh toán QR — đã nghiệm thu](milestones/06-merchant-qr-payments.md)
 - [Chạy Mốc 6](runbooks/merchant-qr.md)
 - [Giao diện và kiểm tra Mốc 6](design/06-merchant-qr.md)
+
+- [Mốc 7: quyết toán và đóng quỹ — đã nghiệm thu trên ví trình duyệt](milestones/07-settlements.md)
+- [Chạy Mốc 7](runbooks/settlements.md)
+- [Giao diện Mốc 7](design/07-settlements.md)

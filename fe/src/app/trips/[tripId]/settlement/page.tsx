@@ -1,0 +1,1 @@
+import {TripShell} from '../../../../features/trips/trip-shell';import {SettlementClient} from '../../../../features/settlements/settlement-client';export default async function Page({params}:{params:Promise<{tripId:string}>}){const {tripId}=await params;return <TripShell><SettlementClient tripId={tripId}/></TripShell>;}

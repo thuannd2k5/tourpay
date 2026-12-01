@@ -13,7 +13,7 @@ export type RequestAction =
   | {action:'REVISE_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number;request:import('./requests').DirectRequestInput}}
   | {action:'APPROVE_REQUEST'|'CANCEL_REQUEST'|'EXPIRE_REQUEST'|'EXECUTE_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number}}
   | {action:'REJECT_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number;reason:string}};
-export type TripChainAction=FundAction|RequestAction;
+export type TripChainAction=FundAction|RequestAction|import('./settlements').SettlementAction;
 export type ChainAction = TripChainAction | import('./orders').MerchantAction
   | { action:'ADD_TRUSTLINE'; input:Record<string,never> }
   | { action:'DEMO_TRANSFER'; input:{recipient:string;amountAtomic:string} };

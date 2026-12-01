@@ -42,7 +42,7 @@ export class RequestsService {
     authorizeRequestAction(address,action,context.fund,request,BigInt(context.chainTimestamp));
     const qrCreate=action.action==='CREATE_QR_REQUEST';
     if(qrCreate||request?.kind==='QR'&&['APPROVE_REQUEST','EXECUTE_REQUEST','REVISE_REQUEST'].includes(action.action)){
-      if(!this.orders||d.contractVersion!==5)throw new ConflictException('Quỹ chưa hỗ trợ QR');const reference=qrCreate?action.input.orderRef:request!.orderRef!,input='request' in action.input?action.input.request:request!.input;await this.orders.payable(address,d.contractId,reference,input,qrCreate?undefined:request!.expiresAt);
+      if(!this.orders||d.contractVersion<5)throw new ConflictException('Quỹ chưa hỗ trợ QR');const reference=qrCreate?action.input.orderRef:request!.orderRef!,input='request' in action.input?action.input.request:request!.input;await this.orders.payable(address,d.contractId,reference,input,qrCreate?undefined:request!.expiresAt);
     }
     const create=action.action==='CREATE_REIMBURSEMENT_REQUEST';
     if(create||((action.action==='APPROVE_REQUEST'||action.action==='EXECUTE_REQUEST')&&request?.kind==='REIMBURSEMENT')){

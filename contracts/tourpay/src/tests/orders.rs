@@ -170,6 +170,6 @@ fn orders_failed_transfer_never_consumes_order_or_reserve() {
 }
 
 #[test]
-fn qr_deployment_reports_abi_five() {
-    assert_eq!(setup().client().version(), 5);
+fn qr_deployment_reports_current_abi() {
+    assert_eq!(setup().client().version(), 6);
 }

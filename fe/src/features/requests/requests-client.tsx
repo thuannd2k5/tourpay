@@ -47,7 +47,7 @@ export function RequestsClient({tripId}:{tripId:string}){
 export function RequestWorkspace({trip,context,onRefresh}:{trip:TripView;context:RequestsContext;onRefresh:()=>void}){
   const {session,adapter}=useWallet(),auth=useAuth(),client=useQueryClient(),address=session!.address;
   const tx=useTransaction(address,adapter,auth.session?.address===address),[selected,setSelected]=useState<string|null>(null),[editing,setEditing]=useState<RequestView|null|false>(false),[review,setReview]=useState<DirectRequestInput|null>(null),[error,setError]=useState<string|null>(null),[submittedForm,setSubmittedForm]=useState<RequestAction|null>(null);
-  const blocked=tx.busy||!!tx.walletRecovery||!!tx.pendingAction||!!(tx.view&&['SUBMITTED','PENDING','UNKNOWN'].includes(tx.view.status));
+  const blocked=context.fund.state!=='ACTIVE'||tx.busy||!!tx.walletRecovery||!!tx.pendingAction||!!(tx.view&&['SUBMITTED','PENDING','UNKNOWN'].includes(tx.view.status));
   const request=context.requests.find(r=>r.id===selected)??context.requests[0],action=tx.pendingAction??tx.action;
   const thisRequest=!!action&&'tripId' in action.input&&action.input.tripId===trip.id&&action.input.contractId===context.contractId&&action.input.fundId===context.fund.id&&action.action.endsWith('_REQUEST');
   const pending=thisRequest&&tx.pendingAction?tx.pendingAction as RequestAction:null,resumeDetails=pending?resumableDetails(pending,context,address):null;

@@ -25,8 +25,15 @@ pub fn create(env: &Env, actor: Address, id: u64) -> Result<Fund, Error> {
         balance: 0,
         reserved: 0,
         outstanding: 0,
+        settlement_deposits: 0,
+        settlement_refunds: 0,
     };
     storage::save(env, &fund);
+    let open_key = crate::types::DataKey::OpenRequestIds(id);
+    env.storage()
+        .persistent()
+        .set(&open_key, &Vec::<u64>::new(env));
+    storage::extend(env, &open_key);
     FundCreated {
         fund_id: id,
         owner: actor,

@@ -71,7 +71,7 @@ function WalletActions({address}:{address:string}) {
   const [localError,setLocalError]=useState<unknown>(null);
   const view=transaction.view;
   const unsettled=!!view && !['SUCCESS','FAILED','EXPIRED','CANCELLED'].includes(view.status);
-  const blocked=auth.session?.address!==address || transaction.busy || !!transaction.walletRecovery || (unsettled && view.status!=='PREPARED');
+  const blocked=transaction.offline||auth.session?.address!==address || transaction.busy || !!transaction.walletRecovery || (unsettled && view.status!=='PREPARED');
   const execute=async(kind:'trustline'|'transfer'|'resume')=>{
     setLocalError(null);
     try {

@@ -67,3 +67,5 @@ describe('QR recipient setup failures',()=>{
   await expect(gateway.prepare(actor,action)).rejects.toThrow(/Không mô phỏng được yêu cầu chi/);
  });
 });
+
+it('captures RPC contract event XDR alongside confirmed success',async()=>{const {gateway}=preflightFixture();Object.assign(gateway,{server:{getTransaction:async()=>({status:'SUCCESS',ledger:100,events:{contractEventsXdr:[[{toXDR:()=> 'verified-xdr'}]]}})}});expect((await gateway.result('a'.repeat(64))).eventSnapshot).toEqual(['verified-xdr']);});

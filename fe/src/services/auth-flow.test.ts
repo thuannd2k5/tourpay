@@ -39,3 +39,5 @@ describe('wallet authentication lifecycle',()=>{
     expect(f.calls.at(-1)).toBe('logout');
   });
 });
+
+it('persists a failed offline logout across a new flow and never restores its cookie',async()=>{const f=fixture(),store=new Map<string,string>(),storage={getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>{store.set(k,v);},removeItem:(k:string)=>{store.delete(k);}} as Storage;const flow=new AuthFlow(f.api,storage);f.api.logout=async()=>{throw Error('Offline');};await flow.logout().catch(()=>{});const restarted=new AuthFlow(f.api,storage);expect(await restarted.restore()).toBeNull();f.api.logout=async()=>{};expect(await restarted.restore()).toBeNull();});

@@ -1,0 +1,1 @@
+import {TripShell} from '../../features/trips/trip-shell';import {ProfileClient} from '../../features/profile/profile-client';export default function Page(){return <TripShell><ProfileClient settings/></TripShell>;}

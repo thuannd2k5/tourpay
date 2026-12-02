@@ -360,7 +360,7 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 - [x] Demo sau 200 chi phí, bốn người góp 100 → mỗi người refund 50, quỹ 200 → 0; chạy thêm fixture thiếu tiền với số ròng âm, không tái dùng số dư demo chính.
 - [x] Chạy `cargo test -p tourpay refunds`, kiểm tra SAC transfer thực; đã qua. Commit chờ chủ dự án nghiệm thu.
 
-- [x] Chủ dự án nghiệm thu hai [kịch bản Mốc 7](../../milestones/07-settlements.md) bằng ví trình duyệt ngày 01/12/2026, gồm hoàn đều và thu khoản thiếu trước hoàn; chốt commit sau kiểm tra kỹ thuật cuối. Safari/iPhone và PWA cho thao tác quyết toán mới tiếp tục kiểm chứng tại TP19. Chưa triển khai Mốc 8.
+- [x] Chủ dự án nghiệm thu hai [kịch bản Mốc 7](../../milestones/07-settlements.md) bằng ví trình duyệt ngày 01/12/2026, gồm hoàn đều và thu khoản thiếu trước hoàn; chốt commit sau kiểm tra kỹ thuật cuối. Safari/iPhone và PWA cho thao tác quyết toán mới tiếp tục kiểm chứng tại TP19. Mốc 8 bắt đầu ngày 01/12/2026 và được chủ dự án nghiệm thu chức năng ngày 02/12/2026.
 
 ### Mốc 8 — Hoàn thiện ứng dụng
 
@@ -370,10 +370,10 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** `project(event: ChainEvent): Promise<void>` idempotent; `reconcileFund(fundId): Promise<ReconciliationView>`; `GET /v1/trips/:tripId/reports` trả contributions/expenses/settlement cùng mốc chain đã sync.
 
-- [ ] Viết test T14/T18: cùng event nạp ba lần vẫn một payment; restart giữa batch không bỏ event; DB stale không cho UI kết luận đủ quyền chi.
-- [ ] Lưu cursor và upsert projection trong transaction DB; xử lý replay và khoảng dữ liệu đã bỏ lỡ bằng đọc contract/transaction đã lưu. Không phụ thuộc khả năng truy vấn event lịch sử vô hạn của RPC.
-- [ ] Làm lịch sử lọc theo quỹ/thành viên/loại/trạng thái, báo cáo đóng góp/phần chi/số dư/giữ tiền; hiện thời điểm đồng bộ và đường xem explorer.
-- [ ] Chạy `npm run test:e2e --workspace=@tourpay/be -- reconciliation`, đối chiếu báo cáo với số dư chain và commit.
+- [x] Viết test T14/T18: cùng event nạp ba lần vẫn một payment; restart giữa batch không bỏ event; DB stale không cho UI kết luận đủ quyền chi.
+- [x] Lưu cursor và upsert projection trong transaction DB; xử lý replay và khoảng dữ liệu đã bỏ lỡ bằng đọc contract/transaction đã lưu. Không phụ thuộc khả năng truy vấn event lịch sử vô hạn của RPC.
+- [x] Làm lịch sử lọc theo quỹ/thành viên/loại/trạng thái, báo cáo đóng góp/phần chi/số dư/giữ tiền; hiện thời điểm đồng bộ và đường xem explorer.
+- [x] Chạy `npm run test:e2e --workspace=@tourpay/be -- reconciliation` và đối chiếu báo cáo với số dư chain; chủ dự án nghiệm thu, yêu cầu chốt commit ngày 02/12/2026.
 
 ### TP18: Phủ đầy các nhóm màn hình trong thiết kế
 
@@ -382,9 +382,9 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 **Interfaces:** `GET/PATCH /v1/me`, `GET /v1/notifications`, `PATCH /v1/notifications/:id/read`; notification chỉ phản ánh sự kiện được kiểm chứng, không điều khiển quyền chi.
 
 - [ ] Lập bảng màn/nhánh chỉ từ file Figma `taFuWMPNXpu50xQrlI26dg` → route/component/API/contract task/trạng thái. Mỗi màn có cách bố trí mobile/desktop trong cùng FE responsive/PWA; không nhập inventory 57 màn web cũ. Kiểm kê số màn thực tế khi đọc Figma, không coi số màn là số route bắt buộc.
-- [ ] Hoàn thiện onboarding, hồ sơ, thông báo trong app, cài đặt, loading/empty/error/forbidden, từ chối ký và session hết hạn; liên kết đúng các luồng đã xây.
-- [ ] Đánh dấu ngân hàng/MoneyGram/tỷ giá đối tác là mô phỏng ngay trong nhánh liên quan; không hiển thị chuyển fiat thật.
-- [ ] Kiểm tra navigation desktop/mobile, back từ QR/duyệt/quyết toán không gửi giao dịch lại; chạy `npm run test:e2e --workspace=@tourpay/fe -- app-navigation`; commit.
+- [x] Hoàn thiện onboarding, hồ sơ, thông báo trong app, cài đặt, loading/empty/error/forbidden, từ chối ký và session hết hạn; liên kết đúng các luồng đã xây.
+- [x] Đánh dấu ngân hàng/MoneyGram/tỷ giá đối tác là mô phỏng ngay trong nhánh liên quan; không hiển thị chuyển fiat thật.
+- [x] Kiểm tra navigation desktop/mobile, back từ QR/duyệt/quyết toán không gửi giao dịch lại; chạy `npm run test:e2e --workspace=@tourpay/fe -- app-navigation`; commit.
 
 ### TP19: Responsive, PWA và sử dụng trên thiết bị thật
 
@@ -392,10 +392,12 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 
 **Interfaces:** manifest/start URL/scope đúng origin FE, icons 192/512; PWA gọi cùng NestJS API. Service worker nếu có chỉ cache tài nguyên tĩnh được phép, không cache phiên/hóa đơn/API tiền hoặc queue giao dịch offline.
 
-- [ ] Kiểm tra layout 360/390/768/1440 px; không tràn ngang, số tiền và nút ký nhìn rõ. Thống nhất #1033FF và Be Vietnam Pro theo thiết kế.
-- [ ] Cấu hình HTTPS, manifest/icons và hướng dẫn cài theo nền tảng; kiểm tra thật một Android và một iPhone nếu phạm vi demo có cả hai. Ghi rõ thiết bị thực sự đã thử.
-- [ ] Test offline không gửi giao dịch và không báo số dư cache là dữ liệu mới; camera bị từ chối có cách tiếp tục; quay lại từ ví mobile không mất intent/hash.
-- [ ] Chạy `npm run build --workspace=@tourpay/fe`, `npm run test:e2e --workspace=@tourpay/fe -- pwa`; kiểm tra lại connect/sign QR trong PWA đã cài, rồi commit.
+- [x] Kiểm tra layout 360/390/768/1440 px; không tràn ngang, số tiền và nút ký nhìn rõ. Thống nhất #1033FF và Be Vietnam Pro theo thiết kế.
+- [x] Cấu hình HTTPS, manifest/icons và hướng dẫn cài theo nền tảng; kiểm tra thật một Android và một iPhone nếu phạm vi demo có cả hai. Ghi rõ thiết bị thực sự đã thử.
+- [x] Test offline không gửi giao dịch và không báo số dư cache là dữ liệu mới; camera bị từ chối có cách tiếp tục; quay lại từ ví mobile không mất intent/hash.
+- [x] Chạy `npm run build --workspace=@tourpay/fe`, `npm run test:e2e --workspace=@tourpay/fe -- pwa`; kiểm tra lại connect/sign QR trong PWA đã cài, rồi commit.
+
+Biên bản triển khai và nghiệm thu chức năng ngày 02/12/2026: [Mốc 8](../../milestones/08-history-ui-pwa.md). Figma MCP giới hạn Starter, không đánh dấu hoàn tất inventory toàn file. HTTPS/manifest đã kiểm tra kỹ thuật; người dùng xác nhận iPhone cài PWA, thanh toán QR, Cancel/mất mạng/quay lại Varial hoạt động đúng. Không suy ra Android đã được kiểm thử. Giữ điểm nhỏ về hiển thị hoàn thành hướng dẫn và giới hạn inventory Figma. Không thực hiện Mốc 9.
 
 ### Mốc 9 — Nghiệm thu và bàn giao demo
 
@@ -494,7 +496,7 @@ Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm ch
 - Auth: phiên backend không thay chữ ký on-chain; ví đổi/mạng đổi làm mất ngữ cảnh ký cũ; test thiếu auth độc lập với mock.
 - Đồng thời: reserve kiểm tra trên contract; cùng đơn được chống trùng ở registry chung; projector/job có idempotency.
 - Quyết toán: phase SETTLING khóa phát sinh chi/góp, snapshot bất biến, tất cả xác nhận, ledger thu nợ riêng và trạng thái hoàn riêng.
-- Phạm vi hiện tại: TP01–TP11 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu qua Mốc 1–4. TP12 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu ngày 29/11/2026. TP13–TP14 đã tự kiểm chứng và được chủ dự án nghiệm thu ngày 30/11/2026; TP15–TP22 chưa thực hiện.
+- Phạm vi hiện tại: TP01–TP11 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu qua Mốc 1–4. TP12 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu ngày 29/11/2026. TP13–TP14 đã nghiệm thu ngày 30/11/2026; TP15–TP16 đã nghiệm thu ngày 01/12/2026; TP17–TP19 đã được chủ dự án nghiệm thu chức năng ngày 02/12/2026, với giới hạn Figma/điểm nhỏ ghi trong biên bản M8. TP20–TP22 chưa thực hiện.
 
 ## 8. Nguồn triển khai để tra cứu theo phiên bản đã khóa
 

@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch theo nhóm trên Stellar testnet. FE Next.js responsive/PWA, BE NestJS REST API, PostgreSQL/Prisma và smart contract Rust/Soroban.
 
-**Phạm vi hiện tại: Mốc 7 — quyết toán và đóng quỹ, đã được chủ dự án nghiệm thu ngày 01/12/2026.** Mốc 1–7 đã nghiệm thu; Mốc 7 kiểm thử thủ công bằng ví trình duyệt, Safari/PWA cho thao tác mới tiếp tục kiểm chứng ở TP19. Có phương án bất biến, mọi thành viên ký xác nhận, thu khoản thiếu riêng, từng ví tự nhận hoàn một lần rồi đóng về 0. **Tạo chuyến đi/quỹ mới ABI 6 để thử Mốc 7**; quỹ cũ và số dư giữ nguyên. [Kết quả và cách thử Mốc 7](docs/milestones/07-settlements.md), [chạy lại môi trường](docs/runbooks/settlements.md). Chưa bắt đầu Mốc 8.
+**Phạm vi hiện tại: Mốc 8 — lịch sử, báo cáo, hồ sơ/thông báo và PWA đã được chủ dự án nghiệm thu ngày 02/12/2026.** Mốc 1–8 đã nghiệm thu chức năng. M8 giữ nguyên contract, token và quỹ cũ. [Biên bản và bài thử M8](docs/milestones/08-history-ui-pwa.md), [iPhone/PWA và chạy lại](docs/runbooks/mobile-checklist.md), [nguồn và độ phủ giao diện](docs/ui-coverage.md). Chưa bắt đầu Mốc 9. Đối chiếu đầy đủ các frame Figma chưa truy cập được và điểm nhỏ về nút hoàn thành hướng dẫn vẫn được ghi riêng, không coi là đã khắc phục.
 
 ## Chạy trên Windows / PowerShell
 

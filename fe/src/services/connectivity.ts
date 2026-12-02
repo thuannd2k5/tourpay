@@ -1,0 +1,1 @@
+export function assertOnline(){if(typeof navigator!=='undefined'&&navigator.onLine===false)throw new Error('Đang mất kết nối mạng. Hãy kết nối lại rồi tự kiểm tra trạng thái; giao dịch không được xếp hàng để gửi sau.');}

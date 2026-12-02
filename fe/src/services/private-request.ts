@@ -1,0 +1,2 @@
+import {apiRequest,ApiError} from './api-client';
+export async function walletRequest<T>(address:string,path:string,options?:RequestInit):Promise<T>{const headers=new Headers(options?.headers);headers.set('X-TourPay-Wallet',address);try{return await apiRequest<T>(path,{...options,headers:Object.fromEntries(headers)});}catch(error){if(error instanceof ApiError&&error.code==='WALLET_SESSION_CHANGED'&&typeof window!=='undefined')window.dispatchEvent(new Event('tourpay:session-mismatch'));throw error;}}

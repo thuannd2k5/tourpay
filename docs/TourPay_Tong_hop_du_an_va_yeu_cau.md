@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch xuyên biên giới theo nhóm
 
-Phiên bản 1.3  |  Ngày tổng hợp 27/11/2026
+Phiên bản 1.4  |  Cập nhật tiến độ 02/12/2026
 
 TourPay hỗ trợ nhóm du lịch góp quỹ, theo dõi chi tiêu, phê duyệt thanh toán và quyết toán cuối chuyến. Phiên bản triển khai hướng tới giao dịch bằng token thử nghiệm trên Stellar testnet, trong đó smart contract kiểm soát quỹ và điều kiện chi tiền.
 
@@ -24,12 +24,14 @@ Tài liệu ghi lại các yêu cầu đã được chủ dự án thống nhấ
 | --- | --- |
 | Thiết kế web cũ | Tài sản lịch sử, không dùng làm nguồn code giao diện hiện hành. |
 | Thiết kế giao diện hiện hành | Chỉ dùng TourPay Mobile - Quỹ du lịch + QR Demo (taFuWMPNXpu50xQrlI26dg), áp dụng cho desktop/mobile/PWA. |
-| Backend và cơ sở dữ liệu | Chưa được lập trình hoặc triển khai trong phần công việc của cuộc trao đổi. |
-| Contract và token testnet | Chưa viết lib.rs, chưa phát hành tài sản demo hay deploy contract cho TourPay. |
+| Backend và cơ sở dữ liệu | Đã có NestJS API, PostgreSQL/Prisma và storage; Mốc 1–8 đã nghiệm thu chức năng; M8 lịch sử/báo cáo/hồ sơ/thông báo và iPhone/PWA được chủ dự án xác nhận ngày 02/12/2026. |
+| Contract và token testnet | Đã phát hành DEMOUSD classic asset + SAC trên Stellar testnet; contract ABI6 hỗ trợ góp/chi/QR/quyết toán và đóng quỹ. M8 không deploy lại hoặc đổi tài sản. |
 
 Phạm vi đã chốt: thực hiện giao dịch trên testnet; ngân hàng và MoneyGram tiếp tục mô phỏng. Bản thiết kế Figma là mẫu trải nghiệm, chưa phải ứng dụng đã kết nối blockchain.
 
-Đã chọn phát hành DEMOUSD trên Stellar testnet bằng classic asset kết hợp SAC; tài sản chưa được phát hành trong phần công việc đã thực hiện. Token thử nghiệm không phải USDC thật và không đại diện cho khoản tiền pháp định đã được bảo chứng.
+Đã chọn phát hành DEMOUSD trên Stellar testnet bằng classic asset kết hợp SAC; tài sản đã được phát hành và dùng trong các bài thử Mốc 2–7. Token thử nghiệm không phải USDC thật và không đại diện cho khoản tiền pháp định đã được bảo chứng.
+
+Tiến độ và bài nghiệm thu mới: [Mốc 8](milestones/08-history-ui-pwa.md), [độ phủ UI và giới hạn Figma](ui-coverage.md), [iPhone/PWA](runbooks/mobile-checklist.md). Chủ dự án đã xác nhận đạt năm nhóm bài thử M8 ngày 02/12/2026, gồm iPhone/PWA và QR; chưa bắt đầu Mốc 9. Giới hạn Figma và điểm nhỏ còn lại được giữ trong biên bản.
 
 # Tám nhóm yêu cầu đã thống nhất
 

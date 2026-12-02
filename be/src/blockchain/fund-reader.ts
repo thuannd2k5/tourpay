@@ -20,7 +20,7 @@ export class FundReader {
     }catch{throw new ServiceUnavailableException('Chưa xác minh được cấu hình contract quỹ Testnet');}
   }
   deployment(id?:string):FundDeployment {const entries=this.deployments(),d=id?entries.find(d=>d.contractId===id):entries[0];if(!d)throw new ServiceUnavailableException('Contract chưa được đăng ký');return d;}
-  async query(owner:string,method:'asset'|'find_fund'|'get_request'|'list_requests'|'request_context'|'get_expense'|'expense_context'|'order_context'|'settlement_context',args:ReturnType<typeof nativeToScVal>[]=[],contractId?:string){
+  async query(owner:string,method:'reconciliation'|'asset'|'find_fund'|'get_request'|'list_requests'|'request_context'|'get_expense'|'expense_context'|'order_context'|'settlement_context',args:ReturnType<typeof nativeToScVal>[]=[],contractId?:string){
     const d=this.deployment(contractId),account=await this.server.getAccount(owner);
     const tx=new TransactionBuilder(account,{fee:'100',networkPassphrase:Networks.TESTNET}).addOperation(new Contract(d.contractId).call(method,...args)).setTimeout(180).build(),r=await this.server.simulateTransaction(tx);
     if(!rpc.Api.isSimulationSuccess(r)||!r.result)throw new ServiceUnavailableException('Chưa đọc được dữ liệu từ Stellar');

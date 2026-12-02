@@ -12,11 +12,11 @@ const Context=createContext<AuthContextValue|null>(null);
 export function AuthProvider({children}:{children:ReactNode}) {
   const {session:wallet,adapter}=useWallet(),client=useQueryClient();
   const [privateScope]=useState(()=>new PrivateOperationScope());
-  const [flow]=useState(()=>new AuthFlow(authApi));
+  const [flow]=useState(()=>new AuthFlow(authApi,typeof window==='undefined'?undefined:localStorage));
   const [record,setRecord]=useState<{wallet:WalletSession|null;session:SessionView}|null>(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null);
   const previous=useRef<WalletSession|null>(null);
-  const clearPrivate=useCallback(()=>{privateScope.invalidate();for(const key of ['trips','trip','fund','expenses','requests','merchant-orders','merchant-config','order','qr-trips','qr-fund','settlement']){void client.cancelQueries({queryKey:[key]});client.removeQueries({queryKey:[key]});}},[client,privateScope]);
+  const clearPrivate=useCallback(()=>{privateScope.invalidate();for(const key of ['profile','notifications','history','reports','trips','trip','fund','expenses','requests','merchant-orders','merchant-config','order','qr-trips','qr-fund','settlement']){void client.cancelQueries({queryKey:[key]});client.removeQueries({queryKey:[key]});}},[client,privateScope]);
   useEffect(()=>{
     let active=true;const old=previous.current;previous.current=wallet;
     const changed=!!old&&old!==wallet;
@@ -32,6 +32,7 @@ export function AuthProvider({children}:{children:ReactNode}) {
   },[wallet,flow,clearPrivate]);
   const session=record?.wallet===wallet&&record?record.session:null;
   privateScope.update(session?record:null,session?new Date(session.expiresAt).getTime():0);
+  useEffect(()=>{const changed=()=>{flow.invalidate();setRecord(null);clearPrivate();};window.addEventListener('tourpay:session-mismatch',changed);return()=>window.removeEventListener('tourpay:session-mismatch',changed);},[flow,clearPrivate]);
   useEffect(()=>adapter.subscribe(()=>privateScope.invalidate()),[adapter,privateScope]);
   useEffect(()=>{privateScope.activate();return()=>privateScope.invalidate();},[privateScope]);
   useEffect(()=>{

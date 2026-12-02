@@ -29,6 +29,9 @@ enum TransactionStatus {
 model User {
   id String @id @default(uuid()) @db.Uuid
   walletAddress String @unique @db.VarChar(56)
+  notificationsEnabled Boolean @default(true)
+  onboardingComplete Boolean @default(false)
+  notificationReads NotificationRead[]
   displayName String?
   createdAt DateTime @default(now())
   sessions Session[]
@@ -139,6 +142,10 @@ model TransactionIntent {
   lastBroadcastAt DateTime?
   errorCode String?
   confirmedLedger BigInt?
+  eventsIndexedAt DateTime?
+  eventsRecoveryAt DateTime?
+  eventsRecoveryError String?
+  verifiedEventsXdr Json?
   expiresAt DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -155,6 +162,7 @@ model ChainEvent {
   ledger BigInt
   payload Json
   projectedAt DateTime?
+  readMarks NotificationRead[]
   @@unique([network, txHash, eventIndex])
   @@index([network, ledger])
 }
@@ -163,6 +171,9 @@ model SyncCursor {
   id String @id @default(uuid()) @db.Uuid
   network String
   contractId String @db.VarChar(56)
+  verifiedThroughLedger BigInt?
+  gapStartLedger BigInt?
+  gapEndLedger BigInt?
   lastLedger BigInt
   eventCursor String?
   updatedAt DateTime @updatedAt
@@ -219,9 +230,18 @@ model OrderProjection {
  paidAt BigInt?
  paidFundId Decimal? @db.Decimal(20,0)
  paidRequestId Decimal? @db.Decimal(20,0)
- createdTxHash String @db.VarChar(64)
+ createdTxHash String? @db.VarChar(64)
  paidTxHash String? @db.VarChar(64)
  ledger BigInt
  @@unique([network,contractId,merchantAddress,orderId])
  @@index([network,merchantAddress,createdAt])
+}
+
+model NotificationRead {
+ userId String @db.Uuid
+ eventId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ event ChainEvent @relation(fields:[eventId],references:[id],onDelete:Cascade)
+ readAt DateTime @default(now())
+ @@id([userId,eventId])
 }

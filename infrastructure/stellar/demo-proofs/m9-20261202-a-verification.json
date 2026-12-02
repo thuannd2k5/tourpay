@@ -1,0 +1,68 @@
+{
+  "checkedOn": "2026-12-02",
+  "network": "testnet",
+  "proof": "m9-20261202-a.json",
+  "automatedSuites": {
+    "unit": 289,
+    "postgresApi": 86,
+    "rustHost": 52,
+    "playwrightFixture": 11
+  },
+  "wasmHashUnchanged": "71c1be72280ca1881d2c30cf26e33606f1fdff3bd09cb1dab3588cde983fb084",
+  "deployedApiReports": {
+    "results": [
+      {
+        "fundId": "12470818363045724803",
+        "contributed": "4000000000",
+        "cost": "2000000000",
+        "deposits": "0",
+        "refunds": "2000000000",
+        "balance": "0",
+        "ledger": "6040862",
+        "historyCount": 34,
+        "partial": true
+      },
+      {
+        "fundId": "13623739867652571779",
+        "contributed": "3100000000",
+        "cost": "2000000000",
+        "deposits": "400000000",
+        "refunds": "1500000000",
+        "balance": "0",
+        "ledger": "6040865",
+        "historyCount": 26,
+        "partial": false
+      }
+    ],
+    "pageErrors": []
+  },
+  "privateReceiptAfterRestart": {
+    "https": true,
+    "authenticatedDownload200": true,
+    "checksumMatchesOriginal": true,
+    "anonymousDenied403": true,
+    "preservedAfterContainerRestart": true
+  },
+  "storage": {
+    "network": "testnet",
+    "hash": "3a7e9cf8255bf9e6b347fd359abdd1c8ca8741fb2a5124b9e12be763f1e71ab2",
+    "successful": true,
+    "ledger": 6040399,
+    "operationType": "extendFootprintTtl",
+    "operations": 1,
+    "paidMarkerPreserved": true,
+    "noTransferOperation": true,
+    "liveUntilLedger": 7040399
+  },
+  "backup": {
+    "completedReceiptsValidated": true,
+    "originalFinancialTablesUnchanged": true,
+    "originalObjectBytesUnchanged": true,
+    "disposableResourcesCleaned": true,
+    "objects": 5,
+    "missingArchiveRejected": true,
+    "corruptArchiveRejected": true
+  },
+  "realNetworkArchiveRestore": false,
+  "deviceRetestByOwner": "accepted 2026-12-02: four milestone-9 handoff groups"
+}

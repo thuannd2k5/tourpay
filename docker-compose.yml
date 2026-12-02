@@ -36,6 +36,7 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 3001
+      S3_ENDPOINT: ${TOURPAY_STORAGE_INTERNAL_URL:-${S3_ENDPOINT:+http://object-storage:9000}}
       DATABASE_URL: postgresql://${POSTGRES_USER:-tourpay}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tourpay}?schema=public
     ports: ["127.0.0.1:3001:3001"]
     healthcheck:

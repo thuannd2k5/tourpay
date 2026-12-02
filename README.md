@@ -2,7 +2,7 @@
 
 Ví ngân sách du lịch theo nhóm trên Stellar testnet. FE Next.js responsive/PWA, BE NestJS REST API, PostgreSQL/Prisma và smart contract Rust/Soroban.
 
-**Phạm vi hiện tại: Mốc 8 — lịch sử, báo cáo, hồ sơ/thông báo và PWA đã được chủ dự án nghiệm thu ngày 02/12/2026.** Mốc 1–8 đã nghiệm thu chức năng. M8 giữ nguyên contract, token và quỹ cũ. [Biên bản và bài thử M8](docs/milestones/08-history-ui-pwa.md), [iPhone/PWA và chạy lại](docs/runbooks/mobile-checklist.md), [nguồn và độ phủ giao diện](docs/ui-coverage.md). Chưa bắt đầu Mốc 9. Đối chiếu đầy đủ các frame Figma chưa truy cập được và điểm nhỏ về nút hoàn thành hướng dẫn vẫn được ghi riêng, không coi là đã khắc phục.
+**Phạm vi hiện tại: Mốc 9 đã được chủ dự án kiểm thử và nghiệm thu thành công ngày 02/12/2026.** Mốc 8 — lịch sử, báo cáo, hồ sơ/thông báo và PWA đã nghiệm thu ngày 02/12/2026. Mốc 1–9 đã nghiệm thu chức năng. M8 giữ nguyên contract, token và quỹ cũ. [Biên bản và bài thử M8](docs/milestones/08-history-ui-pwa.md), [iPhone/PWA và chạy lại](docs/runbooks/mobile-checklist.md), [nguồn và độ phủ giao diện](docs/ui-coverage.md). Bản demo HTTPS và bàn giao Mốc 9 đã nghiệm thu: [biên bản M9](docs/milestones/09-demo-handoff.md). Đối chiếu đầy đủ các frame Figma chưa truy cập được và điểm nhỏ về nút hoàn thành hướng dẫn vẫn được ghi riêng, không coi là đã khắc phục.
 
 ## Chạy trên Windows / PowerShell
 
@@ -89,3 +89,13 @@ Docker FE/BE được cấu hình ở profile `app`; cách chạy được mô t
 - [Mốc 6: cửa hàng, quét QR và nghiệm thu](docs/milestones/06-merchant-qr-payments.md)
 
 - [Mốc 7: quyết toán và đóng quỹ — đã nghiệm thu](docs/milestones/07-settlements.md)
+
+## Vận hành demo Mốc 9
+
+- [Kịch bản demo và cách chạy proof riêng](docs/demo-script.md)
+- [Ma trận kiểm thử T01–T30 và loại bằng chứng](docs/test-matrix.md)
+- [Chạy lại Docker + HTTPS tạm](docs/runbooks/deployment.md)
+- [Sao lưu và phục hồi DB/chứng từ](docs/runbooks/recovery.md)
+- [TTL, restore và dấu chống trả trùng](docs/runbooks/ttl-restore.md)
+
+Public contract/asset giữ nguyên ABI6; các ID và Wasm hash nằm trong runbook deployment và registry `infrastructure/stellar/`. M9 không thêm private key vào BE và không xóa quỹ cũ.

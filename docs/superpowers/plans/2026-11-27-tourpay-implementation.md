@@ -397,9 +397,11 @@ Các tên file/API/hàm dưới đây là lựa chọn tổ chức để lập t
 - [x] Test offline không gửi giao dịch và không báo số dư cache là dữ liệu mới; camera bị từ chối có cách tiếp tục; quay lại từ ví mobile không mất intent/hash.
 - [x] Chạy `npm run build --workspace=@tourpay/fe`, `npm run test:e2e --workspace=@tourpay/fe -- pwa`; kiểm tra lại connect/sign QR trong PWA đã cài, rồi commit.
 
-Biên bản triển khai và nghiệm thu chức năng ngày 02/12/2026: [Mốc 8](../../milestones/08-history-ui-pwa.md). Figma MCP giới hạn Starter, không đánh dấu hoàn tất inventory toàn file. HTTPS/manifest đã kiểm tra kỹ thuật; người dùng xác nhận iPhone cài PWA, thanh toán QR, Cancel/mất mạng/quay lại Varial hoạt động đúng. Không suy ra Android đã được kiểm thử. Giữ điểm nhỏ về hiển thị hoàn thành hướng dẫn và giới hạn inventory Figma. Không thực hiện Mốc 9.
+Biên bản triển khai và nghiệm thu chức năng ngày 02/12/2026: [Mốc 8](../../milestones/08-history-ui-pwa.md). Figma MCP giới hạn Starter, không đánh dấu hoàn tất inventory toàn file. HTTPS/manifest đã kiểm tra kỹ thuật; người dùng xác nhận iPhone cài PWA, thanh toán QR, Cancel/mất mạng/quay lại Varial hoạt động đúng. Không suy ra Android đã được kiểm thử. Giữ điểm nhỏ về hiển thị hoàn thành hướng dẫn và giới hạn inventory Figma. Mốc 9 được chủ dự án yêu cầu bắt đầu sau nghiệm thu M8.
 
 ### Mốc 9 — Nghiệm thu và bàn giao demo
+
+Chủ dự án đã kiểm thử và nghiệm thu thành công ngày 02/12/2026 trên máy hiện tại + HTTPS tạm. Chủ dự án đã yêu cầu chốt commit. Xem [biên bản](../../milestones/09-demo-handoff.md), [ma trận T01–T30](../../test-matrix.md) và [demo script](../../demo-script.md). Chủ dự án đã yêu cầu commit sau nghiệm thu; không tự push/merge hoặc chuyển Mốc 10.
 
 ### TP20: T01–T30, fixture demo và kiểm tra toàn luồng
 
@@ -407,11 +409,11 @@ Biên bản triển khai và nghiệm thu chức năng ngày 02/12/2026: [Mốc 
 
 **Interfaces:** test matrix ánh xạ từng Txx tới file/test/kết quả/log; fixture tạo metadata và cấu hình ví công khai, không đóng gói private keys vào test FE/BE production.
 
-- [ ] Chạy và ghi bằng chứng T01–T30; tách unit contract, integration BE/DB/RPC và UI E2E. Test cần chữ ký ví thật có checklist thủ công, không đánh dấu đạt bằng mock.
-- [ ] Chạy tuyến chính độc lập: góp 400 → khách sạn 120 còn 280 → hoàn Minh 40 còn 240 → QR 40 còn 200 → hoàn 50/người còn 0; tổng chi 200, mỗi người chịu 50.
-- [ ] Chạy tuyến riêng: góp khác nhau, có người còn nợ, chia cent, reject/cancel/expiry, hai quỹ cùng QR, mất kết nối, transfer lỗi và restore dữ liệu. Không cộng số liệu tuyến riêng vào tuyến chính.
-- [ ] Chạy `npm run lint`, `npm run typecheck`, `npm run test`, `cargo test -p tourpay`, `stellar contract build`, `npm run build` và các bộ E2E; sửa lỗi liên quan rồi chạy lại đúng phạm vi bị ảnh hưởng.
-- [ ] Rà soát code tiền/auth, quyền quản trị, số dư giữa quỹ và chống replay; mọi lỗi sai tiền/đánh dấu trả nhầm phải được sửa trước demo, không thay bằng thông báo UI. Commit kết quả và ma trận kiểm thử.
+- [x] Chạy và ghi bằng chứng T01–T30; tách unit contract, integration BE/DB/RPC và UI E2E. Test cần chữ ký ví thật có checklist thủ công, không đánh dấu đạt bằng mock.
+- [x] Chạy tuyến chính độc lập: góp 400 → khách sạn 120 còn 280 → hoàn Minh 40 còn 240 → QR 40 còn 200 → hoàn 50/người còn 0; tổng chi 200, mỗi người chịu 50.
+- [x] Chạy tuyến riêng: góp khác nhau, có người còn nợ, chia cent, reject/cancel/expiry, hai quỹ cùng QR, mất kết nối, transfer lỗi và restore dữ liệu. Không cộng số liệu tuyến riêng vào tuyến chính.
+- [x] Chạy `npm run lint`, `npm run typecheck`, `npm run test`, `cargo test -p tourpay`, `stellar contract build`, `npm run build` và các bộ E2E; sửa lỗi liên quan rồi chạy lại đúng phạm vi bị ảnh hưởng.
+- [x] Rà soát code tiền/auth, quyền quản trị, số dư giữa quỹ và chống replay; mọi lỗi sai tiền/đánh dấu trả nhầm phải được sửa trước demo, không thay bằng thông báo UI. Commit kết quả và ma trận kiểm thử.
 
 ### TP21: Deploy demo, TTL/restore và tài liệu bàn giao
 
@@ -419,11 +421,14 @@ Biên bản triển khai và nghiệm thu chức năng ngày 02/12/2026: [Mốc 
 
 **Interfaces:** artifact deploy lưu network/SAC ID/contract ID/Wasm hash/thời điểm; health/readiness FE/BE/database; tác vụ `inspectStorage`, `extendStorage`, `restoreStorage` chỉ duy trì dữ liệu, không quyết định phê duyệt.
 
-- [ ] Chọn môi trường host FE, BE, PostgreSQL và S3; deploy HTTPS, cấu hình API origin/session/CORS/biến testnet và migration theo version đã khóa. Không bật mainnet ngoài phạm vi.
-- [ ] Bổ sung duy trì instance/code/persistent entries liên quan tiền và dấu order đã trả; viết test T30 phục hồi rồi thử trả lại vẫn bị chặn. Không dùng TTL làm expiry nghiệp vụ.
-- [ ] Kiểm tra dữ liệu DB cần lưu bền vững khi container restart, sao lưu/khôi phục và đối soát chain; cấu hình secret theo môi trường, loại khỏi bundle FE và log.
-- [ ] README có bước cài/chạy, scripts, public IDs, ví được hỗ trợ, trình tự demo, cách reset testnet và lỗi thường gặp. Chạy lại tuyến demo TP20 trên môi trường đã deploy, không chỉ local.
-- [ ] Ghi danh sách hạn chế còn thực tế và bằng chứng explorer; commit tài liệu bàn giao. Bàn giao khi tất cả điều kiện mục 5 đạt.
+- [x] Chọn môi trường host FE, BE, PostgreSQL và S3; deploy HTTPS, cấu hình API origin/session/CORS/biến testnet và migration theo version đã khóa. Không bật mainnet ngoài phạm vi.
+- [x] Bổ sung duy trì instance/code/persistent entries liên quan tiền và dấu order đã trả; viết test T30 phục hồi rồi thử trả lại vẫn bị chặn. Không dùng TTL làm expiry nghiệp vụ.
+- [x] Kiểm tra dữ liệu DB cần lưu bền vững khi container restart, sao lưu/khôi phục và đối soát chain; cấu hình secret theo môi trường, loại khỏi bundle FE và log.
+- [x] README có bước cài/chạy, scripts, public IDs, ví được hỗ trợ, trình tự demo, cách reset testnet và lỗi thường gặp. Chạy lại tuyến demo TP20 trên môi trường đã deploy, không chỉ local.
+- [x] Ghi danh sách hạn chế còn thực tế và bằng chứng explorer; commit tài liệu bàn giao. Bàn giao khi tất cả điều kiện mục 5 đạt.
+
+
+Triển khai/tự kiểm tra và nghiệm thu người dùng đã hoàn tất ngày 02/12/2026; chủ dự án đã yêu cầu chốt commit và nhận hướng dẫn địa chỉ cố định. Rà soát độc lập và danh sách hạn chế đã ghi tại biên bản M9. T30 có host restore + extend mạng thật, chưa có archive/restore mạng thật; không đánh đồng các lớp bằng chứng.
 
 ### Mốc 10 — Tối ưu khi cần
 
@@ -496,7 +501,7 @@ Mỗi task đi theo trạng thái `Chưa làm → Đang làm → Chờ kiểm ch
 - Auth: phiên backend không thay chữ ký on-chain; ví đổi/mạng đổi làm mất ngữ cảnh ký cũ; test thiếu auth độc lập với mock.
 - Đồng thời: reserve kiểm tra trên contract; cùng đơn được chống trùng ở registry chung; projector/job có idempotency.
 - Quyết toán: phase SETTLING khóa phát sinh chi/góp, snapshot bất biến, tất cả xác nhận, ledger thu nợ riêng và trạng thái hoàn riêng.
-- Phạm vi hiện tại: TP01–TP11 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu qua Mốc 1–4. TP12 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu ngày 29/11/2026. TP13–TP14 đã nghiệm thu ngày 30/11/2026; TP15–TP16 đã nghiệm thu ngày 01/12/2026; TP17–TP19 đã được chủ dự án nghiệm thu chức năng ngày 02/12/2026, với giới hạn Figma/điểm nhỏ ghi trong biên bản M8. TP20–TP22 chưa thực hiện.
+- Phạm vi hiện tại: TP01–TP11 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu qua Mốc 1–4. TP12 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu ngày 29/11/2026. TP13–TP14 đã nghiệm thu ngày 30/11/2026; TP15–TP16 đã nghiệm thu ngày 01/12/2026; TP17–TP19 đã được chủ dự án nghiệm thu chức năng ngày 02/12/2026, với giới hạn Figma/điểm nhỏ ghi trong biên bản M8. TP20–TP21 đã triển khai, tự kiểm chứng và được chủ dự án nghiệm thu ngày 02/12/2026. TP22 chưa thực hiện.
 
 ## 8. Nguồn triển khai để tra cứu theo phiên bản đã khóa
 

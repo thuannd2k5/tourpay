@@ -1,1 +1,1 @@
-{"extends":"./tsconfig.base.json","compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext","types":["node"]},"include":["infrastructure/stellar/**/*.ts","infrastructure/assets/**/*.ts"]}
+{"extends":"./tsconfig.base.json","compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext","types":["node"]},"include":["infrastructure/stellar/**/*.ts","infrastructure/assets/**/*.ts","infrastructure/backup/**/*.ts"]}

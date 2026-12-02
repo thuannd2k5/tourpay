@@ -65,3 +65,10 @@ Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả
 - [Mốc 8: lịch sử, giao diện và PWA](milestones/08-history-ui-pwa.md)
 - [Độ phủ giao diện](ui-coverage.md)
 - [Checklist iPhone/PWA](runbooks/mobile-checklist.md)
+
+- [Mốc 9: kiểm thử tổng hợp và bàn giao demo — đã nghiệm thu](milestones/09-demo-handoff.md)
+- [Ma trận T01–T30](test-matrix.md)
+- [Kịch bản demo](demo-script.md)
+- [Deploy HTTPS tạm](runbooks/deployment.md)
+- [TTL/restore](runbooks/ttl-restore.md)
+- [Backup/recovery](runbooks/recovery.md)

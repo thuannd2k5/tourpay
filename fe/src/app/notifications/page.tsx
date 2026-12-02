@@ -1,0 +1,1 @@
+import {TripShell} from '../../features/trips/trip-shell';import {NotificationsClient} from '../../features/notifications/notifications-client';export default function Page(){return <TripShell><NotificationsClient/></TripShell>;}

@@ -9,7 +9,7 @@ import {isSettlementAction} from '@tourpay/shared-types';
 import {settlementCall} from './settlement-call';
 import {requestCall} from './request-call';
 import type {RequestAction} from '@tourpay/shared-types';
-export interface ChainResult { status:'SUCCESS'|'FAILED'|'NOT_FOUND'; errorCode?:string; ledger?:string; oldestLedgerCloseTime?:number; latestLedgerCloseTime?:number }
+export interface ChainResult {eventSnapshot?:string[]; status:'SUCCESS'|'FAILED'|'NOT_FOUND'; errorCode?:string; ledger?:string; oldestLedgerCloseTime?:number; latestLedgerCloseTime?:number }
 export interface GatewayPort { prepare(actor:string,action:ChainAction):Promise<Transaction>; preflight?(tx:Transaction):Promise<void>; broadcast(tx:Transaction):Promise<void>; result(hash:string):Promise<ChainResult> }
 
 @Injectable()
@@ -82,7 +82,7 @@ export class StellarGateway implements GatewayPort {
   }
   async result(hash:string):Promise<ChainResult> {
     const result=await this.server.getTransaction(hash);
-    return {status:result.status,...(result.status==='FAILED'?{errorCode:resultCode(result.resultXdr)}:{}),ledger:'ledger' in result?String(result.ledger):undefined,oldestLedgerCloseTime:result.oldestLedgerCloseTime,latestLedgerCloseTime:result.latestLedgerCloseTime};
+    return {status:result.status,...(result.status==='SUCCESS'?{eventSnapshot:result.events.contractEventsXdr.flat().map(e=>e.toXDR('base64'))}:{}),...(result.status==='FAILED'?{errorCode:resultCode(result.resultXdr)}:{}),ledger:'ledger' in result?String(result.ledger):undefined,oldestLedgerCloseTime:result.oldestLedgerCloseTime,latestLedgerCloseTime:result.latestLedgerCloseTime};
   }
   async balances(address:string):Promise<WalletBalanceView> {
     const response=await fetch(`https://horizon-testnet.stellar.org/accounts/${encodeURIComponent(address)}`,{signal:AbortSignal.timeout(10000)});

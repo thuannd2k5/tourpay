@@ -94,7 +94,7 @@ export class TransactionIntentsService {
     try {
       const result=await this.gateway.result(row.txHash);
       if(result.status==='SUCCESS' || result.status==='FAILED') {
-        const updated=await this.repository.update(row.id,{status:result.status,errorCode:result.status==='FAILED'?(result.errorCode??'CHAIN_TRANSACTION_FAILED'):null,...(result.ledger?{confirmedLedger:BigInt(result.ledger)}:{})});
+        const updated=await this.repository.update(row.id,{status:result.status,errorCode:result.status==='FAILED'?(result.errorCode??'CHAIN_TRANSACTION_FAILED'):null,...(result.ledger?{confirmedLedger:BigInt(result.ledger)}:{}),...(result.status==='SUCCESS'&&result.eventSnapshot?{verifiedEventsXdr:result.eventSnapshot}:{})});
         return this.view(updated!);
       }
       const earliest=Math.floor(row.createdAt.getTime()/1000)-60,expiry=Math.ceil(row.expiresAt.getTime()/1000)+30;

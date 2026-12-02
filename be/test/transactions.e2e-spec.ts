@@ -151,4 +151,5 @@ describe('transaction intents persisted in PostgreSQL',()=>{
     await db.transactionIntent.update({where:{id:prepared.intentId},data:{lastBroadcastAt:new Date(Date.now()-20000)}});
     expect((await f.service.reconcile(prepared.intentId,f.token,f.key.publicKey())).status).toBe('PENDING');
   });
+ it('atomically retains verified RPC event metadata with SUCCESS for later replay',async()=>{const f=fixture(),p=await f.service.prepare(f.input,f.token,f.key.publicKey());await f.service.submit(p.intentId,f.sign(p.unsignedXdr),f.token,f.key.publicKey());const row=(await f.repository.findById(p.intentId))!;f.chain.set(row.txHash!,{status:'SUCCESS',ledger:'100',eventSnapshot:['verified-event-xdr']} as ChainResult);await f.service.reconcileRow(row);expect((await f.repository.findById(p.intentId))?.verifiedEventsXdr).toEqual(['verified-event-xdr']);});
 });

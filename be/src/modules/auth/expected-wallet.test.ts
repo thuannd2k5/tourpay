@@ -1,0 +1,4 @@
+import 'reflect-metadata';import {it,expect} from 'vitest';import {SessionGuard,ExpectedWalletGuard} from './session.guard';
+it('rejects a stale tab expected wallet when the shared cookie authenticates another wallet',async()=>{const guard=new SessionGuard({current:async()=>({userId:'b',address:'wallet-b'})} as never),req={headers:{origin:'https://app.test','x-tourpay-wallet':'wallet-a'},method:'PATCH'},ctx={switchToHttp:()=>({getRequest:()=>req})};await expect(guard.canActivate(ctx as never)).rejects.toThrow('ví');});
+
+it('requires expected identity on the new private screens and accepts an exact match',()=>{const guard=new ExpectedWalletGuard();expect(()=>guard.canActivate({switchToHttp:()=>({getRequest:()=>({headers:{},authSession:{address:'wallet-b'}})})} as never)).toThrow();expect(guard.canActivate({switchToHttp:()=>({getRequest:()=>({headers:{'x-tourpay-wallet':'wallet-b'},authSession:{address:'wallet-b'}})})} as never)).toBe(true);});

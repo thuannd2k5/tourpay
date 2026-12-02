@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import { CanActivate,ExecutionContext,ForbiddenException,Inject,Injectable } from '@nestjs/common';
+import { CanActivate,ExecutionContext,ForbiddenException,ConflictException,Inject,Injectable } from '@nestjs/common';
 import { AuthService,type LoginSession } from './auth.service';
 export interface AuthRequest {headers:Record<string,string|string[]|undefined>;method:string;authSession?:LoginSession;authSessionBinding?:string}
 export function requestOrigin(req:AuthRequest):string {
@@ -23,6 +23,9 @@ export class SessionGuard implements CanActivate {
   constructor(@Inject(AuthService) readonly auth:AuthService) {}
   async canActivate(context:ExecutionContext):Promise<boolean> {
     const req=context.switchToHttp().getRequest<AuthRequest>();
-    req.authSession=await this.auth.current(sessionCookie(req),requestOrigin(req));req.authSessionBinding=createHash('sha256').update(sessionCookie(req)).digest('hex');return true;
+    req.authSession=await this.auth.current(sessionCookie(req),requestOrigin(req));if(req.headers['x-tourpay-wallet']!==undefined)assertExpectedWallet(req);req.authSessionBinding=createHash('sha256').update(sessionCookie(req)).digest('hex');return true;
   }
 }
+
+export function assertExpectedWallet(req:AuthRequest){if(typeof req.headers['x-tourpay-wallet']!=='string'||req.headers['x-tourpay-wallet']!==req.authSession?.address)throw new ConflictException({code:'WALLET_SESSION_CHANGED',message:'Phiên trình duyệt đã chuyển sang ví khác. Đăng nhập lại đúng ví để tiếp tục.'});}
+@Injectable()export class ExpectedWalletGuard implements CanActivate{canActivate(context:ExecutionContext){assertExpectedWallet(context.switchToHttp().getRequest<AuthRequest>());return true;}}

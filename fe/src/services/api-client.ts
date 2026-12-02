@@ -1,14 +1,16 @@
+import {assertOnline} from './connectivity';
 import type { DemoNetworkView, WalletBalanceView, PreparedTransaction, TransactionView } from '@tourpay/shared-types';
 import type { IntentApi } from './transaction-flow';
 import { currentApiBaseUrl } from './api-origin';
-export class ApiError extends Error {constructor(message:string,readonly status:number){super(message);}}
+export class ApiError extends Error {constructor(message:string,readonly status:number,readonly code?:string){super(message);}}
 export async function apiRequest<T>(path:string,options?:RequestInit):Promise<T> {
+  assertOnline();
   const requestHeaders=new Headers(options?.headers);
   if(typeof window!=='undefined')requestHeaders.set('X-TourPay-Origin',window.location.origin);
   const response=await fetch(`${currentApiBaseUrl()}${path}`,{...options,headers:requestHeaders,credentials:'include',cache:'no-store',signal:options?.signal??AbortSignal.timeout(20000)});
   if(!response.ok) {
-    const body=await response.json().catch(()=>null) as {message?:string}|null;
-    throw new ApiError(body?.message ?? 'Không kết nối được API. Hãy thử kiểm tra lại.',response.status);
+    const body=await response.json().catch(()=>null) as {message?:string;code?:string}|null;
+    throw new ApiError(body?.message ?? 'Không kết nối được API. Hãy thử kiểm tra lại.',response.status,body?.code);
   }
   return response.json() as Promise<T>;
 }

@@ -1,0 +1,1 @@
+import {TripShell} from '../../../../features/trips/trip-shell';import {ReportsClient} from '../../../../features/reports/reports-client';export default async function Page({params}:{params:Promise<{tripId:string}>}){const {tripId}=await params;return <TripShell><ReportsClient tripId={tripId} historyOnly/></TripShell>;}

@@ -9,7 +9,9 @@ export interface AuthApi {
 export class AuthFlow {
   private revision=0;
   private tail:Promise<void>=Promise.resolve();
-  constructor(readonly api:AuthApi) {}
+  constructor(readonly api:AuthApi,private readonly storage?:Pick<Storage,'getItem'|'setItem'|'removeItem'>) {}
+  private readonly logoutKey='tourpay:auth:logout-pending';
+  invalidate(){this.revision++;}
   private queue<T>(work:()=>Promise<T>):Promise<T> {
     const result=this.tail.then(work);this.tail=result.then(()=>{},()=>{});return result;
   }
@@ -25,7 +27,7 @@ export class AuthFlow {
         verified=true;const session=await this.api.verify({challengeId:challenge.challengeId,address,signature});
         await current();
         if(session.address!==address||!Number.isFinite(new Date(session.expiresAt).getTime())||new Date(session.expiresAt).getTime()<=Date.now())throw new Error('Wallet authentication changed');
-        return session;
+        this.storage?.removeItem(this.logoutKey);return session;
       } catch(error) {if(verified)await this.api.logout().catch(()=>{});throw error;}
     });
   }
@@ -33,11 +35,12 @@ export class AuthFlow {
     const revision=this.revision;
     return this.queue(async()=>{
       if(revision!==this.revision)return null;
+      if(this.storage?.getItem(this.logoutKey)){try{await this.api.logout();this.storage.removeItem(this.logoutKey);}catch{/* Keep the local sign-out decision until the server can revoke its cookie. */}return null;}
       const session=await this.api.current();
       if(revision!==this.revision)return null;
       if(session&&address&&session.address!==address){await this.api.logout();return null;}
       return session;
     });
   }
-  logout():Promise<void> {this.revision++;return this.queue(()=>this.api.logout());}
+  logout():Promise<void> {this.revision++;this.storage?.setItem(this.logoutKey,'1');return this.queue(async()=>{await this.api.logout();this.storage?.removeItem(this.logoutKey);});}
 }

@@ -61,3 +61,7 @@ Quy trình thực hiện: sau mỗi mốc, báo cáo thay đổi và kết quả
 - [Mốc 7: quyết toán và đóng quỹ — đã nghiệm thu trên ví trình duyệt](milestones/07-settlements.md)
 - [Chạy Mốc 7](runbooks/settlements.md)
 - [Giao diện Mốc 7](design/07-settlements.md)
+
+- [Mốc 8: lịch sử, giao diện và PWA](milestones/08-history-ui-pwa.md)
+- [Độ phủ giao diện](ui-coverage.md)
+- [Checklist iPhone/PWA](runbooks/mobile-checklist.md)

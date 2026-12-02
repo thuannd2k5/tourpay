@@ -1,0 +1,1 @@
+import {TripShell} from '../../features/trips/trip-shell';import {OnboardingClient} from '../../features/onboarding/onboarding-client';export default function Page(){return <TripShell><OnboardingClient/></TripShell>;}

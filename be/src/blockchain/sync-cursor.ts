@@ -1,0 +1,2 @@
+// Stellar RPC uses TOID plus event index; only MaxCursor proves the whole ledger scanned.
+export function cursorCoverage(cursor:string,latestLedger:number){const m=/^(\d+)-(\d+)$/.exec(cursor);if(!m)throw Error('Invalid RPC event cursor');const toid=BigInt(m[1]!),event=BigInt(m[2]!),ledger=toid>>32n;if(toid>9223372036854775807n||event>4294967295n||ledger>BigInt(latestLedger))throw Error('Invalid RPC event cursor');const atEnd=(toid&4294967295n)===4294967295n&&event===4294967295n;return {ledger,atEnd,verifiedThroughLedger:atEnd?ledger:ledger>0n?ledger-1n:0n};}

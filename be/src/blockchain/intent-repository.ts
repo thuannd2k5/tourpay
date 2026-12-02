@@ -29,7 +29,7 @@ export class IntentRepository {
     const result=await this.db.transactionIntent.updateMany({where:{id,status:{in:['SUBMITTED','PENDING','UNKNOWN']},signedXdr:{not:null},expiresAt:{gt:new Date()},OR:[{lastBroadcastAt:null},{lastBroadcastAt:{lt:new Date(Date.now()-15000)}}]},data:{lastBroadcastAt:new Date()}});
     return result.count===1;
   }
-  async update(id:string,data:{status:'PENDING'|'UNKNOWN'|'SUCCESS'|'FAILED'|'EXPIRED';errorCode?:string|null;confirmedLedger?:bigint}) {
+  async update(id:string,data:{status:'PENDING'|'UNKNOWN'|'SUCCESS'|'FAILED'|'EXPIRED';errorCode?:string|null;confirmedLedger?:bigint;verifiedEventsXdr?:Prisma.InputJsonArray}) {
     await this.db.transactionIntent.updateMany({where:{id,status:{notIn:['SUCCESS','FAILED','EXPIRED','CANCELLED']}},data});
     return this.findById(id);
   }

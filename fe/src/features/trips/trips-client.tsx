@@ -8,6 +8,7 @@ import { formatMoney } from '@tourpay/validators';
 import { tripsApi } from '../../services/trips-api';
 import { useAuth } from '../auth/auth-provider';
 import {FundPanel} from '../funds/fund-panel';
+import {UiIcon} from '../presentation/ui-icon';
 const states={DRAFT:'Bản nháp',ACTIVE:'Đang diễn ra',SETTLING:'Đang quyết toán',CLOSED:'Đã kết thúc'};
 const errorText=(error:unknown)=>error instanceof Error?error.message:'Không tải được dữ liệu. Hãy thử lại.';
 export function SignInRequired(){return <section className="trip-stack"><div className="wallet-page-heading"><h1>Đăng nhập TourPay</h1><p>Kết nối và đăng nhập bằng ví để xem chuyến đi của bạn.</p></div><Link href="/" className="tp-button primary">Kết nối và đăng nhập bằng ví</Link></section>;}
@@ -15,8 +16,8 @@ export function TripsList(){
   const auth=useAuth();
   const trips=useQuery({queryKey:['trips',auth.session?.userId],queryFn:tripsApi.list,enabled:!!auth.session,retry:false});
   if(!auth.session)return <SignInRequired/>;
-  return <section className="trip-stack"><div className="wallet-page-heading"><h1>Chuyến đi</h1><p>Đi cùng nhau · Chi rõ ràng</p></div><Link href="/trips/new" className="tp-button primary create-trip-link">+ Tạo chuyến đi</Link>
-    {trips.isPending?<p>Đang đọc chuyến đi…</p>:trips.error?<p role="alert" className="tp-error">{errorText(trips.error)}</p>:!trips.data?.length?<div className="wallet-information-card wallet-notice"><h3>Chưa có chuyến đi</h3><p>Tạo chuyến đi mới hoặc chờ trưởng nhóm mời ví của bạn.</p></div>:<div className="trip-grid">{trips.data.map(trip=><article className="trip-stack" key={trip.id}><Link className="wallet-hero trip-hero-link" href={`/trips/${trip.id}`}><p>{states[trip.state].toUpperCase()}</p><h2>{trip.name}</h2><p>{trip.destination??'Chưa thêm điểm đến'}{trip.startDate?` · ${trip.startDate} – ${trip.endDate}`:''}</p></Link><Link className="wallet-information-card trip-card-link" href={`/trips/${trip.id}`}><h3>Quỹ và thành viên ›</h3><p>{trip.members.length} thành viên · {trip.fundId?'Đã tạo quỹ trên Stellar':'Chưa tạo quỹ trên Stellar'}</p></Link></article>)}</div>}
+  return <section className="trip-stack trips-overview"><div className="trips-title-row"><div className="wallet-page-heading"><h1>Chuyến đi</h1><p>Quản lý các chuyến đi và quỹ chung.</p></div><Link href="/trips/new" className="tp-button primary create-trip-link"><UiIcon name="plus"/>Tạo chuyến đi</Link></div>
+    {trips.isPending?<p>Đang đọc chuyến đi…</p>:trips.error?<p role="alert" className="tp-error">{errorText(trips.error)}</p>:!trips.data?.length?<div className="wallet-information-card wallet-notice empty-trips"><UiIcon name="trip"/><h3>Chưa có chuyến đi</h3><p>Tạo chuyến đi mới hoặc chờ trưởng nhóm mời ví của bạn.</p></div>:<div className="trip-grid">{trips.data.map(trip=><article className="trip-summary" key={trip.id}><Link className="trip-summary-main" href={`/trips/${trip.id}`}><span className="trip-art"><UiIcon name="mountain"/></span><div className="trip-summary-copy"><h2>{trip.name}</h2><p>{trip.destination??'Chưa thêm điểm đến'}</p>{trip.startDate&&<p className="trip-dates">{trip.startDate} – {trip.endDate}</p>}<span className={`trip-state trip-state-${trip.state.toLowerCase()}`}>{states[trip.state]}</span></div></Link><div className="trip-summary-footer"><span><UiIcon name="people"/>{trip.members.length} thành viên</span><Link href={`/trips/${trip.id}`} className="text-link">Quỹ và thành viên<UiIcon name="arrow"/></Link></div><p className="trip-fund-state">{trip.fundId?'Đã tạo quỹ trên Stellar':'Chưa tạo quỹ trên Stellar'}</p></article>)}</div>}
     <button className="text-link" disabled={trips.isFetching} onClick={()=>void trips.refetch()}>Làm mới danh sách</button>
   </section>;
 }

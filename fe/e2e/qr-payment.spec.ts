@@ -22,7 +22,7 @@ test('merchant canvas → real image decoder → immutable money review → paid
   else {await route.fulfill({status:400,json:{message:'Unexpected fixture request '+p}});return;}
   await route.fulfill({json:body});
  });
- await page.goto('/');await page.getByRole('button',{name:'Kết nối Varial / Freighter',exact:true}).click();await page.getByRole('link',{name:'Vào TourPay',exact:true}).click();await page.getByRole('link',{name:'Cửa hàng',exact:true}).click();
+ await page.goto('/');await page.getByRole('button',{name:'Kết nối Varial / Freighter',exact:true}).click();await page.getByRole('link',{name:'Vào TourPay',exact:true}).click();await page.getByRole('button',{name:'Thêm',exact:true}).click();await page.getByRole('dialog',{name:'Thêm tiện ích'}).getByRole('link',{name:'Cửa hàng',exact:true}).click();
  const canvas=page.getByRole('img',{name:'QR đơn BKK-001',exact:true});await expect(canvas).toBeVisible();await expect.poll(()=>canvas.evaluate(c=>(c as HTMLCanvasElement).width)).toBe(280);const png=Buffer.from((await canvas.evaluate(c=>(c as HTMLCanvasElement).toDataURL('image/png'))).split(',')[1]!,'base64');
  await page.evaluate(address=>localStorage.removeItem('tourpay:testnet:intent:'+address),address);await page.getByRole('link',{name:'Quét QR',exact:true}).click();
  await page.getByLabel('Tải ảnh QR',{exact:true}).setInputFiles({name:'order.png',mimeType:'image/png',buffer:png});await expect(page.getByLabel('Số tiền · DEMOUSD',{exact:true})).toHaveValue('40.00');await expect(page.getByLabel('Số tiền · DEMOUSD',{exact:true})).toHaveAttribute('readonly','');await expect(page.getByLabel('Người nhận',{exact:true})).toHaveValue(address);

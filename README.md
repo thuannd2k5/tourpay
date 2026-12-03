@@ -2,6 +2,8 @@
 
 Ví ngân sách du lịch theo nhóm trên Stellar testnet. FE Next.js responsive/PWA, BE NestJS REST API, PostgreSQL/Prisma và smart contract Rust/Soroban.
 
+**Địa chỉ demo hiện tại: [https://app.tourpay.xyz](https://app.tourpay.xyz)** — Cloudflare Tunnel trong Docker, được chủ dự án xác nhận chạy đúng ngày 03/12/2026. Máy và Docker vẫn cần hoạt động. [Chạy lại tunnel, token riêng và cấu hình domain](docs/runbooks/cloudflare-docker.md).
+
 **Phạm vi hiện tại: Mốc 9 đã được chủ dự án kiểm thử và nghiệm thu thành công ngày 02/12/2026.** Mốc 8 — lịch sử, báo cáo, hồ sơ/thông báo và PWA đã nghiệm thu ngày 02/12/2026. Mốc 1–9 đã nghiệm thu chức năng. M8 giữ nguyên contract, token và quỹ cũ. [Biên bản và bài thử M8](docs/milestones/08-history-ui-pwa.md), [iPhone/PWA và chạy lại](docs/runbooks/mobile-checklist.md), [nguồn và độ phủ giao diện](docs/ui-coverage.md). Bản demo HTTPS và bàn giao Mốc 9 đã nghiệm thu: [biên bản M9](docs/milestones/09-demo-handoff.md). Đối chiếu đầy đủ các frame Figma chưa truy cập được và điểm nhỏ về nút hoàn thành hướng dẫn vẫn được ghi riêng, không coi là đã khắc phục.
 
 ## Chạy trên Windows / PowerShell

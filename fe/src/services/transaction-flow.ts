@@ -33,9 +33,16 @@ export class TransactionFlow {
   private async sign(prepared:PreparedTransaction,sign:(xdr:string,network:string)=>Promise<string>):Promise<string> {
     const remaining=this.checkExpiry(prepared,SIGNING_OPEN_MARGIN_MS),controller=new AbortController();this.signatureWait={controller,intentId:prepared.intentId};
     const stopped=new Promise<never>((_resolve,reject)=>controller.signal.addEventListener('abort',()=>reject(controller.signal.reason),{once:true}));
-    const timer=setTimeout(()=>controller.abort(new Error('Wallet signature timed out. Check the same transaction before continuing.')),Math.min(90000,remaining-SUBMISSION_MARGIN_MS));
+    const duration=Math.min(90000,remaining-SUBMISSION_MARGIN_MS),deadline=Date.now()+duration;
+    const timer=setTimeout(()=>controller.abort(new Error('Wallet signature timed out. Check the same transaction before continuing.')),duration);
     this.onSignatureWait?.(true);
-    try {return await Promise.race([Promise.resolve().then(()=>{if(controller.signal.aborted)throw controller.signal.reason;return sign(prepared.unsignedXdr,prepared.networkPassphrase);}),stopped]);}
+    try {
+      const signed=await Promise.race([Promise.resolve().then(()=>{if(controller.signal.aborted)throw controller.signal.reason;return sign(prepared.unsignedXdr,prepared.networkPassphrase);}),stopped]);
+      if(controller.signal.aborted)throw controller.signal.reason;
+      this.checkExpiry(prepared);
+      if(Date.now()>=deadline)throw new Error('Wallet signature timed out. Check the same transaction before continuing.');
+      return signed;
+    }
     finally {clearTimeout(timer);if(this.signatureWait?.controller===controller)this.signatureWait=undefined;this.onSignatureWait?.(false);}
   }
   async run(action:ChainAction,sign:(xdr:string,network:string)=>Promise<string>):Promise<TransactionView> {

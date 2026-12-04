@@ -75,6 +75,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible {outline-color:#7762c
 .wallet-connect-extension {background:var(--tp-lavender);color:var(--tp-text);font-size:13px;}
 .wallet-connect-mobile:hover:enabled {background:#263ac5;}
 .wallet-connect-extension:hover:enabled {background:#e6def6;}
+.pairing-panel {background:#faf8ff;border-color:var(--tp-border);}
+.pairing-mobile {scroll-margin-top:20px;}
+.mobile-signature-handoff {background:#fff;border:1px solid #d8ccef;border-radius:14px;padding:18px;scroll-margin:20px 0;}
+.mobile-signature-handoff h3 {font-size:15px;margin:0 0 14px;}
+.mobile-signature-handoff p {font-size:12px;color:var(--tp-secondary);line-height:1.8;margin:12px 0 0;}
+.mobile-signature-handoff .tp-button {font-size:14px;}
+.pairing-panel .support-text {font-size:12px;}
+.pairing-panel .open-wallet-link {margin:16px 0;font-size:14px;}
+.pairing-fallback {border-top:1px solid var(--tp-border);margin-top:18px;padding-top:16px;}
+.pairing-fallback summary {cursor:pointer;color:var(--tp-primary);font-size:12px;min-height:44px;padding:10px 0;line-height:1.8;}
 .steps-card {background:transparent;border:0!important;box-shadow:none!important;padding:24px 0;}
 .steps-card h2 {font-size:30px;line-height:1.6;letter-spacing:-.7px;}
 .setup-steps {gap:26px;margin-top:30px;}

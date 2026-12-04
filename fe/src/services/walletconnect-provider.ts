@@ -26,7 +26,7 @@ async function initialize(projectId:string,origin:string):Promise<WcProvider> {
   const close=(uri:string|null)=>cancelPairingUri(uri,async topic=>{
     if(client.core.pairing.getPairings().some(pairing=>pairing.topic===topic)) await client.core.pairing.disconnect({topic});
   });
-  const eventNames={session_delete:'session_delete',session_update:'session_update',session_event:'session_event',session_expire:'session_expire'} as const;
+  const eventNames={session_delete:'session_delete',session_update:'session_update',session_event:'session_event',session_expire:'session_expire',session_request_sent:'session_request_sent'} as const;
   return {
     get session(){return activeTopic && client.session.keys.includes(activeTopic)?client.session.get(activeTopic):undefined;},
     async connect(options) {

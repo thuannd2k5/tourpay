@@ -15,6 +15,16 @@ function fixture() {
   return {api,calls,ids,tokens,control,guard,flow:new TransactionFlow(api,sessionStorage,'wallet-A',guard)};
 }
 describe('recoverable transaction flow',()=>{
+  it('rejects a late signature after PWA suspension even if the timeout callback has not run',async()=>{
+    const f=fixture();let finish!:(value:string)=>void;const sign=vi.fn(()=>new Promise<string>(resolve=>{finish=resolve;}));
+    const run=f.flow.run(action,sign);
+    for(let i=0;i<30&&!sign.mock.calls.length;i++)await Promise.resolve();
+    // iOS can suspend callbacks while the external wallet is open; wall time still advances.
+    const actualNow=Date.now(),clock=vi.spyOn(Date,'now').mockReturnValue(actualNow+91000);
+    finish('late-signed');const outcome=await run.then(()=>null,error=>error);clock.mockRestore();
+    expect(outcome?.message).toMatch(/timed out/i);expect(f.calls.submit).toBe(0);
+    expect(f.flow.pendingAction()).toEqual(action);
+  });
   it('abandons a refused unsigned intent and immediately permits a different action without submitting the old one',async()=>{
     const f=fixture();await expect(f.flow.run(action,async()=>{throw Error('User rejected');})).rejects.toThrow();
     expect(f.flow.canAbandon()).toBe(true);expect((await f.flow.abandon()).status).toBe('CANCELLED');expect(f.flow.pendingAction()).toBeNull();

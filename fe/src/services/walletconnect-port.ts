@@ -1,6 +1,7 @@
 import { hash, Keypair, StrKey, Transaction, TransactionBuilder } from '@stellar/stellar-sdk';
 import { TESTNET_PASSPHRASE, type WalletPort, type WalletSession } from './wallet-adapter';
 export const STELLAR_TESTNET_CHAIN='stellar:testnet';
+export interface WalletSigningRequest {id:number;kind:'message'|'transaction';phase:'sending'|'ready';expiresAt:number}
 export interface WcSession {topic:string;expiry:number;namespaces:Record<string,{accounts:string[];methods:string[];events?:string[];chains?:string[]}>}
 export interface WcProvider {
   session?:WcSession;
@@ -21,11 +22,19 @@ export class WalletConnectPort implements WalletPort {
   private cancel?:()=>void;
   private pendingRequest?:symbol;
   private reconnectRequired=false;
+  private signingSequence=0;
+  private handoff?:{token:symbol;method:string;params:Record<string,unknown>;view:WalletSigningRequest};
   get signingRecovery(){return this.reconnectRequired?'reconnect' as const:this.pendingRequest?'pending' as const:null;}
   private listeners=new Set<(session:WalletSession|null)=>void>();
   private bindings:Array<[WcProvider,string,(value:unknown)=>void]>=[];
-  constructor(private factory:()=>Promise<WcProvider>,private onUri:(uri:string|null)=>void) {}
-  private invalidate() {if(this.expiryTimer)clearTimeout(this.expiryTimer);this.topic=null;this.approvedAddress=null;this.onUri(null);for(const cb of this.listeners) cb(null);}
+  constructor(private factory:()=>Promise<WcProvider>,private onUri:(uri:string|null)=>void,private onSigning:(request:WalletSigningRequest|null)=>void=()=>{}) {}
+  private clearHandoff(){this.handoff=undefined;this.onSigning(null);}
+  canOpenSigningRequest(id:number):boolean {
+    const active=this.handoff;
+    if(!active||active.token!==this.pendingRequest||active.view.id!==id||active.view.phase!=='ready'||active.view.expiresAt<=Date.now())return false;
+    try{this.current();return true;}catch{return false;}
+  }
+  private invalidate() {if(this.expiryTimer)clearTimeout(this.expiryTimer);this.topic=null;this.approvedAddress=null;this.clearHandoff();this.onUri(null);for(const cb of this.listeners) cb(null);}
   private account(session:WcSession|undefined):string {
     if(!session || session.expiry*1000<=Date.now()) throw new Error('WalletConnect session expired. Connect again.');
     const namespace=session.namespaces.stellar ?? session.namespaces[STELLAR_TESTNET_CHAIN];
@@ -46,6 +55,14 @@ export class WalletConnectPort implements WalletPort {
   private bind(provider:WcProvider) {
     const on=(name:string,callback:(data:unknown)=>void)=>{provider.on(name,callback);this.bindings.push([provider,name,callback]);};
     on('display_uri',value=>{if(typeof value==='string' && /^wc:[a-f0-9]{64}@2\?/i.test(value)) this.onUri(value);});
+    on('session_request_sent',value=>{
+      const active=this.handoff;
+      if(!active||active.token!==this.pendingRequest||!value||typeof value!=='object')return;
+      const event=value as {topic?:unknown;chainId?:unknown;request?:{method?:unknown;params?:Record<string,unknown>}};
+      const field=active.method==='stellar_signMessage'?'message':'xdr';
+      if(event.topic!==this.topic||event.chainId!==STELLAR_TESTNET_CHAIN||event.request?.method!==active.method||event.request.params?.[field]!==active.params[field])return;
+      active.view={...active.view,phase:'ready'};this.onSigning(active.view);
+    });
     for(const name of ['disconnect','accountsChanged','chainChanged','session_event']) on(name,()=>{if(this.topic) this.invalidate();});
     on('session_delete',value=>{if(this.topic && value && typeof value==='object' && 'topic' in value && value.topic===this.topic) this.invalidate();});
     on('session_update',()=>{if(this.topic) {try {this.current();} catch {this.invalidate();}}});
@@ -81,6 +98,8 @@ export class WalletConnectPort implements WalletPort {
     if(this.reconnectRequired)throw new Error('Mobile wallet signing session requires reconnect');
     if(this.pendingRequest)throw new Error('An unanswered mobile wallet request must finish first');
     const token=Symbol();this.pendingRequest=token;
+    this.handoff={token,method,params,view:{id:++this.signingSequence,kind:method==='stellar_signMessage'?'message':'transaction',phase:'sending',expiresAt:Math.min(this.provider!.session!.expiry*1000,Date.now()+90000)}};
+    this.onSigning(this.handoff.view);
     try {return await provider.request({method,params},STELLAR_TESTNET_CHAIN);}
     catch(error) {
       // A peer JSON-RPC rejection answers the prompt. A local/transport timeout does not prove that it did.
@@ -90,7 +109,7 @@ export class WalletConnectPort implements WalletPort {
       const message=error && typeof error==='object' && 'message' in error && typeof error.message==='string'?error.message:'Mobile wallet rejected the request. Reconnect and try again.';
       throw new Error(message,{cause:error});
     }
-    finally {if(this.pendingRequest===token)this.pendingRequest=undefined;}
+    finally {if(this.pendingRequest===token){this.pendingRequest=undefined;this.clearHandoff();}}
   }
   async signTransaction(xdr:string,options:{address:string;networkPassphrase:string}):Promise<{signedTxXdr:string;signerAddress:string}> {
     const {provider,address}=this.current();

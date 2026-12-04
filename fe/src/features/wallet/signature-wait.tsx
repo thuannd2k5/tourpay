@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import type {SigningRecovery} from '../../services/wallet-adapter';
+import {WalletSignatureHandoff} from './mobile-signature-handoff';
 export function signatureWaitMessage(error:unknown):string|null {
   const text=error instanceof Error?error.message:'';
   if(/prepared transaction too close to expiry/i.test(text))return 'Lượt ký cũ sắp hết hạn nên chưa gửi lên Stellar. Chờ trạng thái chuyển sang “Giao dịch hết hạn”, rồi bấm ký lại để nhận giao dịch mới. Không cần tạo lại yêu cầu chi.';
@@ -30,5 +31,5 @@ export function SignatureRecoveryNotice({recovery,checking,onCheck,onReconnect}:
 }
 export function SignatureWaitControls({waiting,onStop}:{waiting:boolean;onStop:()=>void}) {
   if(!waiting)return null;
-  return <div className="wallet-information-card wallet-notice trip-stack"><p>Đang chờ ví phản hồi ký. Nếu điện thoại chưa hiện yêu cầu, mở Varial và chọn đúng tài khoản đã kết nối. Tự dừng chờ sau tối đa 90 giây.</p><button className="tp-button secondary" type="button" onClick={onStop}>Dừng chờ ký</button><p className="support-text">Dừng chờ không hủy yêu cầu chi trên contract. Giao dịch được giữ để kiểm tra và tiếp tục; phản hồi ký đến muộn không được tự gửi. Nếu ví còn hiện yêu cầu ký cũ, hãy từ chối nó trước khi ký tiếp.</p><Link className="text-link" href="/" onClick={onStop}>Về Ví cá nhân để kết nối lại</Link></div>;
+  return <div className="wallet-information-card wallet-notice trip-stack"><WalletSignatureHandoff kind="transaction"/><p>Đang chờ ví phản hồi ký. Nếu điện thoại chưa hiện yêu cầu, mở Varial và chọn đúng tài khoản đã kết nối. Tự dừng chờ sau tối đa 90 giây.</p><button className="tp-button secondary" type="button" onClick={onStop}>Dừng chờ ký</button><p className="support-text">Dừng chờ không hủy yêu cầu chi trên contract. Giao dịch được giữ để kiểm tra và tiếp tục; phản hồi ký đến muộn không được tự gửi. Nếu ví còn hiện yêu cầu ký cũ, hãy từ chối nó trước khi ký tiếp.</p><Link className="text-link" href="/" onClick={onStop}>Về Ví cá nhân để kết nối lại</Link></div>;
 }

@@ -5,6 +5,8 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import type {FundContext,TripView,ChainAction} from '@tourpay/shared-types';
 import {FundPanel,displayFundAmount} from './fund-panel';
 import {TripDetail} from '../trips/trips-client';
+import {RequestSummary} from '../requests/approval-panel';
+import type {RequestView} from '@tourpay/shared-types';
 const state=vi.hoisted(()=>({address:'owner',wallet:'owner',execute:vi.fn(),busy:false,pendingAction:null as ChainAction|null}));
 vi.mock('../auth/auth-provider',()=>({useAuth:()=>({session:{userId:'u1',address:state.address}})}));
 vi.mock('../wallet/wallet-provider',()=>({useWallet:()=>({session:state.wallet?{address:state.wallet}:null,adapter:{}})}));
@@ -14,6 +16,14 @@ const context=():FundContext=>({contractId:'contract',history:[],fund:{id:'12',o
 function mount(data:FundContext){vi.stubGlobal('fetch',async()=>new Response(JSON.stringify(data)));const client=new QueryClient({defaultOptions:{queries:{retry:false}}});render(<QueryClientProvider client={client}><FundPanel trip={trip}/></QueryClientProvider>);return client;}
 describe('fund actions UI',()=>{
   beforeEach(()=>{state.address='owner';state.wallet='owner';state.execute.mockReset();state.busy=false;state.pendingAction=null;});afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+  it('labels a new Circle USDC fund and contribution without relabelling the legacy fund',async()=>{
+    const data=context();data.assetCode='USDC';data.fund!.assetCode='USDC';const client=mount(data);
+    await screen.findByText('Số dư quỹ · USDC');expect(screen.getByLabelText(/^Số tiền góp · USDC/)).toBeTruthy();expect(screen.queryByText('Số dư quỹ · DEMOUSD')).toBeNull();client.clear();
+  });
+  it('displays the approved asset in a request summary instead of assuming every payment is DEMOUSD',()=>{
+    const request:RequestView={id:'1',fundId:'12',creatorAddress:'owner',token:'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',version:1,state:'APPROVED',input:{recipient:'merchant',amountAtomic:'30000000',allocations:[],memo:'Coffee'},approvalAddresses:[],createdAt:'1',expiresAt:'100',paidAt:null,reason:null,expenseId:null};
+    const view=render(<RequestSummary request={request}/>);expect(screen.getByText('3.00 USDC')).toBeTruthy();view.rerender(<RequestSummary request={{...request,token:'CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5'}}/>);expect(screen.getByText('3.00 DEMOUSD')).toBeTruthy();
+  });
   it('uses authoritative balance and submits only the explicitly entered whole-cent contribution',async()=>{
     const client=mount(context());await screen.findByText('400.00');expect(state.execute).not.toHaveBeenCalled();
     const input=screen.getByLabelText(/^Số tiền góp · DEMOUSD/);await userEvent.clear(input);await userEvent.type(input,'12.35');await userEvent.click(screen.getByRole('button',{name:'Ký góp quỹ'}));

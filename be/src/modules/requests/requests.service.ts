@@ -23,7 +23,7 @@ export class RequestsService {
     if(!Array.isArray(result.value)||result.value.length!==4)throw new ServiceUnavailableException('Chưa xác minh được danh sách yêu cầu');
     const [rawFund,rawRequests,time,count]=result.value;
     if(!Array.isArray(rawRequests)||rawRequests.length>20||typeof time!=='bigint'||time<0n||!Number.isInteger(count)||count<0||count>100)throw new ServiceUnavailableException('Dữ liệu yêu cầu không hợp lệ');
-    const fund=decodeFund(rawFund,context.fund.id,row.owner.walletAddress,result.ledger,d.contractVersion),requests=rawRequests.map(r=>decodeRequest(r,fund.id,d.sacId,fund.memberAddresses,d.contractVersion));
+    const fund=decodeFund(rawFund,context.fund.id,row.owner.walletAddress,result.ledger,d.contractVersion,context.fund.assetCode),requests=rawRequests.map(r=>decodeRequest(r,fund.id,d.sacId,fund.memberAddresses,d.contractVersion));
     await this.funds.project(tripId,fund,d.contractId);
     const latest=await this.db.trip.findUnique({where:{id:tripId},select:{fundSyncedLedger:true}});
     if(latest?.fundSyncedLedger&&BigInt(fund.ledger)<latest.fundSyncedLedger)throw new ServiceUnavailableException('Dữ liệu yêu cầu cũ hơn lần xác nhận trước. Hãy làm mới.');

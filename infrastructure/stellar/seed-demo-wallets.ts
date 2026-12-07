@@ -11,6 +11,7 @@ async function main() {
   if(!address || !StrKey.isValidEd25519PublicKey(address)) throw new Error('Usage: npm run demo:seed -- --wallet G_PUBLIC_ADDRESS');
   await ensureNetwork();
   const config=readDemoConfig();
+  if(config.assetCode==='USDC')throw new Error('USDC belongs to Circle: sign the USDC trustline, then request Stellar Testnet USDC at https://faucet.circle.com/ (currently 20 per address/network every 2 hours). TourPay cannot mint Circle USDC.');
   if(!config.setupComplete) throw new Error('Run demo:setup first');
   existingIdentity(config.identities.distributor!.name,config.identities.distributor!.address);
   await verifyRecordedReceipts(config.transactions,confirmedReceipt);

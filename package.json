@@ -25,6 +25,7 @@
     "db:migrate": "npm run db:migrate --workspace=@tourpay/be",
     "postinstall": "npm run db:generate",
     "demo:setup": "tsx infrastructure/stellar/setup-demo-asset.ts",
+    "usdc:configure": "tsx infrastructure/stellar/configure-usdc.ts",
     "demo:setup:new": "tsx infrastructure/stellar/setup-demo-asset.ts --new-environment",
     "demo:seed": "tsx infrastructure/stellar/seed-demo-wallets.ts",
     "demo:deploy:funds": "tsx infrastructure/stellar/deploy-funds.ts",

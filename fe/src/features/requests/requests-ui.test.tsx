@@ -10,12 +10,12 @@ const request:RequestView={id:'1',fundId:'12',creatorAddress:members[0]!,token:'
 afterEach(cleanup);
 describe('request form and approval controls',()=>{
   it('splits 10.00 into 3.34/3.33/3.33 in fixed member order before opening a signing review',async()=>{
-    const review=vi.fn();render(<RequestForm members={members} onReview={review} onCancel={()=>{}}/>);
+    const review=vi.fn();render(<RequestForm assetCode="DEMOUSD" members={members} onReview={review} onCancel={()=>{}}/>);
     await userEvent.type(screen.getByLabelText('Người nhận'),members[2]!);await userEvent.clear(screen.getByLabelText('Số tiền · DEMOUSD'));await userEvent.type(screen.getByLabelText('Số tiền · DEMOUSD'),'10.00');await userEvent.click(screen.getByRole('button',{name:'Xem lại yêu cầu'}));
     expect(review).toHaveBeenCalledWith(expect.objectContaining({amountAtomic:'100000000',allocations:request.input.allocations}));
   });
   it('preserves custom revision amounts and blocks a changed total until allocations match',async()=>{
-    const review=vi.fn();render(<RequestForm members={members} initial={request} onReview={review} onCancel={()=>{}}/>);
+    const review=vi.fn();render(<RequestForm assetCode="DEMOUSD" members={members} initial={request} onReview={review} onCancel={()=>{}}/>);
     await userEvent.clear(screen.getByLabelText('Số tiền · DEMOUSD'));await userEvent.type(screen.getByLabelText('Số tiền · DEMOUSD'),'11.00');await userEvent.click(screen.getByRole('button',{name:'Xem lại yêu cầu'}));await screen.findByRole('alert');expect(review).not.toHaveBeenCalled();
   });
   it('gives the creator cancel/edit controls, without a self-approval control',()=>{

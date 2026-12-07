@@ -22,6 +22,7 @@ async function main() {
     config={network:'testnet',networkPassphrase:Networks.TESTNET,rpcUrl:'https://soroban-testnet.stellar.org',horizonUrl:'https://horizon-testnet.stellar.org',assetCode:'DEMOUSD',issuer,sacId:new Asset('DEMOUSD',issuer).contractId(Networks.TESTNET),environmentId,identities,transactions:{},setupComplete:false};
     save(config);
   }
+  if(config.assetCode!=='DEMOUSD')throw new Error('Active asset is USDC. Do not issue a replacement token; use Circle Faucet and the recorded USDC deployment.');
   if(config.networkPassphrase!==Networks.TESTNET || !StrKey.isValidEd25519PublicKey(config.issuer)) throw new Error('Invalid demo configuration');
   const asset=new Asset('DEMOUSD',config.issuer);
   if(config.sacId!==asset.contractId(Networks.TESTNET)) throw new Error('Asset/SAC identity mismatch');

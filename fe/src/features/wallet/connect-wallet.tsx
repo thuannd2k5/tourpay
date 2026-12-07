@@ -48,7 +48,7 @@ export function ConnectWallet() {
       </div>}
       {connectionFailed?<div className="wallet-information-card wallet-notice" role="alert"><h3>Kết nối chưa hoàn tất</h3><p>{message(error)}</p></div>:<><div className="wallet-information-card">
         {session?<><p className="connection-status">Đã kết nối{method==='walletconnect'?' · Ví điện thoại':''}</p><p className="public-address">{session.address}</p></>:null}
-        <div className="wallet-network-row"><div className="network-label"><span/> Stellar Testnet</div>{!session&&<span className="asset-label">DEMOUSD</span>}</div>
+        <div className="wallet-network-row"><div className="network-label"><span/> Stellar Testnet</div>{!session&&<span className="asset-label">USDC</span>}</div>
       </div>
       <div className="wallet-information-card wallet-notice">
         <h3>{session?'Bạn kiểm soát mọi giao dịch':'Không yêu cầu khóa bí mật'}</h3>
@@ -72,6 +72,7 @@ function WalletActions({address}:{address:string}) {
   const auth=useAuth();
   const config=useQuery({queryKey:['demo-config'],queryFn:readDemoConfig,retry:false});
   const balances=useQuery({queryKey:['wallet',address,'balances'],queryFn:()=>readBalances(address),retry:1,retryDelay:1000});
+  const assetCode=config.data?.assetCode??'USDC',assetBalance=balances.data?.assetBalance??balances.data?.demoUsdBalance??'0';
   const transaction=useTransaction(address,adapter,auth.session?.address===address);
   const [localError,setLocalError]=useState<unknown>(null);
   const view=transaction.view;
@@ -86,9 +87,9 @@ function WalletActions({address}:{address:string}) {
   };
   return <section className="tp-card actions-card"><div className="section-heading"><h2>Ví Testnet</h2><button className="text-link" disabled={balances.isFetching} onClick={()=>void Promise.all([balances.refetch(),config.refetch(),transaction.refresh()])}>Làm mới</button></div>
     <SignatureRecoveryNotice recovery={transaction.waitingForSignature||auth.busy?null:transaction.walletRecovery} checking={transaction.checking} onCheck={()=>void transaction.refresh()} onReconnect={()=>adapter.disconnect()}/>
-    {balances.isPending?<p className="description">Đang đọc số dư…</p>:balances.error?<p role="alert" className="tp-error">{message(balances.error)}</p>:<><div className="balance-panel"><p>Số dư DEMOUSD</p><strong>{balances.data?.demoUsdBalance ?? '0'}</strong><small>{balances.data?.xlmBalance ?? '0'} XLM · dùng cho phí mạng</small></div>
+    {balances.isPending?<p className="description">Đang đọc số dư…</p>:balances.error?<p role="alert" className="tp-error">{message(balances.error)}</p>:<><div className="balance-panel"><p>Số dư {assetCode}</p><strong>{assetBalance}</strong><small>{balances.data?.xlmBalance ?? '0'} XLM · dùng cho phí mạng</small></div>
       {!balances.data?.funded && <p className="tp-error">Ví chưa có XLM Testnet. Hãy cấp XLM thử trước khi ký giao dịch.</p>}
-      {config.isPending?<p>Đang tải thông tin tài sản…</p>:!config.data?.ready?<p role="alert" className="tp-error">Chưa tải được cấu hình DEMOUSD. Hãy kiểm tra API và thiết lập Testnet.</p>:!balances.data?.trustline?<><h3>Thêm DEMOUSD vào ví</h3><p className="description">Xác nhận trustline trong ví để nhận tài sản thử nghiệm.</p><button className="tp-button primary" disabled={blocked || !balances.data?.funded || !!transaction.pendingAction} onClick={()=>void execute('trustline')}>Cho phép nhận DEMOUSD</button></>:<><h3>Gửi thử đến cửa hàng</h3><p className="description">Chuyển <strong>1 DEMOUSD</strong> từ ví cá nhân đến ví cửa hàng demo.</p><details className="recipient-details"><summary>Xem địa chỉ nhận</summary><p className="public-address">{config.data.merchantAddress}</p></details><button className="tp-button primary" disabled={blocked || !!transaction.pendingAction || !balances.data?.funded || Number(balances.data?.demoUsdBalance ?? '0')<1} onClick={()=>void execute('transfer')}>Ký và gửi 1 DEMOUSD</button>{balances.data?.demoUsdBalance==='0.0000000' && <p className="support-text">Đã có trustline. Hãy nhận DEMOUSD từ bộ cấp token của dự án rồi làm mới số dư.</p>}</>}
+      {config.isPending?<p>Đang tải thông tin tài sản…</p>:!config.data?.ready?<p role="alert" className="tp-error">Chưa tải được cấu hình {assetCode}. Hãy kiểm tra API và thiết lập Testnet.</p>:!balances.data?.trustline?<><h3>Thêm {assetCode} vào ví</h3><p className="description">Xác nhận trustline trong ví để nhận tài sản thử nghiệm.</p><button className="tp-button primary" disabled={blocked || !balances.data?.funded || !!transaction.pendingAction} onClick={()=>void execute('trustline')}>Cho phép nhận {assetCode}</button></>:<><h3>Gửi thử đến cửa hàng</h3><p className="description">Chuyển <strong>1 {assetCode}</strong> từ ví cá nhân đến ví cửa hàng demo.</p><details className="recipient-details"><summary>Xem địa chỉ nhận</summary><p className="public-address">{config.data.merchantAddress}</p></details><button className="tp-button primary" disabled={blocked || !!transaction.pendingAction || !balances.data?.funded || Number(assetBalance)<1} onClick={()=>void execute('transfer')}>Ký và gửi 1 {assetCode}</button>{Number(assetBalance)===0 && <p className="support-text">Đã có trustline. Hãy nhận {assetCode} rồi làm mới số dư. {assetCode==='USDC'&&<a className="text-link" href="https://faucet.circle.com/" target="_blank" rel="noreferrer">Nhận USDC Testnet từ Circle ↗</a>}</p>}</>}
     </>}
     <div aria-live="polite" className="transaction-status">
       {transaction.busy && <p>Đang xử lý… Hãy kiểm tra cửa sổ ví nếu có yêu cầu ký.</p>}

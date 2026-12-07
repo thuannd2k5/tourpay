@@ -1,6 +1,6 @@
 import type {FundDetail} from '@tourpay/shared-types';
 import {StrKey} from '@stellar/stellar-sdk';
-export function decodeFund(value:unknown,id:string,owner:string,ledger:number,version=2):FundDetail {
+export function decodeFund(value:unknown,id:string,owner:string,ledger:number,version=2,assetCode?:import('@tourpay/shared-types').AssetCode):FundDetail {
   const invalid=()=>{throw new Error('Invalid on-chain fund accounting');};
   if(!value||typeof value!=='object')return invalid();
   const f=value as Record<string,unknown>,addresses=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(a=>typeof a==='string'&&(StrKey.isValidEd25519PublicKey(a)||StrKey.isValidContract(a)))&&new Set(v).size===v.length;
@@ -21,5 +21,5 @@ export function decodeFund(value:unknown,id:string,owner:string,ledger:number,ve
   const outstanding=version>=4?f.outstanding:0n;if(!amount(outstanding))return invalid();
   const deposits=version>=6?f.settlement_deposits:0n,refunds=version>=6?f.settlement_refunds:0n;if(!amount(deposits)||!amount(refunds)||(state==='Active'||state==='Draft')&&(deposits!==0n||refunds!==0n)||(state==='Settling'||state==='Closed')&&(f.reserved!==0n||outstanding!==0n)||state==='Closed'&&f.balance!==0n)return invalid();
   if(sum+outstanding+deposits!==f.balance+spent+refunds||(state==='Draft'&&(sum!==0n||f.reserved!==0n)))return invalid();
-  return {...(version>=4?{outstandingAtomic:outstanding.toString()}:{}),...(version>=6?{settlementDepositsAtomic:deposits.toString(),settlementRefundsAtomic:refunds.toString()}:{}),id,ownerAddress:owner,state:({Draft:'DRAFT',Active:'ACTIVE',Settling:'SETTLING',Closed:'CLOSED'} as const)[state as 'Draft'|'Active'|'Settling'|'Closed'],memberAddresses:members,invitedAddresses:f.invited,contributions,balanceAtomic:f.balance.toString(),reservedAtomic:f.reserved.toString(),ledger:String(ledger),expenses,spentAtomic:spent.toString(),availableAtomic:(f.balance-f.reserved).toString()};
+  return {...(assetCode?{assetCode}:{}),...(version>=4?{outstandingAtomic:outstanding.toString()}:{}),...(version>=6?{settlementDepositsAtomic:deposits.toString(),settlementRefundsAtomic:refunds.toString()}:{}),id,ownerAddress:owner,state:({Draft:'DRAFT',Active:'ACTIVE',Settling:'SETTLING',Closed:'CLOSED'} as const)[state as 'Draft'|'Active'|'Settling'|'Closed'],memberAddresses:members,invitedAddresses:f.invited,contributions,balanceAtomic:f.balance.toString(),reservedAtomic:f.reserved.toString(),ledger:String(ledger),expenses,spentAtomic:spent.toString(),availableAtomic:(f.balance-f.reserved).toString()};
 }

@@ -1,4 +1,5 @@
 export * from './money';
+export * from './assets';
 export * from './signing';
 export * from './funds';
 export * from './requests';

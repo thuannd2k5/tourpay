@@ -2,20 +2,23 @@ import { createHash } from 'node:crypto';
 import { existsSync,readFileSync,mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Address,Contract,Networks,Operation,TransactionBuilder,nativeToScVal,rpc,scValToNative } from '@stellar/stellar-sdk';
-import { readDemoConfig } from './demo-config';
+import { readDemoConfig,USDC_CONFIG_PATH,PUBLIC_CONFIG_PATH } from './demo-config';
+import {validateAssetConfig} from '../../be/src/blockchain/asset-config';
 import { cli,ensureNetwork,existingIdentity,keyDirectory,rpcServer,submitOnce } from './operator';
 import { withOperatorLock,writeJsonAtomic } from './operator-state';
 const output=resolve('infrastructure/stellar/fund-deployment.json');
 async function main(){
   await ensureNetwork();
-  const demo=readDemoConfig(),source=demo.identities.distributor!;
+  const assetFlag=process.argv.indexOf('--asset'),requested=assetFlag>=0?process.argv[assetFlag+1]:undefined;
+  if(requested&&requested!=='USDC')throw Error('Only an explicit USDC candidate is supported');
+  const demo=requested==='USDC'?readDemoConfig(USDC_CONFIG_PATH):readDemoConfig(),source=demo.identities.distributor!;validateAssetConfig(demo);
   if(!demo.setupComplete)throw new Error('Set up the DEMOUSD environment first');
   existingIdentity(source.name,source.address);
   const wasm=readFileSync(resolve('target/wasm32v1-none/release/tourpay.wasm'));
   const wasmHash=createHash('sha256').update(wasm).digest('hex');
   const previous=existsSync(output)?JSON.parse(readFileSync(output,'utf8')) as {revision:string;wasmHash:string;contractId:string}:null;
   const flag=process.argv.indexOf('--revision'),explicit=flag>=0?process.argv[flag+1]:process.argv[2],revision=explicit??previous?.revision,activate=process.argv.includes('--activate')||process.argv.includes('activate');
-  if(!revision||!/^(m3-funds|m4-spending|m5-reimbursements|m6-qr|m7-settlements)-v[1-9]\d*$/.test(revision))throw new Error('Supply an explicit --revision m7-settlements-v1');
+  if(!revision||!/^(m3-funds|m4-spending|m5-reimbursements|m6-qr|m7-settlements)(-usdc)?-v[1-9]\d*$/.test(revision)||revision.includes('-usdc-')!==(demo.assetCode==='USDC'))throw new Error('Supply an explicit revision matching the selected asset');
   if(!explicit&&previous?.wasmHash!==wasmHash)throw new Error('Wasm changed: deploy an explicit new revision; never replace a contract holding funds');
   const directory=resolve('infrastructure/stellar/fund-deployments');mkdirSync(directory,{recursive:true});
   if(previous){const oldPath=resolve(directory,`${previous.revision}.json`);if(existsSync(oldPath)){const saved=JSON.parse(readFileSync(oldPath,'utf8')) as typeof previous;if(saved?.contractId!==previous.contractId||saved.wasmHash!==previous.wasmHash)throw new Error('Conflicting archived deployment');}else writeJsonAtomic(oldPath,previous);}
@@ -38,7 +41,7 @@ async function main(){
   const expectedVersion=revision.startsWith('m7-')?6:revision.startsWith('m6-')?5:revision.startsWith('m5-')?4:revision.startsWith('m4-')?3:2;if(contractVersion!==expectedVersion)throw new Error('Contract ABI version does not match the named revision');
   const receipt=await rpcServer.getTransaction(deployHash);
   if(receipt.status!=='SUCCESS')throw new Error('Deployment receipt is not confirmed');
-  const value={network:'testnet',revision,contractVersion,contractId,assetCode:'DEMOUSD',sacId:demo.sacId,wasmHash,deployer:source.address,salt:salt.toString('hex'),uploadHash,deployHash,deployLedger:receipt.ledger};
-  writeJsonAtomic(target,value);if(activate||!previous||previous.contractId===contractId)writeJsonAtomic(output,value);console.log(JSON.stringify({...value,active:activate||!previous||previous.contractId===contractId}));
+  const value={network:'testnet',revision,contractVersion,contractId,assetCode:demo.assetCode,sacId:demo.sacId,wasmHash,deployer:source.address,salt:salt.toString('hex'),uploadHash,deployHash,deployLedger:receipt.ledger};
+  writeJsonAtomic(target,value);if(activate||!previous||previous.contractId===contractId){writeJsonAtomic(output,value);if(requested==='USDC')writeJsonAtomic(PUBLIC_CONFIG_PATH,demo);}console.log(JSON.stringify({...value,active:activate||!previous||previous.contractId===contractId}));
 }
 void withOperatorLock(keyDirectory,main).catch(error=>{console.error(error instanceof Error?error.message:'Fund deployment failed');process.exitCode=1;});

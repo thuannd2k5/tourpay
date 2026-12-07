@@ -36,7 +36,9 @@ npm run dev:fe
 
 Mở [http://localhost:3000](http://localhost:3000) để kết nối ví Testnet. Trang kiểm tra nền tảng chuyển tới [http://localhost:3000/dev/health](http://localhost:3000/dev/health), phải hiển thị API `ready`, database `connected`. Health liveness: [http://localhost:3001/health](http://localhost:3001/health); readiness: [http://localhost:3001/health/ready](http://localhost:3001/health/ready).
 
-Môi trường DEMOUSD được tạo/cấp bằng CLI vận hành, tách khỏi BE:
+Tài sản hiện tại cho quỹ mới là **USDC Circle trên Stellar Testnet**. Mở [hướng dẫn USDC](docs/runbooks/usdc-testnet.md): từng ví tự ký **Cho phép nhận USDC**, nhận token ở [Circle Faucet](https://faucet.circle.com/), rồi tạo chuyến đi mới. DEMOUSD cũ và USDC là hai tài sản riêng; số dư/lịch sử quỹ cũ không được đổi tên hoặc quy đổi. `demo:seed` không phát hành được USDC và sẽ hướng dẫn dùng faucet.
+
+Các lệnh DEMOUSD dưới đây dành cho môi trường demo legacy, được tạo/cấp bằng CLI vận hành, tách khỏi BE:
 
 ```powershell
 npm run demo:setup

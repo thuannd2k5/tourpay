@@ -1,0 +1,41 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "assetCode": "USDC",
+  "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "sacId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "environmentId": "16b4bdfe-usdc",
+  "identities": {
+    "distributor": {
+      "name": "tourpay-16b4bdfe-distributor",
+      "address": "GBUJWGAU5IQPCZWNX7AAX36VATYCGQ5UGI6ZS6DUZO46G334RZJRSVKW"
+    },
+    "an": {
+      "name": "tourpay-16b4bdfe-an",
+      "address": "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA"
+    },
+    "linh": {
+      "name": "tourpay-16b4bdfe-linh",
+      "address": "GAAP7MQPXXPDLUBUQ7NBHPTJX633O34QHU73UMFMEHP5D3CYZDQQVX6X"
+    },
+    "minh": {
+      "name": "tourpay-16b4bdfe-minh",
+      "address": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN"
+    },
+    "vy": {
+      "name": "tourpay-16b4bdfe-vy",
+      "address": "GBDA3BBCENW2N2LJDNNZGMXP45SO6OAAPLL5WUJAE6QZDWJWNFMDAXJ6"
+    },
+    "merchant": {
+      "name": "tourpay-16b4bdfe-merchant",
+      "address": "GAKEY7JIZWKIFGHFBTZDCJQHLS2XY7KXZBOGUKDHN2LQNNZ2JJENXJKF"
+    }
+  },
+  "transactions": {
+    "16b4bdfe-usdc-trust-distributor": "689e908b93e5b2d613698f878d615ffaab3d22792bd89e546fd3c0e4b47964c0",
+    "16b4bdfe-usdc-trust-merchant": "691a7ebbb4b58dd5e38e9defcb7725236f0ab5a89aa36f70debde2fb6c5433f3"
+  },
+  "setupComplete": true
+}

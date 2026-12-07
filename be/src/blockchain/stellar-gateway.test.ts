@@ -1,10 +1,23 @@
 import 'reflect-metadata';
 import {describe,it,expect,vi} from 'vitest';
-import {Account,Contract,Keypair,Networks,SorobanDataBuilder,TransactionBuilder,xdr,nativeToScVal,StrKey} from '@stellar/stellar-sdk';
+import {Asset,Account,Contract,Keypair,Networks,SorobanDataBuilder,TransactionBuilder,xdr,nativeToScVal,StrKey} from '@stellar/stellar-sdk';
 import {StellarGateway} from './stellar-gateway';
 const actor=Keypair.random().publicKey();
 const config={host:'127.0.0.1',port:3001,databaseUrl:'postgresql://localhost/test',feOrigin:'http://localhost:3000',networkPassphrase:Networks.TESTNET,rpcUrl:'https://soroban-testnet.stellar.org'};
 const contract='CB4FRAPOQGMPP7VNJZ2QWHYRFPB5HPAGITQSTREDI7FMOWYGNUO3I4LZ';
+describe('Circle USDC wallet operations',()=>{
+ const issuer='GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',sacId='CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
+ const gateway=()=>new StellarGateway(config,{get:()=>({ready:true,assetCode:'USDC',networkPassphrase:Networks.TESTNET,issuer,sacId,merchantAddress:actor})});
+ it('builds permission for the Circle asset, not a DEMOUSD asset under the Circle issuer',async()=>{
+  const g=gateway();Object.assign(g,{server:{getNetwork:async()=>({passphrase:Networks.TESTNET}),getAccount:async()=>new Account(actor,'1')}});
+  const tx=await g.prepare(actor,{action:'ADD_TRUSTLINE',input:{}}),op=tx.operations[0]!;
+  expect(op.type).toBe('changeTrust');if(op.type==='changeTrust'&&op.line instanceof Asset){expect(op.line.code).toBe('USDC');expect(op.line.issuer).toBe(issuer);}
+ });
+ it('reads only Circle USDC when the account also holds DEMOUSD and another USDC',async()=>{
+  const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(JSON.stringify({balances:[{asset_type:'native',balance:'9999.0000000'},{asset_type:'credit_alphanum4',asset_code:'USDC',asset_issuer:actor,balance:'500.0000000'},{asset_type:'credit_alphanum12',asset_code:'DEMOUSD',asset_issuer:issuer,balance:'1000.0000000'},{asset_type:'credit_alphanum4',asset_code:'USDC',asset_issuer:issuer,balance:'20.0000000'}]})));
+  try{expect(await gateway().balances(actor)).toMatchObject({trustline:true,assetCode:'USDC',assetBalance:'20.0000000'});}finally{fetcher.mockRestore();}
+ });
+});
 function preflightFixture(){
   const data=new SorobanDataBuilder().setResources(10000,1000,1000).setResourceFee('10000');
   const tx=new TransactionBuilder(new Account(actor,'1'),{fee:'10100',networkPassphrase:Networks.TESTNET}).addOperation(new Contract(contract).call('test')).setSorobanData(data.build()).setTimeout(180).build();
@@ -14,11 +27,32 @@ function preflightFixture(){
   return {gateway,tx,simulation};
 }
 describe('signed envelope preflight',()=>{
+  it('budgets the assembled authorization before asking for a signature, so an unchanged payment passes preflight',async()=>{
+    const {gateway,simulation}=preflightFixture();
+    const simulateTransaction=vi.fn(async(tx:import('@stellar/stellar-sdk').Transaction)=>{
+      const op=tx.operations[0]!;if(op.type!=='invokeHostFunction'||op.func.type!=='hostFunctionTypeInvokeContract')throw Error('Expected contract call');
+      const enforced=(op.auth?.length??0)>0;
+      const auth=new xdr.SorobanAuthorizationEntry({credentials:xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),rootInvocation:new xdr.SorobanAuthorizedInvocation({function:xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(op.func.invokeContract),subInvocations:[]})});
+      return {...simulation,transactionData:new SorobanDataBuilder().setResources(enforced?2756073:2750905,116,3420).setResourceFee(enforced?'36489':'36488'),minResourceFee:enforced?'36489':'36488',result:{auth:[auth],retval:nativeToScVal(null)}};
+    });
+    Object.assign(gateway,{server:{getNetwork:async()=>({passphrase:Networks.TESTNET}),getAccount:async()=>new Account(actor,'1'),simulateTransaction}});
+    const prepared=await gateway.prepare(actor,{action:'EXECUTE_REQUEST',input:{tripId:'trip',fundId:'1',contractId:contract,requestId:'1',expectedVersion:1}}),before=prepared.toXDR();
+    await expect(gateway.preflight(prepared)).resolves.toBeUndefined();
+    expect(prepared.toXDR()).toBe(before);
+    const envelope=prepared.toEnvelope();if(envelope.type!=='envelopeTypeTx'||envelope.v1.tx.ext.type!=='sorobanData')throw Error('Expected Soroban transaction');
+    expect(envelope.v1.tx.ext.sorobanData.resources.instructions).toBe(2756073);
+  });
   it('asks RPC to calculate an instruction allowance and its fee before signing',async()=>{
     const {gateway,simulation}=preflightFixture(),simulateTransaction=vi.fn(async()=>simulation);
     Object.assign(gateway,{server:{getNetwork:async()=>({passphrase:Networks.TESTNET}),getAccount:async()=>new Account(actor,'1'),simulateTransaction}});
     await gateway.prepare(actor,{action:'APPROVE_REQUEST',input:{tripId:'trip',fundId:'1',contractId:contract,requestId:'1',expectedVersion:1}});
     expect(simulateTransaction).toHaveBeenCalledWith(expect.anything(),{cpuInstructions:100000});
+  });
+  it('does not return an envelope when authorization enforcement fails during preparation',async()=>{
+    const {gateway,simulation}=preflightFixture();
+    const simulateTransaction=vi.fn().mockResolvedValueOnce(simulation).mockResolvedValueOnce({_parsed:true,latestLedger:1,error:'authorization changed'});
+    Object.assign(gateway,{server:{getNetwork:async()=>({passphrase:Networks.TESTNET}),getAccount:async()=>new Account(actor,'1'),simulateTransaction}});
+    await expect(gateway.prepare(actor,{action:'EXECUTE_REQUEST',input:{tripId:'trip',fundId:'1',contractId:contract,requestId:'1',expectedVersion:1}})).rejects.toMatchObject({status:400});
   });
   it('accepts a sufficient budget without modifying the signed transaction',async()=>{
     const {gateway,tx}=preflightFixture(),before=tx.toXDR();await gateway.preflight(tx);expect(tx.toXDR()).toBe(before);

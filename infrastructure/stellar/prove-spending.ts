@@ -4,13 +4,13 @@ import {resolve} from 'node:path';
 import {Asset,Contract,Networks,TransactionBuilder,nativeToScVal,rpc,scValToNative} from '@stellar/stellar-sdk';
 import type {RequestAction} from '@tourpay/shared-types';
 import {requestCall} from '../../be/src/blockchain/request-call';
-import {readDemoConfig} from './demo-config';
+import {readConfigForAsset} from './demo-config';
 import {balance,ensureNetwork,existingIdentity,keyDirectory,rpcServer,submitOnce} from './operator';
 import {withOperatorLock,writeJsonAtomic} from './operator-state';
 async function main(){
-  await ensureNetwork();const demo=readDemoConfig();
+  await ensureNetwork();
   const deploymentPath=process.argv[2]??'infrastructure/stellar/fund-deployments/m4-spending-v1.json';
-  const d=JSON.parse(readFileSync(resolve(deploymentPath),'utf8')) as {network:string;contractVersion:number;contractId:string;sacId:string;wasmHash:string;revision:string};
+  const d=JSON.parse(readFileSync(resolve(deploymentPath),'utf8')) as {network:string;contractVersion:number;contractId:string;sacId:string;wasmHash:string;revision:string};const demo=readConfigForAsset(d.sacId);
   if(d.network!=='testnet'||d.contractVersion!==3||d.sacId!==demo.sacId)throw new Error('Untrusted spending deployment');
   const canonical=JSON.parse(readFileSync(resolve('infrastructure/stellar/fund-deployments',d.revision+'.json'),'utf8'));if(canonical.contractId!==d.contractId||canonical.wasmHash!==d.wasmHash||canonical.sacId!==d.sacId)throw Error('Deployment does not match archived registry');
   const contract=new Contract(d.contractId),entry=(await rpcServer.getLedgerEntries(contract.getFootprint())).entries[0]?.val;
@@ -33,7 +33,7 @@ async function main(){
   await request('request',owner,{action:'CREATE_REQUEST',input:{...input,request:{recipient:merchant.address,amountAtomic:'1200000000',allocations:people.map(p=>({memberAddress:p.address,amountAtomic:'300000000'})),memo:'Khách sạn demo'}}});
   await request('approve-1',people[1]!,{action:'APPROVE_REQUEST',input:{...input,expectedVersion:1}});
   await request('approve-2',people[2]!,{action:'APPROVE_REQUEST',input:{...input,expectedVersion:1}});
-  const asset=new Asset('DEMOUSD',demo.issuer),journal=resolve(keyDirectory,'tourpay-journal'),baselinePath=resolve(journal,`${prefix}-merchant-before.json`);
+  const asset=new Asset(demo.assetCode,demo.issuer),journal=resolve(keyDirectory,'tourpay-journal'),baselinePath=resolve(journal,`${prefix}-merchant-before.json`);
   if(!existsSync(baselinePath)){
     if(existsSync(resolve(journal,`${prefix}-pay.json`)))throw new Error('Payment journal exists without baseline; inspect existing receipt before continuing');
     writeJsonAtomic(baselinePath,{balance:await balance(merchant.address,asset)});

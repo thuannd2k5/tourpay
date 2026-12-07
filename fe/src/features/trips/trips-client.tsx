@@ -30,7 +30,7 @@ export function TripForm({initial,onSaved,onCancel}:{initial?:TripView;onSaved:(
     <label className="trip-field">Tên chuyến đi<input value={input.name} onChange={field('name')} required minLength={3} maxLength={80} placeholder="Bangkok cùng hội bạn"/></label>
     <label className="trip-field">Điểm đến<input value={input.destination} onChange={field('destination')} maxLength={120} placeholder="Bangkok, Thái Lan"/></label>
     <div className="trip-date-fields"><label className="trip-field">Ngày đi<input type="date" value={input.startDate} onChange={field('startDate')} required={!!input.endDate}/></label><label className="trip-field">Ngày về<input type="date" value={input.endDate} onChange={field('endDate')} min={input.startDate} required={!!input.startDate}/></label></div>
-    <label className="trip-field">Mức góp dự kiến / người<input inputMode="decimal" value={input.suggestedContribution} onChange={field('suggestedContribution')} placeholder="100.00"/><small>DEMOUSD · Mỗi thành viên có thể góp khác nhau.</small></label>
+    <label className="trip-field">Mức góp dự kiến / người<input inputMode="decimal" value={input.suggestedContribution} onChange={field('suggestedContribution')} placeholder="100.00"/><small>USDC (quỹ mới) · Mỗi thành viên có thể góp khác nhau.</small></label>
     <label className="trip-field">Mô tả<textarea value={input.description} onChange={field('description')} maxLength={1000} rows={2} placeholder="Kế hoạch cho chuyến đi…"/></label>
     <div className="wallet-information-card wallet-notice"><h3>Nguyên tắc của quỹ</h3><p>Quỹ cần 3–10 thành viên xác nhận tham gia trước khi kích hoạt. Danh sách sẽ được khóa trước khi góp tiền.</p></div>
     {save.error&&<p role="alert" className="tp-error">{errorText(save.error)}</p>}

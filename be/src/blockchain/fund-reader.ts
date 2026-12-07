@@ -7,6 +7,8 @@ import {APP_CONFIG} from '../config/config.module';
 import type {AppConfig} from '../config/env';
 import {DemoConfigService} from './demo-config.service';
 import {decodeFund} from './fund-decoder';
+import {readLegacyAsset} from './asset-config';
+import {TESTNET_USDC} from '@tourpay/shared-types';
 import {deploymentRegistry,type FundDeployment} from './deployment-registry';
 @Injectable()
 export class FundReader {
@@ -16,7 +18,7 @@ export class FundReader {
     try{
       const root=resolve(__dirname,'../../../infrastructure/stellar'),history=resolve(root,'fund-deployments');
       const current=JSON.parse(readFileSync(resolve(root,'fund-deployment.json'),'utf8'));
-      return deploymentRegistry(current,existsSync(history)?readdirSync(history).filter(n=>/^[a-z0-9-]+\.json$/.test(n)).map(n=>JSON.parse(readFileSync(resolve(history,n),'utf8'))):[],this.demo.get().sacId??'',this.config.contractId);
+      return deploymentRegistry(current,existsSync(history)?readdirSync(history).filter(n=>/^[a-z0-9-]+\.json$/.test(n)).map(n=>JSON.parse(readFileSync(resolve(history,n),'utf8'))):[],this.demo.get().sacId??'',this.config.contractId,readLegacyAsset()?.sacId);
     }catch{throw new ServiceUnavailableException('Chưa xác minh được cấu hình contract quỹ Testnet');}
   }
   deployment(id?:string):FundDeployment {const entries=this.deployments(),d=id?entries.find(d=>d.contractId===id):entries[0];if(!d)throw new ServiceUnavailableException('Contract chưa được đăng ký');return d;}
@@ -35,7 +37,7 @@ export class FundReader {
       if(entry?.type!=='contractData'||entry.contractData.val.type!=='scvContractInstance'||entry.contractData.val.instance.executable.type!=='contractExecutableWasm'||Buffer.from(entry.contractData.val.instance.executable.wasmHash.value).toString('hex')!==d.wasmHash)throw new Error('Unverified executable');
       if((await this.query(owner,'asset',[],d.contractId)).value!==d.sacId)throw new Error('Wrong fund asset');
       const result=await this.query(owner,'find_fund',[nativeToScVal(BigInt(id),{type:'u64'})],d.contractId);
-      return result.value===null?null:decodeFund(result.value,id,owner,result.ledger,d.contractVersion);
+      return result.value===null?null:decodeFund(result.value,id,owner,result.ledger,d.contractVersion,d.sacId===TESTNET_USDC.sacId?'USDC':'DEMOUSD');
     }catch{throw new ServiceUnavailableException('Chưa đọc được quỹ từ Stellar. Không có giao dịch mới nào được tạo.');}
   }
 }

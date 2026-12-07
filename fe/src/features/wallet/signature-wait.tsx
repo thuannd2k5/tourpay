@@ -5,7 +5,7 @@ import {WalletSignatureHandoff} from './mobile-signature-handoff';
 export function signatureWaitMessage(error:unknown):string|null {
   const text=error instanceof Error?error.message:'';
   if(/prepared transaction too close to expiry/i.test(text))return 'Lượt ký cũ sắp hết hạn nên chưa gửi lên Stellar. Chờ trạng thái chuyển sang “Giao dịch hết hạn”, rồi bấm ký lại để nhận giao dịch mới. Không cần tạo lại yêu cầu chi.';
-  if(/prepared transaction stale/i.test(text))return 'Trạng thái quỹ đã thay đổi nên bản giao dịch cũ không còn phù hợp. Chưa gửi lên Stellar; chờ lượt ký cũ hết hạn rồi bấm ký lại. Không cần tạo lại yêu cầu chi.';
+  if(/prepared transaction stale/i.test(text))return 'Bản giao dịch đã ký không còn đáp ứng yêu cầu thực thi hiện tại. Chưa gửi lên Stellar. Bỏ lượt ký chưa gửi hoặc chờ hết hạn, rồi ký lại cùng yêu cầu chi nếu yêu cầu vẫn còn hiệu lực.';
   if(/unanswered mobile wallet request/i.test(text))return 'Varial còn giữ yêu cầu ký trước. Đóng hẳn rồi mở lại ví, bấm Cancel/Từ chối ở hộp ký cũ, sau đó kiểm tra lại trên TourPay.';
   if(/mobile wallet signing session requires reconnect/i.test(text))return 'Phiên ký chưa được xác nhận đã kết thúc. Hãy ngắt phiên cũ và kết nối WalletConnect mới trước khi ký tiếp.';
   if(/signature wait stopped/i.test(text))return 'Đã dừng chờ phản hồi ký. Chữ ký trả về muộn không được tự gửi. Hãy xử lý yêu cầu ký cũ theo hướng dẫn khôi phục trước khi ký tiếp.';

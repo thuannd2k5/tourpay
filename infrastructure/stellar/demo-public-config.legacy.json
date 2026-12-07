@@ -1,0 +1,62 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "assetCode": "DEMOUSD",
+  "issuer": "GBARAAIZEJG2CVJUNTQVZBZT7X3RFX2SGPTABY35YWQNRHAXL7TUNZ5M",
+  "sacId": "CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5",
+  "environmentId": "16b4bdfe",
+  "identities": {
+    "issuer": {
+      "name": "tourpay-16b4bdfe-issuer",
+      "address": "GBARAAIZEJG2CVJUNTQVZBZT7X3RFX2SGPTABY35YWQNRHAXL7TUNZ5M"
+    },
+    "distributor": {
+      "name": "tourpay-16b4bdfe-distributor",
+      "address": "GBUJWGAU5IQPCZWNX7AAX36VATYCGQ5UGI6ZS6DUZO46G334RZJRSVKW"
+    },
+    "an": {
+      "name": "tourpay-16b4bdfe-an",
+      "address": "GBBAFF2XKWULKVGWG3MRU35QAY56DT34ODNS2I4Y4N5PEAATZHU6IBEA"
+    },
+    "linh": {
+      "name": "tourpay-16b4bdfe-linh",
+      "address": "GAAP7MQPXXPDLUBUQ7NBHPTJX633O34QHU73UMFMEHP5D3CYZDQQVX6X"
+    },
+    "minh": {
+      "name": "tourpay-16b4bdfe-minh",
+      "address": "GCRLBPYCWQCEP2KYDBFCFYW3V7H6HTTKWOTH6FVEZUYOL26ZC4DVLHNN"
+    },
+    "vy": {
+      "name": "tourpay-16b4bdfe-vy",
+      "address": "GBDA3BBCENW2N2LJDNNZGMXP45SO6OAAPLL5WUJAE6QZDWJWNFMDAXJ6"
+    },
+    "merchant": {
+      "name": "tourpay-16b4bdfe-merchant",
+      "address": "GAKEY7JIZWKIFGHFBTZDCJQHLS2XY7KXZBOGUKDHN2LQNNZ2JJENXJKF"
+    }
+  },
+  "transactions": {
+    "16b4bdfe-trust-distributor": "d2aeaf0f6900b75f9072205b5a89e3130728029d4b7f0575fdeffc410a7d123d",
+    "16b4bdfe-trust-an": "2a4591d0d32a7ad968020594f3020dbeef3ccf2dafa755fe09e63f2e914e054a",
+    "16b4bdfe-trust-linh": "820245f92025adcda6b32acd1f6658c2425f5029ba58b30821e46a7bf32ceeda",
+    "16b4bdfe-trust-minh": "ef2b2c665dc22b252f2c95f431233883f987f709e32aa088a83e8c5826c69ab2",
+    "16b4bdfe-trust-vy": "444fb8b32b1fa8de39949a224b236730a60199461e11ff522482c39b3684096c",
+    "16b4bdfe-trust-merchant": "9f88347f4bd605c84c3e93c68ea062c60962be76363b16cff59517fdfe7e3723",
+    "16b4bdfe-issue": "9013e79a1581988b77b8d7f4c6090730a967bc9203b322b3d8344d57c1a0fef2",
+    "16b4bdfe-seed-an": "98260f7fc4f2efb9a4a4dd0cbff9bc81fa9004ec396065be041cb2f0819d98cf",
+    "16b4bdfe-seed-linh": "009dc3a1ba82a5dddeef91c3d77f8fbd9758c9a615c6059ef2f831f0539f81ec",
+    "16b4bdfe-seed-minh": "52ecd8f06913d144e66e694d76041131b987fc9c65c65d1ab338485b4dac5dcb",
+    "16b4bdfe-seed-vy": "322f3b81604abda45278d2de3cad2977bed24aca4702c6a86138167ea626ecad",
+    "16b4bdfe-seed-merchant": "311164afb3f8e6a42d7d23d98140b4e473332f464609efc5df34110f869f9dea",
+    "16b4bdfe-external-822a9e933596618d3ac1071e": "bc712af778646333503da560a41567fb34a75bc1410f6718084f3bac05aa018e",
+    "16b4bdfe-external-8991e4362ea17902111aeafa": "4d5adc7699dd8534263b06145b1c16e4a3ab110ee862d97af399cd481cd8f326",
+    "16b4bdfe-external-2d4348de72181747649558da": "19802ae810df049ac0bda61518157eb00315a7c76e76f3312bc6a52436370f5a",
+    "16b4bdfe-external-0416eb6dc5342d7c6a18267c": "edaf543fca1b08bea213220c43225581d0fdecd452eeb2fe28e231a741543aee",
+    "16b4bdfe-batch-fc7d5cf07f2fbc8dedb52d9f-issue": "c5ab1079ea917377daae566361027e71caa0348880809985dad47796a452237d",
+    "16b4bdfe-external-16bff206878e583036e5e843": "2d1663369edfd56c1cf96c64890c02c16320b7d24af9aebf7d7ec832f5980099",
+    "16b4bdfe-external-456b8c911667806c2a4aaf0f": "21aeeab1caf928ac077d8ba26fa4d73dc739084e5a5efecb18eacb18cd79400a"
+  },
+  "setupComplete": true
+}

@@ -5,7 +5,7 @@ import {Asset,Contract,Networks,TransactionBuilder,nativeToScVal,rpc,scValToNati
 import {serializeOrderQr} from '@tourpay/validators';
 import type {RequestAction} from '@tourpay/shared-types';
 import {requestCall} from '../../be/src/blockchain/request-call';
-import {readDemoConfig} from './demo-config';
+import {readConfigForAsset} from './demo-config';
 import {balance,ensureNetwork,existingIdentity,keyDirectory,rpcServer,submitOnce} from './operator';
 import {withOperatorLock,writeJsonAtomic} from './operator-state';
 function receiptPdf(){
@@ -14,7 +14,7 @@ function receiptPdf(){
  let body='%PDF-1.4\n';const offsets=[0];for(const [i,obj] of objects.entries()){offsets.push(Buffer.byteLength(body));body+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';}const start=Buffer.byteLength(body);body+='xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';return Buffer.from(body);
 }
 async function main(){
- await ensureNetwork();const demo=readDemoConfig(),d=JSON.parse(readFileSync(process.argv[2]??'infrastructure/stellar/fund-deployments/m6-qr-v1.json','utf8')) as {network:string;contractId:string;contractVersion:number;sacId:string;wasmHash:string;revision:string};
+ await ensureNetwork();const d=JSON.parse(readFileSync(process.argv[2]??'infrastructure/stellar/fund-deployments/m6-qr-v1.json','utf8')) as {network:string;contractId:string;contractVersion:number;sacId:string;wasmHash:string;revision:string};const demo=readConfigForAsset(d.sacId);
  if(d.network!=='testnet'||d.contractVersion!==5||d.sacId!==demo.sacId)throw Error('Untrusted reimbursement deployment');
  const contract=new Contract(d.contractId),entry=(await rpcServer.getLedgerEntries(contract.getFootprint())).entries[0]?.val;
  if(entry?.type!=='contractData'||entry.contractData.val.type!=='scvContractInstance'||entry.contractData.val.instance.executable.type!=='contractExecutableWasm'||Buffer.from(entry.contractData.val.instance.executable.wasmHash.value).toString('hex')!==d.wasmHash)throw Error('Unverified executable');
@@ -34,7 +34,7 @@ async function main(){
  const proofHash=createHash('sha256').update(pdf).digest('hex'),input={...base,requestId:'2'};
  await send('advance-create',claimant,{action:'CREATE_REIMBURSEMENT_REQUEST',input:{...input,expenseId:'99',proofHash,request:{recipient:claimant.address,amountAtomic:'400000000',memo:'Taxi advanced by Minh',allocations:people.map(p=>({memberAddress:p.address,amountAtomic:'100000000'}))}}});
  for(const [i,p] of [people[0]!,people[1]!].entries())await send('advance-approve-'+i,p,{action:'APPROVE_REQUEST',input:{...input,expectedVersion:1}});
- const asset=new Asset('DEMOUSD',demo.issuer),baseline=resolve(keyDirectory,'tourpay-journal',prefix+'-claimant-before.json');
+ const asset=new Asset(demo.assetCode,demo.issuer),baseline=resolve(keyDirectory,'tourpay-journal',prefix+'-claimant-before.json');
  if(!existsSync(baseline)){if(existsSync(resolve(keyDirectory,'tourpay-journal',prefix+'-advance-pay.json')))throw Error('Payment journal without baseline');writeJsonAtomic(baseline,{balance:await balance(claimant.address,asset)});}
  const before=(JSON.parse(readFileSync(baseline,'utf8')) as {balance:string}).balance;
  await send('advance-pay',people[3]!,{action:'EXECUTE_REQUEST',input:{...input,expectedVersion:1}});

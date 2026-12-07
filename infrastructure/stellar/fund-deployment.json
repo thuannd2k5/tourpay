@@ -1,14 +1,14 @@
 {
   "network": "testnet",
-  "revision": "m7-settlements-v1",
+  "revision": "m7-settlements-usdc-v1",
   "contractVersion": 6,
-  "contractId": "CANDOAYV5C7GZ5533NXPMOHKKFUHWVODMIDPT3IPAKRA4SO3NINUEX3I",
-  "assetCode": "DEMOUSD",
-  "sacId": "CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5",
+  "contractId": "CABPTMAMJVVI2367WRHCGOA76MKCOC24VXYTWKTBNN6G23RTZRUBFV56",
+  "assetCode": "USDC",
+  "sacId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "wasmHash": "71c1be72280ca1881d2c30cf26e33606f1fdff3bd09cb1dab3588cde983fb084",
   "deployer": "GBUJWGAU5IQPCZWNX7AAX36VATYCGQ5UGI6ZS6DUZO46G334RZJRSVKW",
-  "salt": "409b42269d422163600a19deec99a400d72ea448ceee6b38ebf2ec1744a61daa",
-  "uploadHash": "d9be8b6dcf62cfdd2db922ceaa232ddb2713e0746a1e944b4461eb1c0847be1a",
-  "deployHash": "1736bb34354d1b2ca6378b5d68fb1e430ac010d6dd185055771641389ff62a6c",
-  "deployLedger": 6014522
+  "salt": "4e77ac49ad485db643586335b504e008e3c30cf9bd3dcebbc45515ae3ed2870e",
+  "uploadHash": "23c8f0b94b76c24c2f139fcf6a7f50ade952744789f1e0f35c15aafc0dbe297e",
+  "deployHash": "77c832efd820948ae605156f7f1ccc133ecb2ed6922953b21e714971964ff9f5",
+  "deployLedger": 6073275
 }

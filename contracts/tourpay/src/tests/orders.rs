@@ -4,6 +4,82 @@ use soroban_sdk::{String, testutils::Ledger, token};
 fn order_id(f: &Fixture) -> String {
     String::from_str(&f.env, "BKK-001")
 }
+#[test]
+fn fx_orders_commit_an_immutable_merchant_authorized_hash_without_changing_plain_orders() {
+    use soroban_sdk::BytesN;
+    let f = setup();
+    let c = f.client();
+    let hash = BytesN::from_array(&f.env, &[7u8; 32]);
+    let other = BytesN::from_array(&f.env, &[8u8; 32]);
+    f.env.set_auths(&[]);
+    assert!(
+        c.try_create_order_fx(
+            &f.recipient,
+            &order_id(&f),
+            &(40 * UNIT),
+            &f.recipient,
+            &hash
+        )
+        .is_err()
+    );
+    f.env.mock_all_auths();
+    assert!(
+        c.try_create_order_fx(
+            &f.recipient,
+            &order_id(&f),
+            &(40 * UNIT),
+            &f.recipient,
+            &BytesN::from_array(&f.env, &[0u8; 32])
+        )
+        .is_err()
+    );
+    assert!(
+        c.try_create_order_fx(
+            &f.recipient,
+            &order_id(&f),
+            &(40 * UNIT),
+            &f.member(0),
+            &hash
+        )
+        .is_err()
+    );
+    c.create_order_fx(
+        &f.recipient,
+        &order_id(&f),
+        &(40 * UNIT),
+        &f.recipient,
+        &hash,
+    );
+    assert_eq!(
+        c.order_fx_hash(&f.recipient, &order_id(&f)),
+        Some(hash.clone())
+    );
+    assert!(
+        c.try_create_order_fx(
+            &f.recipient,
+            &order_id(&f),
+            &(40 * UNIT),
+            &f.recipient,
+            &other
+        )
+        .is_err()
+    );
+    assert!(
+        c.try_create_order(&f.recipient, &order_id(&f), &(40 * UNIT), &f.recipient)
+            .is_err()
+    );
+    create(&f, 1, 10);
+    approve(&f, 1, 10, 1);
+    c.execute_request(&f.member(3), &1, &10, &1);
+    assert_eq!(c.order_fx_hash(&f.recipient, &order_id(&f)), Some(hash));
+    let plain = String::from_str(&f.env, "PLAIN-001");
+    c.create_order(&f.recipient, &plain, &(10 * UNIT), &f.recipient);
+    assert_eq!(c.order_fx_hash(&f.recipient, &plain), None);
+    assert!(
+        c.try_create_order_fx(&f.recipient, &plain, &(10 * UNIT), &f.recipient, &other)
+            .is_err()
+    );
+}
 fn setup() -> Fixture {
     let f = Fixture::new();
     for i in 0..4 {
@@ -171,5 +247,5 @@ fn orders_failed_transfer_never_consumes_order_or_reserve() {
 
 #[test]
 fn qr_deployment_reports_current_abi() {
-    assert_eq!(setup().client().version(), 6);
+    assert_eq!(setup().client().version(), 7);
 }

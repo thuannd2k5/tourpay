@@ -1,0 +1,359 @@
+{
+  "prototypeOnly": true,
+  "productionApiCalls": [],
+  "errors": [],
+  "checks": [
+    {
+      "screen": "profile",
+      "width": 390,
+      "scroll": 390,
+      "height": 1762,
+      "title": "Hồ sơ của bạn",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "profile-a",
+      "width": 390,
+      "scroll": 390,
+      "height": 1247,
+      "title": "Hồ sơ của bạn",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "expense-input",
+      "width": 390,
+      "scroll": 390,
+      "height": 1328,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "expense",
+      "width": 390,
+      "scroll": 390,
+      "height": 1330,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "rounding",
+      "width": 390,
+      "scroll": 390,
+      "height": 1404,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "deposit-input",
+      "width": 390,
+      "scroll": 390,
+      "height": 1181,
+      "title": "Nạp tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "deposit",
+      "width": 390,
+      "scroll": 390,
+      "height": 1219,
+      "title": "Nạp tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "withdraw-input",
+      "width": 390,
+      "scroll": 390,
+      "height": 1130,
+      "title": "Rút tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "withdraw",
+      "width": 390,
+      "scroll": 390,
+      "height": 1264,
+      "title": "Rút tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "cash",
+      "width": 390,
+      "scroll": 390,
+      "height": 1360,
+      "title": "Nhận tiền mô phỏng",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "states",
+      "width": 390,
+      "scroll": 390,
+      "height": 2597,
+      "title": "Trạng thái & phục hồi",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "profile",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1136,
+      "title": "Hồ sơ của bạn",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "profile-a",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1050,
+      "title": "Hồ sơ của bạn",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "expense-input",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1320,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "expense",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1321,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "rounding",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1381,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "deposit-input",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1161,
+      "title": "Nạp tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "deposit",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1200,
+      "title": "Nạp tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "withdraw-input",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1110,
+      "title": "Rút tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "withdraw",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1228,
+      "title": "Rút tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "cash",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1315,
+      "title": "Nhận tiền mô phỏng",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "states",
+      "width": 1440,
+      "scroll": 1440,
+      "height": 1359,
+      "title": "Trạng thái & phục hồi",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "profile",
+      "width": 320,
+      "scroll": 320,
+      "height": 1830,
+      "title": "Hồ sơ của bạn",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "profile-a",
+      "width": 320,
+      "scroll": 320,
+      "height": 1307,
+      "title": "Hồ sơ của bạn",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "expense-input",
+      "width": 320,
+      "scroll": 320,
+      "height": 1380,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "expense",
+      "width": 320,
+      "scroll": 320,
+      "height": 1410,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "rounding",
+      "width": 320,
+      "scroll": 320,
+      "height": 1502,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "deposit-input",
+      "width": 320,
+      "scroll": 320,
+      "height": 1252,
+      "title": "Nạp tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "deposit",
+      "width": 320,
+      "scroll": 320,
+      "height": 1288,
+      "title": "Nạp tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "withdraw-input",
+      "width": 320,
+      "scroll": 320,
+      "height": 1165,
+      "title": "Rút tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "withdraw",
+      "width": 320,
+      "scroll": 320,
+      "height": 1376,
+      "title": "Rút tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "cash",
+      "width": 320,
+      "scroll": 320,
+      "height": 1494,
+      "title": "Nhận tiền mô phỏng",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "states",
+      "width": 320,
+      "scroll": 320,
+      "height": 2739,
+      "title": "Trạng thái & phục hồi",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "profile",
+      "width": 768,
+      "scroll": 768,
+      "height": 1679,
+      "title": "Hồ sơ của bạn",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "profile-a",
+      "width": 768,
+      "scroll": 768,
+      "height": 1183,
+      "title": "Hồ sơ của bạn",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "expense-input",
+      "width": 768,
+      "scroll": 768,
+      "height": 1311,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "expense",
+      "width": 768,
+      "scroll": 768,
+      "height": 1313,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "rounding",
+      "width": 768,
+      "scroll": 768,
+      "height": 1370,
+      "title": "Yêu cầu chi mới",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "deposit-input",
+      "width": 768,
+      "scroll": 768,
+      "height": 1164,
+      "title": "Nạp tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "deposit",
+      "width": 768,
+      "scroll": 768,
+      "height": 1202,
+      "title": "Nạp tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "withdraw-input",
+      "width": 768,
+      "scroll": 768,
+      "height": 1113,
+      "title": "Rút tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "withdraw",
+      "width": 768,
+      "scroll": 768,
+      "height": 1230,
+      "title": "Rút tiền",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "cash",
+      "width": 768,
+      "scroll": 768,
+      "height": 1326,
+      "title": "Nhận tiền mô phỏng",
+      "fonts": "loaded"
+    },
+    {
+      "screen": "states",
+      "width": 768,
+      "scroll": 768,
+      "height": 2394,
+      "title": "Trạng thái & phục hồi",
+      "fonts": "loaded"
+    }
+  ]
+}

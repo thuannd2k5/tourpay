@@ -2,7 +2,7 @@
 
 Ngày: 07/12/2026. Baseline: `master` tại `c6d2b2b`.
 
-**Trạng thái: chủ dự án đã chốt lưu và yêu cầu commit tài liệu ngày 07/12/2026; chờ lệnh bắt đầu triển khai.** Chưa được phép viết code, migrate, chạy giao dịch, bật worker hoặc deploy. Yêu cầu commit lần này chỉ áp dụng ba tài liệu thiết kế/kế hoạch.
+**Trạng thái 07/12/2026:** chủ dự án đã ra lệnh bắt đầu và duyệt UI0. Phần nền tảng đang triển khai, chưa nghiệm thu hoặc deploy. Chủ dự án đã chọn contract mới ABI7 cho hash FX của Order; [phụ lục](../plans/2026-12-07-order-fx-contract.md) thay thế mọi chỉ dẫn Memo.hash/giữ nguyên ABI tuyệt đối trong tài liệu gốc. Các phương thức và dữ liệu ABI6 cũ được giữ tương thích.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -10,7 +10,7 @@ Hai phần nối tiếp nhau: (A) nhập và báo cáo chi tiêu VND/THB trong k
 
 - Không kết nối ngân hàng/MoneyGram thật, không dùng Mainnet hoặc tiền thật.
 - Không phát hành token VND/THB, không tự mint USDC, không ghi số dư blockchain từ số dư giả lập.
-- Không thay ABI, Wasm, contract USDC hiện tại, QR payload v1 hoặc quy tắc quỹ đã nghiệm thu. DEMOUSD cũ giữ nguyên.
+- Giữ nguyên contract/ABI6 đang dùng, QR payload v1 và các quy tắc quỹ đã nghiệm thu. Contract ABI7 triển khai ở địa chỉ mới bổ sung hash FX cho Order theo phụ lục đã được chủ dự án chọn; DEMOUSD cũ giữ nguyên.
 - Không tự dùng lại các tỷ giá này cho lịch sử cũ chưa có snapshot. Không đổi tài sản hoặc nội dung yêu cầu cũ.
 - Passkey, live FX feed, push notification, swap on-chain, Redis/BullMQ, fiat chargeback và refund USDC tự động nằm ngoài phạm vi.
 
@@ -88,7 +88,7 @@ Cho phép revise một yêu cầu FX thành USDC thuần như một sửa đổi
 
 ### 5.2 Order QR
 
-Giữ QR payload v1 và số USDC on-chain làm nguồn quyết định. Order binding lưu merchant/contract/orderId/amount và FX snapshot; thêm **transaction Memo.hash(digest)** vào giao dịch CREATE_ORDER được xem lại/ký. Đối chiếu memo với envelope/creation hash xác nhận khi gắn OrderProjection; không suy đoán từ DB orderId đơn thuần.
+Giữ QR payload v1 và số USDC on-chain làm nguồn quyết định. Order binding lưu merchant/contract/orderId/amount và FX snapshot; dùng **create_order_fx(..., fx_hash=digest)** trên ABI7 để mã xác minh nằm trong tham số contract được ví ký. Getter order_fx_hash trả mã bất biến; đối chiếu cùng phạm vi/amount/snapshot và intent tạo đơn thành công, đúng creation hash khi gắn OrderProjection. Không dùng transaction memo với Soroban và không suy đoán từ DB orderId đơn thuần.
 
 Khách quét QR được API trả snapshot đã xác minh. Khi tạo QR request, BE tạo binding mới thuộc requester từ snapshot Order đã xác minh, không yêu cầu khách sở hữu hoặc dùng lại quote của merchant; không kiểm TTL quote cũ đã đóng băng thành Order. Sao chép rate/tiền gốc/USDC sang request binding và marker mới; không lấy tỷ giá mới hoặc cho sửa số USDC của Order. Không có metadata FX ở QR cũ thì hiển thị USDC như trước. QR ngoại tuyến không có metadata thì không khẳng định có số tiền địa phương.
 
@@ -220,7 +220,7 @@ Sau từng gate: báo kết quả + hướng dẫn chạy thử; chờ chủ d�
 - [A — đa tiền tệ](../plans/2026-12-07-multicurrency.md)
 - [B — nạp/rút mô phỏng](../plans/2026-12-07-simulated-ramps.md)
 
-Các lựa chọn cần giữ rõ khi thực thi: CLI signer bổ sung, seed VND/THB, allowlist, giới hạn 5/20 USDC và quy tắc làm tròn. Chốt tài liệu không đồng nghĩa các chức năng đã được triển khai hoặc nghiệm thu. Chủ dự án đã yêu cầu chờ họ nói bắt đầu; không tự tiếp tục UI0 hoặc code sau commit tài liệu.
+Các lựa chọn cần giữ rõ khi thực thi: CLI signer bổ sung, seed VND/THB, allowlist, giới hạn 5/20 USDC và quy tắc làm tròn. Chốt tài liệu không đồng nghĩa các chức năng đã được triển khai hoặc nghiệm thu. Chủ dự án đã ra lệnh bắt đầu và duyệt UI0; triển khai theo từng gate nghiệm thu, chưa tự commit hoặc kích hoạt bản đang phát triển.
 
 ## 14. Rà soát tài liệu
 

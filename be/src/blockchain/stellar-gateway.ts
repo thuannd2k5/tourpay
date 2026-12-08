@@ -1,6 +1,7 @@
 import { Inject, Injectable, BadRequestException, ConflictException } from '@nestjs/common';
 import {assertSubmissionTime,resultCode} from './submission-safety';
 import { Asset, Contract, Networks, Operation, rpc, Transaction, TransactionBuilder, nativeToScVal, scValToNative, StrKey } from '@stellar/stellar-sdk';
+import type {VerifiedFxBinding} from '../modules/fx/fx-binding.service';
 import type { ChainAction, WalletBalanceView } from '@tourpay/shared-types';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/env';
@@ -11,7 +12,7 @@ import {requestCall} from './request-call';
 import type {RequestAction} from '@tourpay/shared-types';
 import {readLegacyAsset} from './asset-config';
 export interface ChainResult {eventSnapshot?:string[]; status:'SUCCESS'|'FAILED'|'NOT_FOUND'; errorCode?:string; ledger?:string; oldestLedgerCloseTime?:number; latestLedgerCloseTime?:number }
-export interface GatewayPort { prepare(actor:string,action:ChainAction):Promise<Transaction>; preflight?(tx:Transaction):Promise<void>; broadcast(tx:Transaction):Promise<void>; result(hash:string):Promise<ChainResult> }
+export interface GatewayPort { prepare(actor:string,action:ChainAction,context?:{fxBinding:VerifiedFxBinding}):Promise<Transaction>; preflight?(tx:Transaction):Promise<void>; broadcast(tx:Transaction):Promise<void>; result(hash:string):Promise<ChainResult> }
 
 @Injectable()
 export class StellarGateway implements GatewayPort {
@@ -39,7 +40,7 @@ export class StellarGateway implements GatewayPort {
     if(!rpc.Api.isSimulationSuccess(enforced)||rpc.Api.isSimulationRestore(enforced))this.simulationFailure(enforced,'Chưa chuẩn bị được giao dịch để ký. Kiểm tra trạng thái và thử lại. Giao dịch chưa được gửi lên Stellar.');
     return rpc.assembleTransaction(assembled,enforced).build();
   }
-  async prepare(actor:string,action:ChainAction):Promise<Transaction> {
+  async prepare(actor:string,action:ChainAction,context?:{fxBinding:VerifiedFxBinding}):Promise<Transaction> {
     await this.network();
     const demo=this.demo.get();
     if(!demo.ready || !demo.issuer || !demo.sacId) throw new Error('Demo asset is not configured');
@@ -48,7 +49,7 @@ export class StellarGateway implements GatewayPort {
     if(action.action==='ADD_TRUSTLINE') return builder.addOperation(Operation.changeTrust({asset:new Asset(demo.assetCode,demo.issuer),limit:'1000000'})).setTimeout(180).build();
     if(isSettlementAction(action)){const tx=builder.addOperation(settlementCall(actor,action)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});if(!rpc.Api.isSimulationSuccess(simulation))this.simulationFailure(simulation,'Chưa mô phỏng được quyết toán. Kiểm tra xác nhận, khoản nợ và trạng thái quỹ');return this.assembleForSigning(tx,simulation);}
     if(action.action==='CREATE_ORDER'){
-      const input=action.input,tx=builder.addOperation(new Contract(input.contractId).call('create_order',nativeToScVal(actor,{type:'address'}),nativeToScVal(input.orderId),nativeToScVal(BigInt(input.amountAtomic),{type:'i128'}),nativeToScVal(input.recipient,{type:'address'}))).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});if(!rpc.Api.isSimulationSuccess(simulation))throw new BadRequestException('Chưa tạo được đơn. Kiểm tra ví Testnet, mã đơn và số tiền');return this.assembleForSigning(tx,simulation);
+      const input=action.input,tx=builder.addOperation(new Contract(input.contractId).call(context?.fxBinding.contractFxHash?'create_order_fx':'create_order',nativeToScVal(actor,{type:'address'}),nativeToScVal(input.orderId),nativeToScVal(BigInt(input.amountAtomic),{type:'i128'}),nativeToScVal(input.recipient,{type:'address'}),...(context?.fxBinding.contractFxHash?[nativeToScVal(Buffer.from(context.fxBinding.contractFxHash,'hex'))]:[]))).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});if(!rpc.Api.isSimulationSuccess(simulation))throw new BadRequestException('Chưa tạo được đơn. Kiểm tra ví Testnet, mã đơn và số tiền');return this.assembleForSigning(tx,simulation);
     }
     if(action.action.endsWith('_REQUEST')){
       const tx=builder.addOperation(requestCall(actor,action as RequestAction)).setTimeout(180).build(),simulation=await this.server.simulateTransaction(tx,{cpuInstructions:100000});

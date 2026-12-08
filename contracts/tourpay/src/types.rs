@@ -41,6 +41,7 @@ pub enum DataKey {
     ExpenseIds(u64),
     Receipt(u64, BytesN<32>),
     Order(Address, String),
+    OrderFx(Address, String),
 }
 
 #[contracttype]

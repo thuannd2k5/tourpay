@@ -40,6 +40,8 @@ model User {
   intents TransactionIntent[]
   receiptUploads ReceiptUpload[]
   advanceClaims AdvanceMetadata[]
+  fxQuotes FxQuote[]
+  fxBindings FxBinding[]
 }
 
 model Session {
@@ -123,6 +125,8 @@ model TripMember {
 }
 
 model TransactionIntent {
+  fxBindingId String? @unique @db.Uuid
+  fxBinding FxBinding? @relation(fields:[fxBindingId],references:[id],onDelete:Restrict)
   id String @id @default(uuid()) @db.Uuid
   userId String @db.Uuid
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -244,4 +248,54 @@ model NotificationRead {
  event ChainEvent @relation(fields:[eventId],references:[id],onDelete:Cascade)
  readAt DateTime @default(now())
  @@id([userId,eventId])
+}
+
+model FxRatePolicy {
+  id String @id @default(uuid()) @db.Uuid
+  revision String @unique @db.VarChar(80)
+  rates Json
+  createdAt DateTime @default(now())
+  quotes FxQuote[]
+}
+
+model FxQuote {
+  id String @id @default(uuid()) @db.Uuid
+  ownerUserId String @db.Uuid
+  owner User @relation(fields:[ownerUserId],references:[id],onDelete:Restrict)
+  clientRequestId String @db.Uuid
+  payloadHash String @db.VarChar(64)
+  purpose String @db.VarChar(16)
+  currency String @db.VarChar(3)
+  network String @default("testnet")
+  asset String @default("USDC")
+  localMinor Decimal @db.Decimal(20,0)
+  usdcAtomic Decimal @db.Decimal(39,0)
+  rounding String @db.VarChar(32)
+  policyId String @db.Uuid
+  policy FxRatePolicy @relation(fields:[policyId],references:[id],onDelete:Restrict)
+  consumedBindingKey String? @unique @db.Uuid
+  binding FxBinding?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@unique([ownerUserId,clientRequestId])
+  @@index([ownerUserId,createdAt])
+}
+
+model FxBinding {
+ intent TransactionIntent?
+ id String @id @default(uuid()) @db.Uuid
+ ownerUserId String @db.Uuid
+ owner User @relation(fields:[ownerUserId],references:[id],onDelete:Restrict)
+ quoteId String @unique @db.Uuid
+ quote FxQuote @relation(fields:[quoteId],references:[id],onDelete:Restrict)
+ digest String @unique @db.VarChar(64)
+ scopeKey String @db.VarChar(64)
+ scope Json
+ snapshot Json
+ boundAction Json
+ expiresAt DateTime
+ acceptedClientRequestId String? @unique @db.Uuid
+ acceptedAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([scopeKey])
 }

@@ -5,6 +5,7 @@ const id=()=>new Asset('DEMOUSD',Keypair.random().publicKey()).contractId(Networ
 const old={network:'testnet',revision:'m3-funds-v1',contractVersion:2,contractId:id(),sacId:asset,wasmHash:'a'.repeat(64),deployLedger:100};
 const current={...old,revision:'m4-spending-v1',contractVersion:3,contractId:id(),wasmHash:'b'.repeat(64),deployLedger:200};
 describe('immutable deployment registry',()=>{
+  it('registers ABI7 FX contracts alongside unchanged ABI6 deployments',()=>{const v6={...current,contractVersion:6},v7={...current,contractId:id(),contractVersion:7,revision:'m10-fx-usdc-v1'};expect(deploymentRegistry(v7,[v6],asset).map(d=>d.contractVersion)).toEqual([7,6]);});
   it('preserves a registered legacy asset while requiring the active deployment to use Circle USDC',()=>{
     const usdc='CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',next={...current,contractId:id(),sacId:usdc};
     expect(deploymentRegistry(next,[old,current],usdc,undefined,asset).map(d=>[d.contractId,d.sacId])).toEqual([[next.contractId,usdc],[old.contractId,asset],[current.contractId,asset]]);

@@ -1,4 +1,5 @@
 import {SettlementsModule} from '../settlements/settlements.module';
+import {FxModule} from '../fx/fx.module';
 import {MerchantsModule} from '../merchants/merchants.module';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../database/database.module';
@@ -11,5 +12,5 @@ import { TransactionsController } from './transactions.controller';
 import { AuthModule } from '../auth/auth.module';
 import { FundsModule } from '../funds/funds.module';
 import { RequestsModule } from '../requests/requests.module';
-@Module({imports:[SettlementsModule,MerchantsModule,DatabaseModule,AuthModule,FundsModule,RequestsModule],controllers:[TransactionsController],providers:[DemoConfigService,StellarGateway,IntentRepository,TransactionIntentsService,TransactionReconciler]})
+@Module({imports:[FxModule,SettlementsModule,MerchantsModule,DatabaseModule,AuthModule,FundsModule,RequestsModule],controllers:[TransactionsController],providers:[DemoConfigService,StellarGateway,IntentRepository,TransactionIntentsService,TransactionReconciler]})
 export class TransactionsModule {}

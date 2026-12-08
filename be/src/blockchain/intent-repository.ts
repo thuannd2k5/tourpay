@@ -1,8 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ConflictException,Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import type { PrismaClient, Prisma } from '../generated/prisma/client';
 export type IntentRecord=Prisma.TransactionIntentGetPayload<{include:{user:true}}>;
-export interface NewIntent { actor:string;clientRequestId:string;capabilityHash:string;payloadHash:string;unsignedXdr:string;txHash:string;expiresAt:Date;action:string;tripId?:string;actionInput?:Prisma.InputJsonObject }
+export interface NewIntent { actor:string;clientRequestId:string;capabilityHash:string;payloadHash:string;unsignedXdr:string;txHash:string;expiresAt:Date;action:string;tripId?:string;actionInput?:Prisma.InputJsonObject;fxBindingId?:string }
 @Injectable()
 export class IntentRepository {
   constructor(@Inject(PrismaService) readonly db:PrismaClient) {}
@@ -14,7 +14,10 @@ export class IntentRepository {
   findActive(actor:string) {return this.db.transactionIntent.findFirst({where:{user:{walletAddress:actor},network:'testnet',capabilityHash:{not:null},status:{in:['PREPARED','SUBMITTED','PENDING','UNKNOWN']}},include:{user:true}});}
   async create(input:NewIntent) {
     const user=await this.db.user.upsert({where:{walletAddress:input.actor},create:{walletAddress:input.actor},update:{}});
-    return this.db.transactionIntent.create({data:{userId:user.id,network:'testnet',action:input.action,tripId:input.tripId,actionInput:input.actionInput,unsignedXdr:input.unsignedXdr,txHash:input.txHash,expiresAt:input.expiresAt,clientRequestId:input.clientRequestId,capabilityHash:input.capabilityHash,payloadHash:input.payloadHash},include:{user:true}});
+    return this.db.$transaction(async tx=>{
+      if(input.fxBindingId){const now=new Date(),bound=await tx.fxBinding.updateMany({where:{id:input.fxBindingId,ownerUserId:user.id,acceptedClientRequestId:null,expiresAt:{gt:now}},data:{acceptedClientRequestId:input.clientRequestId,acceptedAt:now}});if(bound.count!==1)throw new ConflictException('Bản xem lại đã hết hạn hoặc đã dùng cho lượt ký khác');}
+      return tx.transactionIntent.create({data:{userId:user.id,network:'testnet',action:input.action,tripId:input.tripId,actionInput:input.actionInput,unsignedXdr:input.unsignedXdr,txHash:input.txHash,expiresAt:input.expiresAt,clientRequestId:input.clientRequestId,capabilityHash:input.capabilityHash,payloadHash:input.payloadHash,fxBindingId:input.fxBindingId},include:{user:true}});
+    });
   }
   async abandonPrepared(id:string){
     const result=await this.db.transactionIntent.updateMany({where:{id,status:'PREPARED',broadcastAt:null,signedXdr:null},data:{status:'CANCELLED',errorCode:null,txHash:null}});

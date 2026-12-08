@@ -1,0 +1,1 @@
+ALTER TABLE "TransactionIntent" ADD COLUMN "fxBindingId" UUID UNIQUE REFERENCES "FxBinding"("id") ON DELETE RESTRICT;

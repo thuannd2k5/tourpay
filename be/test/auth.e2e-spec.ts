@@ -109,4 +109,17 @@ describe('wallet login with PostgreSQL and SEP-53 signatures',()=>{
     expect((await request('/trips/'+trip.id,{headers:{Cookie:b.cookie}})).status).toBe(404);
     expect((await request('/trips/'+trip.id,{method:'PATCH',headers:{Cookie:b.cookie},body:JSON.stringify({name:'Changed by B'})})).status).toBe(404);
   });
+  it('protects FX quotes with the session, application origin and expected wallet',async()=>{
+    const key=Keypair.random(),{cookie}=await login(key),body=JSON.stringify({clientRequestId:randomUUID(),purpose:'SPEND',currency:'THB',localMinor:'10500'});
+    expect((await request('/fx/quotes',{method:'POST',body})).status).toBe(401);
+    expect((await request('/fx/quotes',{method:'POST',body,headers:{Cookie:cookie}})).status).toBe(409);
+    expect((await request('/fx/quotes',{method:'POST',body,headers:{Cookie:cookie,'X-TourPay-Wallet':recipient}})).status).toBe(409);
+    const headers={Cookie:cookie,'X-TourPay-Wallet':key.publicKey()};
+    expect((await request('/fx/quotes',{method:'POST',body,headers:{...headers,Origin:'https://foreign.invalid','X-TourPay-Origin':'https://foreign.invalid'}})).status).toBe(403);
+    const noOrigin=await fetch(baseUrl+'/v1/fx/quotes',{method:'POST',body,headers:{...headers,'Content-Type':'application/json'}});expect(noOrigin.status).toBe(403);
+    const first=await request('/fx/quotes',{method:'POST',body,headers});expect(first.status).toBe(201);const quote=await first.json();expect(quote.usdcAtomic).toBe('30000000');
+    expect((await (await request('/fx/quotes',{method:'POST',body,headers})).json()).id).toBe(quote.id);
+    expect((await request('/fx/bindings',{method:'POST',body:'{}',headers:{Cookie:cookie}})).status).toBe(409);
+    const policy=await request('/fx/policy',{headers});expect(policy.status).toBe(200);expect((await policy.json()).supportedCurrencies.map((c:{code:string})=>c.code)).toEqual(['VND','THB']);
+  });
 });

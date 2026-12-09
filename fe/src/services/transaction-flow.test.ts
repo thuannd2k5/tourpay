@@ -15,6 +15,14 @@ function fixture() {
   return {api,calls,ids,tokens,control,guard,flow:new TransactionFlow(api,sessionStorage,'wallet-A',guard)};
 }
 describe('recoverable transaction flow',()=>{
+  it('pins the reviewed FX binding across a lost prepare response and reload',async()=>{
+    const f=fixture(),seen:Array<string|undefined>=[];f.control.prepareTimeout=true;
+    const prepare=f.api.prepare;f.api.prepare=async(a,id,action,token,binding)=>{seen.push(binding);return prepare(a,id,action,token,binding);};
+    await expect(f.flow.run(action,async()=> 'signed','binding-A')).rejects.toThrow('prepare timeout');
+    const reloaded=new TransactionFlow(f.api,sessionStorage,'wallet-A',f.guard);f.control.prepareTimeout=false;
+    await reloaded.reconcile();expect(seen).toEqual(['binding-A','binding-A']);
+    await expect(reloaded.run(action,async()=> 'signed','binding-B')).rejects.toThrow(/binding|content|unfinished/i);
+  });
   it('rejects a late signature after PWA suspension even if the timeout callback has not run',async()=>{
     const f=fixture();let finish!:(value:string)=>void;const sign=vi.fn(()=>new Promise<string>(resolve=>{finish=resolve;}));
     const run=f.flow.run(action,sign);

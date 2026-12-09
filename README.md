@@ -102,4 +102,8 @@ Docker FE/BE được cấu hình ở profile `app`; cách chạy được mô t
 - [Sao lưu và phục hồi DB/chứng từ](docs/runbooks/recovery.md)
 - [TTL, restore và dấu chống trả trùng](docs/runbooks/ttl-restore.md)
 
-Public contract/asset giữ nguyên ABI6; các ID và Wasm hash nằm trong runbook deployment và registry `infrastructure/stellar/`. M9 không thêm private key vào BE và không xóa quỹ cũ.
+Các quỹ M9 giữ ABI6; bản đa tiền tệ cho chuyến đi mới dùng ABI7 theo [runbook](docs/runbooks/multicurrency.md). Asset USDC Testnet giữ nguyên; các ID và Wasm hash nằm trong runbook deployment và registry `infrastructure/stellar/`. M9 không thêm private key vào BE và không xóa quỹ cũ.
+
+## Đa tiền tệ VND/THB
+
+[Luồng và vận hành đa tiền tệ](docs/runbooks/multicurrency.md) · [Nghiệm thu Gate A2](docs/milestones/fx-multicurrency.md). Chuyển tiền/quyết toán vẫn dùng USDC Testnet; nạp/rút ngân hàng mô phỏng thuộc giai đoạn B.

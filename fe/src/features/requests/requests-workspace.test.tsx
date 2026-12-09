@@ -1,12 +1,13 @@
 import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest';
-import {render,screen,cleanup,within,waitFor} from '@testing-library/react';
+import {render,screen,cleanup,within,waitFor,act} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {Keypair} from '@stellar/stellar-sdk';
 import type {ChainAction,RequestsContext,TripView,TransactionView,RequestView} from '@tourpay/shared-types';
 import {RequestWorkspace} from './requests-client';
-const state=vi.hoisted(()=>({address:'',canAbandon:false,abandon:vi.fn(),execute:vi.fn(),cancelSignatureWait:vi.fn(),refresh:vi.fn(),waitingForSignature:false,busy:false,walletRecovery:null as 'pending'|'reconnect'|null,action:null as ChainAction|null,pendingAction:null as ChainAction|null,view:null as TransactionView|null}));
-vi.mock('../auth/auth-provider',()=>({useAuth:()=>({session:{address:state.address,userId:'u1'}})}));
+const state=vi.hoisted(()=>({address:'',canAbandon:false,abandon:vi.fn(),derive:vi.fn(),execute:vi.fn(),cancelSignatureWait:vi.fn(),refresh:vi.fn(),waitingForSignature:false,busy:false,walletRecovery:null as 'pending'|'reconnect'|null,action:null as ChainAction|null,pendingAction:null as ChainAction|null,view:null as TransactionView|null}));
+vi.mock('../auth/auth-provider',()=>({useAuth:()=>({session:{address:state.address,userId:'u1'},operation:()=>({signal:new AbortController().signal,assertCurrent:()=>{}})})}));
+vi.mock('../../services/fx-api',()=>({readFxPolicy:async()=>({supportedCurrencies:[]}),deriveFxBinding:(...a:unknown[])=>state.derive(...a),readFxBinding:vi.fn(),createFxBinding:vi.fn(),createFxQuote:vi.fn()}));
 vi.mock('../wallet/wallet-provider',()=>({useWallet:()=>({session:{address:state.address},adapter:{}})}));
 vi.mock('../../hooks/use-transaction',()=>({useTransaction:()=>({...state,checking:false,error:null})}));
 const members=Array.from({length:3},()=>Keypair.random().publicKey());
@@ -48,6 +49,12 @@ describe('wallet request workspace orchestration',()=>{
   it('reviews the exact split before opening a signature and creates one explicit request only on confirmation',async()=>{
     const client=mount();await userEvent.click(screen.getByRole('button',{name:'+ Tạo yêu cầu chi'}));await userEvent.type(screen.getByLabelText('Người nhận'),members[2]!);await userEvent.clear(screen.getByLabelText('Số tiền · DEMOUSD'));await userEvent.type(screen.getByLabelText('Số tiền · DEMOUSD'),'10.00');await userEvent.click(screen.getByRole('button',{name:'Xem lại yêu cầu'}));expect(state.execute).not.toHaveBeenCalled();await userEvent.click(screen.getByRole('button',{name:'Ký tạo yêu cầu'}));
     expect(state.execute).toHaveBeenCalledTimes(1);expect(state.execute.mock.calls[0]?.[0]).toMatchObject({action:'CREATE_REQUEST',input:{tripId:'trip1',fundId:'12',contractId:'contract',request:{amountAtomic:'100000000',allocations:[{memberAddress:members[0],amountAtomic:'33400000'},{memberAddress:members[1],amountAtomic:'33300000'},{memberAddress:members[2],amountAtomic:'33300000'}]}}});client.clear();
+  });
+  it.each(['edit','cancel'])('discards delayed QR revision after %s',async scenario=>{
+    state.address=members[1]!;let finish!:(v:unknown)=>void;state.derive.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));const r={...request('9','Cũ','30000000'),kind:'QR' as const,orderRef:{merchantAddress:members[2]!,orderId:'FX-1'},fx:{status:'VERIFIED' as const,digest:'a'.repeat(64),snapshot:{quoteId:'q',purpose:'SPEND' as const,currency:'THB' as const,localMinor:'10500',usdcAtomic:'30000000',rounding:'UP_USDC_CENT' as const,policy:{id:'p',revision:'DEMO-FX-1',rates:{THB:{numerator:'35',denominator:'1'},VND:{numerator:'25000',denominator:'1'}}}}}};const client=mount({...context,fund:{...context.fund,assetCode:'USDC'},requests:[r]});await userEvent.click(screen.getByRole('button',{name:'Sửa nội dung'}));await userEvent.click(screen.getByRole('button',{name:'Xem lại yêu cầu'}));await waitFor(()=>expect(finish).toBeTypeOf('function'));const call=state.derive.mock.calls.at(-1)!;if(scenario==='edit')await userEvent.type(screen.getByLabelText('Mô tả khoản chi'),' mới');else await userEvent.click(screen.getByRole('button',{name:'Hủy chỉnh sửa'}));await act(async()=>finish({id:'binding',snapshot:r.fx.snapshot,boundAction:call[3],expiresAt:new Date(Date.now()+300000).toISOString()}));expect(screen.queryByRole('heading',{name:'Xem lại trước khi ký'})).toBeNull();expect(state.execute).not.toHaveBeenCalled();client.clear();
+  });
+  it('cannot resume an approval whose FX metadata is unavailable',async()=>{
+    state.pendingAction={action:'APPROVE_REQUEST',input:{tripId:'trip1',fundId:'12',contractId:'contract',requestId:'9',expectedVersion:2}};const client=mount({...context,requests:[{...request('9','Quy đổi'),fx:{status:'MISSING'}}]});const resume=screen.queryByRole('button',{name:'Tiếp tục giao dịch đang mở'});expect(!resume||(resume as HTMLButtonElement).disabled).toBe(true);if(resume)await userEvent.click(resume);expect(state.execute).not.toHaveBeenCalled();client.clear();
   });
   it('restores the same pending action without generating a new request or auto-signing',async()=>{
     const pending:ChainAction={action:'APPROVE_REQUEST',input:{tripId:'trip1',fundId:'12',contractId:'contract',requestId:'9',expectedVersion:2}};state.action=pending;state.pendingAction=pending;state.view={intentId:'intent',status:'PREPARED',txHash:'a'.repeat(64),errorCode:null};const client=mount({...context,requests:[request('8','Khoản khác','1200000000'),request('9','Khoản đang chờ')]});expect(state.execute).not.toHaveBeenCalled();expect(screen.getByRole('button',{name:'+ Tạo yêu cầu chi'}).hasAttribute('disabled')).toBe(true);

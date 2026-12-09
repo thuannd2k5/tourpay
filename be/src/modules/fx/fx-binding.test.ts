@@ -34,4 +34,17 @@ describe('FX canonical content committed by a Stellar signature',()=>{
   const a:ChainAction={action:'CREATE_ORDER',input:{contractId:scope.contractId,orderId:'CAFE-001',recipient:owner,amountAtomic:'30000000'}};
   const b=bindFxContent(owner,orderScope,snapshot,a);expect(b.boundAction).toEqual(a);expect(b.contractFxHash).toBe(b.digest);
  });
+ it('commits QR and receipt identities, and preserves the original memo when reopening a receipt',()=>{
+  const a=action();if(a.action!=='CREATE_REQUEST')throw Error('request');
+  const receipt={action:'CREATE_REIMBURSEMENT_REQUEST' as const,input:{...a.input,expenseId:'9',proofHash:'a'.repeat(64),request:{...a.input.request,recipient:owner}}};
+  const receiptScope={...scope,requestKind:'REIMBURSEMENT' as const,expenseId:'9'};
+  const first=bindFxContent(owner,receiptScope,snapshot,receipt);
+  const reopened=bindFxContent(owner,{...receiptScope,requestVersion:2,sourceBindingId:snapshot.quoteId,sourceDigest:first.digest},snapshot,first.boundAction);
+  expect(reopened.boundAction).toEqual(first.boundAction);expect(reopened.digest).not.toBe(first.digest);
+  expect(()=>bindFxContent(owner,{...receiptScope,expenseId:'10'},snapshot,receipt)).toThrow();
+  const ref={merchantAddress:recipient,orderId:'SHOP-1'};
+  const qr={action:'CREATE_QR_REQUEST' as const,input:{...a.input,orderRef:ref}};
+  expect(bindFxContent(owner,{...scope,requestKind:'QR',orderRef:ref},snapshot,qr).digest).toMatch(/^[a-f0-9]{64}$/);
+  expect(()=>bindFxContent(owner,{...scope,requestKind:'QR',orderRef:{...ref,orderId:'SHOP-2'}},snapshot,qr)).toThrow();
+ });
 });

@@ -104,12 +104,12 @@ Registry `SUPPORTED_FIAT_CURRENCIES` trong currencies.ts có VND/THB metadata; F
 
 **Interfaces:** shared field nhận currency + decimal text, xuất parsed minor; `FxReview` nhận server `FxBindingView`, không tự tạo rate. TransactionFlow lưu `fxBindingId` cùng action/capability và gửi lại cùng ID khi retry; không thêm binding field vào ChainAction.input.
 
-- [ ] RED UI assertions: 105 THB review có 3,00 USDC và 35 THB/người; 1 THB có 0,03 USDC + nhãn làm tròn; sửa amount xóa quote/review cũ; đổi ví hủy context.
-- [ ] RED Hồ sơ: hiện tên/address/copy/network và USDC/XLM đúng ví; balance 3.1234567 giữ đủ số lẻ, số 0 cuối không làm thẻ quá dài; lỗi API không hiện 0; đổi ví không giữ số dư ví cũ; lưu tên/cài đặt/thông báo hiện có vẫn đúng.
-- [ ] Run targeted FE Vitest `--maxWorkers=1`, xác nhận RED.
-- [ ] Implement USDC mặc định không FX; VND/THB cần quote BE và bước xem lại; show policy demo + expiry trước chấp nhận, source/quote snapshot sau chấp nhận. Giữ chữ ký/handoff/Cancel/recovery hiện có.
-- [ ] Implement Hồ sơ mới theo UI0, dùng lại auth/profile/balance service và formatter balance riêng, không thêm API tổng tài sản hoặc cộng tiền đang ở quỹ. Giữ settings view tương thích vì profile-client hiện dùng chung component; chưa bật thẻ fiat/nút ramp trước feature B.
-- [ ] GREEN: không gọi ký khi quote loading/error/offline; refresh không đổi tiền trong stored action; bản đã ký không bị thay bằng tỷ giá mới.
+- [x] RED UI assertions: 105 THB review có 3,00 USDC và 35 THB/người; 1 THB có 0,03 USDC + nhãn làm tròn; sửa amount xóa quote/review cũ; đổi ví hủy context.
+- [x] RED Hồ sơ: hiện tên/address/copy/network và USDC/XLM đúng ví; balance 3.1234567 giữ đủ số lẻ, số 0 cuối không làm thẻ quá dài; lỗi API không hiện 0; đổi ví không giữ số dư ví cũ; lưu tên/cài đặt/thông báo hiện có vẫn đúng.
+- [x] Run targeted FE Vitest `--maxWorkers=1`, xác nhận RED.
+- [x] Implement USDC mặc định không FX; VND/THB cần quote BE và bước xem lại; show policy demo + expiry trước chấp nhận, source/quote snapshot sau chấp nhận. Giữ chữ ký/handoff/Cancel/recovery hiện có.
+- [x] Implement Hồ sơ mới theo UI0, dùng lại auth/profile/balance service và formatter balance riêng, không thêm API tổng tài sản hoặc cộng tiền đang ở quỹ. Giữ settings view tương thích vì profile-client hiện dùng chung component; chưa bật thẻ fiat/nút ramp trước feature B.
+- [x] GREEN: không gọi ký khi quote loading/error/offline; refresh không đổi tiền trong stored action; bản đã ký không bị thay bằng tỷ giá mới.
 
 ### Task A6: Cửa hàng QR và hoàn ứng đa tiền tệ
 
@@ -117,10 +117,10 @@ Registry `SUPPORTED_FIAT_CURRENCIES` trong currencies.ts có VND/THB metadata; F
 
 **Interfaces:** `FxBindingService.bindOrderRequest(actor,scope,orderRef,input)` derives a new user-owned request binding from a verified merchant Order snapshot; does not require consuming the merchant's owner-bound quote again or using current rates. Existing QR payload remains unchanged. Advance create binds its existing request and retains receipt SHA-256 separately.
 
-- [ ] RED assertions: order 105 THB fixes amount 3 USDC; customer cannot replace recipient/rate/amount; requester may read verified order snapshot without owning merchant quote; expired unbound quote blocked but live Order retains its frozen FX after quote expiry.
-- [ ] Run targeted E2E/UI RED.
-- [ ] Implement derived snapshot endpoint variant `POST /v1/fx/bindings` with `source.orderRef` instead of quoteId; verify merchant creation proof. Request versions/read models carry correct FX; advance file view/download remains intact.
-- [ ] GREEN: QR old USDC-only and DEMOUSD remain readable, missing metadata clearly marked; manual fixture checks real QR image/camera on phone, review and Cancel. No claim of THB actually reaching merchant.
+- [x] RED assertions: order 105 THB fixes amount 3 USDC; customer cannot replace recipient/rate/amount; requester may read verified order snapshot without owning merchant quote; expired unbound quote blocked but live Order retains its frozen FX after quote expiry.
+- [x] Run targeted E2E/UI RED.
+- [x] Implement derived snapshot endpoint variant `POST /v1/fx/bindings` with `source.orderRef` instead of quoteId; verify merchant creation proof. Request versions/read models carry correct FX; advance file view/download remains intact.
+- [x] GREEN: QR old USDC-only and DEMOUSD remain readable, missing metadata clearly marked; manual fixture checks real QR image/camera on phone, review and Cancel. No claim of THB actually reaching merchant.
 
 ### Task A7: Báo cáo và lịch sử theo snapshot
 
@@ -128,20 +128,20 @@ Registry `SUPPORTED_FIAT_CURRENCIES` trong currencies.ts có VND/THB metadata; F
 
 **Interfaces:** Optional metadata on history/payment rows, `originalTotalsByCurrency`, and explicit `estimatedFiatTotals` with rate-source label. Existing USDC totals/member net/reconciliation stay authoritative. Metadata joins by network/contract/fund/request/version/verified tx, never memo substring alone.
 
-- [ ] RED assertions: changing current policy does not change paid historical amounts; mixed VND/THB are separate buckets; replay same event does not add cost twice; pending/rejected/revised/paid-reimbursement semantics match existing reports.
-- [ ] Run fx-reports tests RED.
-- [ ] Implement verified snapshot enrichment; group original currencies independently; no totals that add USDC+VND+THB numerically. Legacy rows display original USDC/DEMOUSD only and a missing-FX explanation when requested.
-- [ ] GREEN: settlement still returns 4 USDC/person for 15−3; changing display currency cannot modify on-chain settlement plan or allocations.
+- [x] RED assertions: changing current policy does not change paid historical amounts; mixed VND/THB are separate buckets; replay same event does not add cost twice; pending/rejected/revised/paid-reimbursement semantics match existing reports.
+- [x] Run fx-reports tests RED.
+- [x] Implement verified snapshot enrichment; group original currencies independently; no totals that add USDC+VND+THB numerically. Legacy rows display original USDC/DEMOUSD only and a missing-FX explanation when requested.
+- [x] GREEN: settlement still returns 4 USDC/person for 15−3; changing display currency cannot modify on-chain settlement plan or allocations.
 
 ### Task A8: Gate A2, vận hành và tài liệu
 
 **Files:** Create `docs/milestones/fx-multicurrency.md`, `docs/runbooks/multicurrency.md`; Modify README and relevant test matrix. Extend backup fixtures for policies/quotes/bindings in `infrastructure/backup/` tests without weakening recovery checks.
 
-- [ ] Run sequentially build packages → all unit workspaces with `--maxWorkers=1` → relevant PG/API suites → typecheck → lint → production build → Playwright. Use existing separate test schemas, never reset public DB.
-- [ ] Verify backup/restore retains historical bindings and reports missing proof instead of rebuilding metadata from current policy. Inspect staged diff for secrets and accidental generated files.
-- [ ] Build Docker **BE then FE**, recreate only app containers after user authorizes deployment at execution time; check HTTPS/manifest/readiness and old funds/receipts.
-- [ ] Manual acceptance on desktop + iPhone/PWA: USDC old flow, 105 THB → 3 USDC, VND direct expense, uneven split, advance receipt, revise after one approval, QR old/new, cancel/timeout/offline, reports under changed rate policy. User self-signs all personal-wallet actions.
-- [ ] Report evidence and remaining limits; wait for user acceptance before commit and before starting plan B. Do not push/merge automatically.
+- [x] Run sequentially build packages → all unit workspaces with `--maxWorkers=1` → relevant PG/API suites → typecheck → lint → production build → Playwright. Use existing separate test schemas, never reset public DB.
+- [x] Verify backup/restore retains historical bindings and reports missing proof instead of rebuilding metadata from current policy. Inspect staged diff for secrets and accidental generated files.
+- [x] Build Docker **BE then FE**, recreate only app containers after user authorizes deployment at execution time; check HTTPS/manifest/readiness and old funds/receipts.
+- [x] Manual acceptance on desktop + iPhone/PWA: USDC old flow, 105 THB → 3 USDC, VND direct expense, uneven split, advance receipt, revise after one approval, QR old/new, cancel/timeout/offline, reports under changed rate policy. User self-signs all personal-wallet actions.
+- [x] Report evidence and remaining limits; wait for user acceptance before commit and before starting plan B. Do not push/merge automatically.
 
 ## Self-review checklist before execution
 

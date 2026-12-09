@@ -40,3 +40,18 @@ Ngày chạy: 02/12/2026. Các ca dưới đây đối chiếu yêu cầu T01–
 Tuyến giao diện tổng hợp: `fe/e2e/demo-flow.spec.ts` kiểm tra 400→280→240→200→0, bốn phần chi, hoàn quỹ không bị cộng thành chi phí và phục hồi mạng không tự gửi giao dịch. `be/test/end-to-end-demo.e2e-spec.ts` kiểm tra projector/reports với PG thật, replay ba lần không nhân số tiền. Cả hai dùng dữ liệu đầu vào có kiểm soát, không thay thế proof mạng.
 
 Proof mạng công khai: [demo M9](../infrastructure/stellar/demo-proofs/m9-20261202-a.json), [maintenance proofs](../infrastructure/stellar/maintenance-proofs/). Có thể tra mỗi hash theo mẫu `https://stellar.expert/explorer/testnet/tx/HASH`. Các lần chủ dự án nghiệm thu bằng ví nằm trong biên bản M2–M8, không suy ra đã thử lại mọi ca trên phiên bản iPhone hiện tại.
+
+## Đa tiền tệ VND/THB (Gate A2)
+
+| Ca | Bằng chứng tự động | Nghiệm thu còn lại |
+| --- | --- | --- |
+| FX01: 105 THB → 3 USDC; 1 THB → 0,03; giữ tổng phần chia | validators FX; FE fx-review/request-fx | ký thật và đối chiếu ví |
+| FX02: quote expiry, binding một lượt, retry/reload | fx-quotes/fx-intents PG/API; transaction-flow FE | Cancel/đóng hộp ký iPhone |
+| FX03: snapshot QR của cửa hàng, không dùng rate mới | fx-orders PG/API; fx-payments FE/browser | ảnh QR/camera và chuyển 3 USDC |
+| FX04: hóa đơn và hoàn ứng gửi lại không đổi cost/proof | fx-bindings/reimbursements PG/API; expenses-ui FE | xem/tải hóa đơn; từ chối rồi lập lại |
+| FX05: sửa QR/hoàn ứng không đổi linked identity; bỏ kết quả chậm sau sửa/hủy | fx-bindings PG/API; requests-workspace FE | hai người duyệt lại phiên bản |
+| FX06: history đúng version/transaction, tổng tiền gốc riêng | fx-reports PG/API; fx-report FE/BE | đối chiếu báo cáo và 4 USDC/người |
+| FX07: backup giữ snapshot, không dùng rate mới khi mất proof | encrypted pg_dump/pg_restore fixture trong fx-reports PG/API | recovery dữ liệu thật theo runbook riêng |
+| FX08: JSONB key order, tải lại bản xem lại trước ký; hồ sơ chính xác 7 số lẻ | fx-payments/profile-wallet-summary FE; browser responsive | iPhone PWA và máy tính |
+
+Các fixture không tự ký ví cá nhân và không thay bằng chứng giao dịch Testnet thật.

@@ -50,4 +50,20 @@ describe('ABI7 order FX commitments',()=>{
   hashes.set(x.order.orderId,Buffer.alloc(32,9));
   await expect(service.payable(x.actor.address,contractId,ref,{recipient:x.actor.address,amountAtomic:'30000000',memo:'Plain',allocations:[{memberAddress:x.actor.address,amountAtomic:'30000000'}]})).rejects.toThrow(/quy đổi/);
  });
+ it('derives a customer-owned QR review from the live order snapshot without consuming the merchant quote again',async()=>{
+  const x=await fixture(),address=Keypair.random().publicKey(),u=await db.user.create({data:{walletAddress:address}}),actor={userId:u.id,address};
+  const trip=await db.trip.create({data:{name:'QR FX',ownerId:u.id,fundId:'1',contractId}}),ref={merchantAddress:x.actor.address,orderId:x.order.orderId};
+  await db.orderProjection.create({data:{network:'testnet',contractId,...ref,token:sacId,amountAtomic:'30000000',createdAt:1n,expiresAt:901n,ledger:100n,createdTxHash:x.intent.txHash}});
+  const raw={merchant:ref.merchantAddress,order_id:ref.orderId,token:sacId,amount:30000000n,created_at:1n,expires_at:901n,paid_at:null,paid_fund:null,paid_request:null};
+  const sourceReader={deployment:()=>({contractId,sacId,contractVersion:7}),query:async(_a:string,method:string)=>({value:method==='order_context'?[raw,100n]:hashes.get(ref.orderId),ledger:100})} as unknown as FundReader;
+  const service=new FxBindingService(db,quotes,new TripsService(db),sourceReader);
+  const scope:FxScope={kind:'REQUEST',network:'testnet',contractId,tripId:trip.id,fundId:'1',requestId:'8',requestVersion:1,requestKind:'QR',orderRef:ref};
+  const action={action:'CREATE_QR_REQUEST' as const,input:{tripId:trip.id,contractId,fundId:'1',requestId:'8',orderRef:ref,request:{recipient:ref.merchantAddress,amountAtomic:'30000000',memo:'Ăn',allocations:[{memberAddress:address,amountAtomic:'30000000'}]}}};
+  await db.fxRatePolicy.create({data:{revision:'CHANGED-'+randomUUID(),rates:{VND:{numerator:'99999',denominator:'1'},THB:{numerator:'70',denominator:'1'}}}});
+  const b=await service.bindOrderRequest(actor,scope,ref,action);
+  expect(b.snapshot).toMatchObject({localMinor:'10500',usdcAtomic:'30000000',policy:{revision:'DEMO-FX-1'}});
+  expect(b.id).not.toBe(x.binding.id);expect((await db.fxBinding.findUniqueOrThrow({where:{id:b.id}})).ownerUserId).toBe(u.id);
+  expect((await service.bindOrderRequest(actor,scope,ref,action)).id).toBe(b.id);
+  await expect(service.bindOrderRequest(actor,scope,ref,{...action,input:{...action.input,request:{...action.input.request,amountAtomic:'40000000'}}})).rejects.toThrow();
+ });
 });

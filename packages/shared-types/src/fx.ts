@@ -9,7 +9,7 @@ export type FxQuoteInput={clientRequestId:string}&(
 export interface FxQuoteView extends MoneyConversion {id:string;purpose:FxPurpose;network:'testnet';asset:'USDC';policy:FxPolicy;expiresAt:string}
 export type FxScope=
  |{kind:'ORDER';network:'testnet';contractId:string;merchantAddress:string;orderId:string;version:1}
- |{kind:'REQUEST';tripId:string;network:'testnet';contractId:string;fundId:string;requestId:string;requestVersion:number};
+ |{kind:'REQUEST';tripId:string;network:'testnet';contractId:string;fundId:string;requestId:string;requestVersion:number;requestKind?:'QR'|'REIMBURSEMENT';orderRef?:import('./requests').OrderRef;expenseId?:string;sourceBindingId?:string;sourceDigest?:string};
 export interface FxSnapshot extends MoneyConversion {quoteId:string;purpose:FxPurpose;policy:FxPolicy}
 export interface FxBindingView {id:string;digest:string;scope:FxScope;snapshot:FxSnapshot;boundAction:ChainAction;contractFxHash?:string;expiresAt:string}
 export type FxMetadataResult={status:'VERIFIED';snapshot:FxSnapshot;digest:string}|{status:'MISSING'|'MISMATCH'|'NONE'};

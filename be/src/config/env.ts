@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { StrKey } from '@stellar/stellar-sdk';
 
 export interface AppConfig {
+  simulation?:{enabled:boolean;reserveAddress?:string;journalDir:string;databaseIdentity?:string;databaseName?:string;schemaName?:string;databasePort?:string};
   storage?:{endpoint:string;region:string;bucket:string;accessKeyId:string;secretAccessKey:string;ticketSecret:string};
   host: string; port: number; databaseUrl: string; feOrigin: string; feOrigins?:string[];
   networkPassphrase: string; rpcUrl: string; contractId?: string; sacId?: string;
@@ -41,7 +42,12 @@ export function validateEnv(env: Record<string, string | undefined>): AppConfig 
     if(endpoint.username||endpoint.password||endpoint.search||endpoint.hash||!env.S3_BUCKET||!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(env.S3_BUCKET)||!env.S3_ACCESS_KEY_ID||!env.S3_SECRET_ACCESS_KEY||!env.S3_TICKET_SECRET||env.S3_TICKET_SECRET.length<32)throw new Error('Configure private S3 storage and a ticket secret of at least 32 characters');
     storage={endpoint:endpoint.toString(),region:env.S3_REGION||'us-east-1',bucket:env.S3_BUCKET,accessKeyId:env.S3_ACCESS_KEY_ID,secretAccessKey:env.S3_SECRET_ACCESS_KEY,ticketSecret:env.S3_TICKET_SECRET};
   }
-  return { ...(storage?{storage}:{}),host:env.HOST || '127.0.0.1', port:Number(rawPort), databaseUrl:database.toString(), feOrigin:origin.origin, feOrigins, networkPassphrase, rpcUrl:rpc.toString(), contractId:env.TOURPAY_CONTRACT_ID || undefined, sacId:env.STELLAR_ASSET_SAC_ID || env.DEMOUSD_SAC_ID || undefined };
+  const enabled=env.SIMULATED_RAMPS_ENABLED;if(enabled!==undefined&&!['true','false'].includes(enabled))throw Error('SIMULATED_RAMPS_ENABLED must be true or false');
+  const reserveAddress=env.SIMULATION_RESERVE_ADDRESS;if(reserveAddress&&!StrKey.isValidEd25519PublicKey(reserveAddress)||enabled==='true'&&!reserveAddress)throw Error('Configure a valid Testnet reserve public address');
+  const databaseIdentity=env.SIMULATION_DATABASE_ID,databaseName=env.SIMULATION_DATABASE_NAME,schemaName=env.SIMULATION_DATABASE_SCHEMA,databasePort=env.SIMULATION_DATABASE_PORT;
+  if(enabled==='true'&&(!databaseIdentity||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(databaseIdentity)||!databaseName||!/^[a-z_][a-z0-9_]{0,62}$/.test(databaseName)||!schemaName||!/^[a-z_][a-z0-9_]{0,62}$/.test(schemaName)||!databasePort||!/^\d{1,5}$/.test(databasePort)))throw Error('Configure explicit simulation database ID, name, schema and port');
+  const simulation=enabled!==undefined||reserveAddress?{enabled:enabled==='true',reserveAddress,databaseIdentity,databaseName,schemaName,databasePort,journalDir:resolve(env.SIMULATION_JOURNAL_DIR||resolve(__dirname,'../../../.local/simulation-journal'))}:undefined;
+  return { ...(simulation?{simulation}:{}),...(storage?{storage}:{}),host:env.HOST || '127.0.0.1', port:Number(rawPort), databaseUrl:database.toString(), feOrigin:origin.origin, feOrigins, networkPassphrase, rpcUrl:rpc.toString(), contractId:env.TOURPAY_CONTRACT_ID || undefined, sacId:env.STELLAR_ASSET_SAC_ID || env.DEMOUSD_SAC_ID || undefined };
 }
 
 export function loadEnv(): AppConfig {

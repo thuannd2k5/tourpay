@@ -36,8 +36,10 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 3001
+      SIMULATION_JOURNAL_DIR: /app/.local/simulation-journal
       S3_ENDPOINT: ${TOURPAY_STORAGE_INTERNAL_URL:-${S3_ENDPOINT:+http://object-storage:9000}}
       DATABASE_URL: postgresql://${POSTGRES_USER:-tourpay}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tourpay}?schema=public
+    volumes: ["./.local/simulation-journal:/app/.local/simulation-journal"]
     ports: ["127.0.0.1:3001:3001"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

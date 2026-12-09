@@ -42,6 +42,8 @@ model User {
   advanceClaims AdvanceMetadata[]
   fxQuotes FxQuote[]
   fxBindings FxBinding[]
+  simulationAccess SimulationAccess?
+  fiatAccounts FiatAccount[]
 }
 
 model Session {
@@ -273,6 +275,7 @@ model FxQuote {
   rounding String @db.VarChar(32)
   policyId String @db.Uuid
   policy FxRatePolicy @relation(fields:[policyId],references:[id],onDelete:Restrict)
+  consumedRampId String? @unique @db.Uuid
   consumedBindingKey String? @unique @db.Uuid
   binding FxBinding?
   expiresAt DateTime
@@ -298,4 +301,121 @@ model FxBinding {
  acceptedAt DateTime?
  createdAt DateTime @default(now())
  @@index([scopeKey])
+}
+
+model SimulationAccess {
+ userId String @id @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ enabled Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model FiatAccount {
+ id String @id @db.Uuid
+ ownerUserId String? @db.Uuid
+ owner User? @relation(fields:[ownerUserId],references:[id],onDelete:Restrict)
+ systemCode String? @db.VarChar(16)
+ currency String @db.VarChar(3)
+ bookedMinor Decimal @default(0) @db.Decimal(20,0)
+ heldMinor Decimal @default(0) @db.Decimal(20,0)
+ version Int @default(0)
+ postings FiatPosting[]
+ holds FiatHold[]
+ @@unique([ownerUserId,currency])
+ @@unique([systemCode,currency])
+}
+model FiatHold {
+ id String @id @db.Uuid
+ accountId String @db.Uuid
+ account FiatAccount @relation(fields:[accountId],references:[id],onDelete:Restrict)
+ businessKey String @unique @db.VarChar(220)
+ amountMinor Decimal @db.Decimal(20,0)
+ state String @default("ACTIVE") @db.VarChar(16)
+ version Int @default(0)
+ committedBusinessKey String? @unique @db.VarChar(220)
+ createdAt DateTime @default(now())
+}
+model FiatJournal {
+ id String @id @db.Uuid
+ businessKey String @unique @db.VarChar(220)
+ kind String @db.VarChar(16)
+ currency String @db.VarChar(3)
+ payloadHash String @db.VarChar(64)
+ recoveryDigest String @db.VarChar(64)
+ createdAt DateTime @default(now())
+ postings FiatPosting[]
+}
+model FiatPosting {
+ id String @id @default(uuid()) @db.Uuid
+ journalId String @db.Uuid
+ journal FiatJournal @relation(fields:[journalId],references:[id],onDelete:Restrict)
+ accountId String @db.Uuid
+ account FiatAccount @relation(fields:[accountId],references:[id],onDelete:Restrict)
+ currency String @db.VarChar(3)
+ amountMinor Decimal @db.Decimal(39,0)
+ @@unique([journalId,accountId])
+ @@index([accountId])
+}
+
+model ReserveState {
+ id String @id
+ address String
+ version Int @default(0)
+ generation Int @default(0)
+ observedLedger BigInt @default(0)
+ spendableAtomic Decimal @default(0) @db.Decimal(39,0)
+ observedAt DateTime?
+ outgoingLedger BigInt @default(0)
+ workerAt DateTime?
+}
+model RampOperation {
+ id String @id @db.Uuid
+ ownerUserId String @db.Uuid
+ clientRequestId String @db.Uuid
+ payloadHash String @db.VarChar(64)
+ quoteId String @unique @db.Uuid
+ snapshot Json
+ reserveAddress String
+ direction String @default("DEPOSIT")
+ channel String
+ status String @default("AWAITING_OPERATOR")
+ version Int @default(0)
+ fiatHoldId String @unique @db.Uuid
+ errorCode String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ reservation ReserveReservation?
+ attempt RampTransferAttempt?
+ @@unique([ownerUserId,clientRequestId])
+ @@index([ownerUserId,createdAt])
+}
+model ReserveReservation {
+ rampId String @id @db.Uuid
+ ramp RampOperation @relation(fields:[rampId],references:[id],onDelete:Restrict)
+ amountAtomic Decimal @db.Decimal(39,0)
+ state String @default("ACTIVE")
+}
+model RampTransferAttempt {
+ id String @id @db.Uuid
+ rampId String @unique @db.Uuid
+ ramp RampOperation @relation(fields:[rampId],references:[id],onDelete:Restrict)
+ source String
+ txHash String @unique @db.VarChar(64)
+ expected Json
+ unsignedXdr String
+ signedXdr String?
+ state String @default("PREPARED")
+ proofDigest String?
+ ledger BigInt?
+ createdAt DateTime @default(now())
+ expiresAt DateTime
+}
+
+model SimulationEnvironment {
+ key String @id
+ identity String @unique @db.Uuid
+ databaseName String
+ schemaName String
+ reserveAddress String
+ network String
 }

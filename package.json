@@ -36,7 +36,9 @@
     "demo:prove:settlements": "tsx infrastructure/stellar/prove-settlements.ts",
     "demo:prove:m9": "tsx infrastructure/stellar/run-demo-fixture.ts",
     "demo:backup": "tsx infrastructure/backup/backup.ts",
-    "demo:storage": "tsx infrastructure/stellar/maintain-storage.ts"
+    "demo:storage": "tsx infrastructure/stellar/maintain-storage.ts",
+    "demo:ramps": "tsx --tsconfig be/tsconfig.json infrastructure/stellar/simulated-ramps.ts",
+    "demo:ramps:audit": "tsx --tsconfig be/tsconfig.json infrastructure/stellar/simulation-recovery.ts"
   },
   "overrides": {
     "effect": "3.22.5",

@@ -1,4 +1,6 @@
 'use client';
+import {SimulatedAccounts} from '../ramps/simulated-accounts';
+
 import Link from 'next/link';
 import {AbandonPrepared} from './abandon-prepared';
 import { useCallback, useState } from 'react';
@@ -91,6 +93,7 @@ function WalletActions({address}:{address:string}) {
       {!balances.data?.funded && <p className="tp-error">Ví chưa có XLM Testnet. Hãy cấp XLM thử trước khi ký giao dịch.</p>}
       {config.isPending?<p>Đang tải thông tin tài sản…</p>:!config.data?.ready?<p role="alert" className="tp-error">Chưa tải được cấu hình {assetCode}. Hãy kiểm tra API và thiết lập Testnet.</p>:!balances.data?.trustline?<><h3>Thêm {assetCode} vào ví</h3><p className="description">Xác nhận trustline trong ví để nhận tài sản thử nghiệm.</p><button className="tp-button primary" disabled={blocked || !balances.data?.funded || !!transaction.pendingAction} onClick={()=>void execute('trustline')}>Cho phép nhận {assetCode}</button></>:<><h3>Gửi thử đến cửa hàng</h3><p className="description">Chuyển <strong>1 {assetCode}</strong> từ ví cá nhân đến ví cửa hàng demo.</p><details className="recipient-details"><summary>Xem địa chỉ nhận</summary><p className="public-address">{config.data.merchantAddress}</p></details><button className="tp-button primary" disabled={blocked || !!transaction.pendingAction || !balances.data?.funded || Number(assetBalance)<1} onClick={()=>void execute('transfer')}>Ký và gửi 1 {assetCode}</button>{Number(assetBalance)===0 && <p className="support-text">Đã có trustline. Hãy nhận {assetCode} rồi làm mới số dư. {assetCode==='USDC'&&<a className="text-link" href="https://faucet.circle.com/" target="_blank" rel="noreferrer">Nhận USDC Testnet từ Circle ↗</a>}</p>}</>}
     </>}
+    {auth.session?.address===address&&<SimulatedAccounts address={address}/>}
     <div aria-live="polite" className="transaction-status">
       {transaction.busy && <p>Đang xử lý… Hãy kiểm tra cửa sổ ví nếu có yêu cầu ký.</p>}
       <SignatureWaitControls waiting={transaction.waitingForSignature} onStop={transaction.cancelSignatureWait}/>

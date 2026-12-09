@@ -1,0 +1,1 @@
+CREATE TABLE "SimulationEnvironment" (key TEXT PRIMARY KEY,identity UUID NOT NULL UNIQUE,"databaseName" TEXT NOT NULL,"schemaName" TEXT NOT NULL,"reserveAddress" TEXT NOT NULL,network TEXT NOT NULL CHECK (network='testnet'));

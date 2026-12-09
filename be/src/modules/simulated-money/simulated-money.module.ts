@@ -1,0 +1,2 @@
+import {Module} from '@nestjs/common';import {DatabaseModule} from '../../database/database.module';import {AuthModule} from '../auth/auth.module';import {FiatLedgerService} from './fiat-ledger.service';import {SimulatedMoneyController} from './simulated-money.controller';
+@Module({imports:[DatabaseModule,AuthModule],controllers:[SimulatedMoneyController],providers:[FiatLedgerService],exports:[FiatLedgerService]})export class SimulatedMoneyModule{}

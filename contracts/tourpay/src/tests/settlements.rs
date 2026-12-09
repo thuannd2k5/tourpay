@@ -152,7 +152,7 @@ fn settlements_debt_is_separate_from_frozen_contributions_and_requires_every_con
 fn settlements_empty_fund_still_requires_unanimity_and_cannot_close_early() {
     let f = Fixture::new();
     let c = f.client();
-    assert_eq!(c.version(), 6);
+    assert_eq!(c.version(), 7);
     c.start_settlement(&f.member(0), &1);
     assert!(c.try_close_fund(&f.member(0), &1).is_err());
     confirm_all(&f);

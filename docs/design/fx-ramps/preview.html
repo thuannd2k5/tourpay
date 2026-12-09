@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TourPay — duyệt giao diện đa tiền tệ</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <div class="preview-bar" aria-label="Điều khiển mẫu giao diện">
+    <div><strong>UI0</strong><span>Mẫu giao diện • Dữ liệu minh họa</span></div>
+    <label class="sr-only" for="screen-select">Chọn màn hình</label>
+    <select id="screen-select">
+      <option value="profile">Hồ sơ · đầy đủ</option>
+      <option value="profile-a">Hồ sơ · giai đoạn A</option>
+      <option value="expense-input">Nhập khoản chi đa tiền tệ</option>
+      <option value="expense">Khoản chi · 105 THB</option>
+      <option value="rounding">Khoản chi · làm tròn</option>
+      <option value="deposit-input">Nhập tiền nạp mô phỏng</option>
+      <option value="deposit">Nạp tiền mô phỏng</option>
+      <option value="withdraw-input">Nhập tiền rút mô phỏng</option>
+      <option value="withdraw">Rút về ngân hàng</option>
+      <option value="cash">Phiếu MoneyGram mô phỏng</option>
+      <option value="states">Trạng thái & phục hồi</option>
+    </select>
+    <div class="mode-buttons" aria-label="Kích thước mẫu"><button type="button" data-mode="desktop">Máy tính</button><button type="button" data-mode="mobile">Điện thoại</button></div>
+  </div>
+  <div id="app" class="app"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="preview.js"></script>
+</body>
+</html>

@@ -2,11 +2,11 @@ import type { ChainAction, PreparedTransaction, TransactionView } from '@tourpay
 import {SIGNING_OPEN_MARGIN_MS,SUBMISSION_MARGIN_MS} from '@tourpay/shared-types';
 export interface IntentApi {
   abandon(id:string,token:string):Promise<TransactionView>;
-  prepare(actor:string,clientRequestId:string,action:ChainAction,token:string):Promise<PreparedTransaction>;
+  prepare(actor:string,clientRequestId:string,action:ChainAction,token:string,fxBindingId?:string):Promise<PreparedTransaction>;
   submit(id:string,signedXdr:string,token:string):Promise<TransactionView>;
   reconcile(id:string,token:string):Promise<TransactionView>;
 }
-interface StoredIntent {clientRequestId:string;token:string;action:ChainAction;prepared?:PreparedTransaction;signedXdr?:string;view?:TransactionView}
+interface StoredIntent {fxBindingId?:string;clientRequestId:string;token:string;action:ChainAction;prepared?:PreparedTransaction;signedXdr?:string;view?:TransactionView}
 const terminal=(view?:TransactionView)=>!!view && ['SUCCESS','FAILED','EXPIRED','CANCELLED'].includes(view.status);
 export class TransactionFlow {
   private signatureWait?:{controller:AbortController;intentId:string};
@@ -20,6 +20,7 @@ export class TransactionFlow {
     this.storage.setItem(this.key(),JSON.stringify(record));
   }
   pendingAction():ChainAction|null {const record=this.read();return record && !terminal(record.view) ? record.action : null;}
+  currentFxBindingId():string|undefined{return this.read()?.fxBindingId;}
   currentAction():ChainAction|null {return this.read()?.action??null;}
   currentIntentId():string|null {return this.read()?.prepared?.intentId??null;}
   subscribeSignatureWait(listener:(waiting:boolean)=>void) {this.onSignatureWait=listener;return()=>{if(this.onSignatureWait===listener)this.onSignatureWait=undefined;};}
@@ -45,25 +46,26 @@ export class TransactionFlow {
     }
     finally {clearTimeout(timer);if(this.signatureWait?.controller===controller)this.signatureWait=undefined;this.onSignatureWait?.(false);}
   }
-  async run(action:ChainAction,sign:(xdr:string,network:string)=>Promise<string>):Promise<TransactionView> {
+  async run(action:ChainAction,sign:(xdr:string,network:string)=>Promise<string>,fxBindingId?:string):Promise<TransactionView> {
     if(typeof navigator!=='undefined' && navigator.locks) return navigator.locks.request(this.key(),{mode:'exclusive',ifAvailable:true},lock=>{
       if(!lock) throw new Error('An unfinished transaction is being handled in another tab');
-      return this.execute(action,sign);
+      return this.execute(action,sign,fxBindingId);
     });
-    return this.execute(action,sign);
+    return this.execute(action,sign,fxBindingId);
   }
-  private async execute(action:ChainAction,sign:(xdr:string,network:string)=>Promise<string>):Promise<TransactionView> {
+  private async execute(action:ChainAction,sign:(xdr:string,network:string)=>Promise<string>,fxBindingId?:string):Promise<TransactionView> {
     await this.assertCurrent();
     let record=this.read();
+    if(record&&!terminal(record.view)&&fxBindingId!==undefined&&record.fxBindingId!==fxBindingId)throw Error('FX binding differs from the unfinished transaction');
     if(record && !this.reuseSignedXdr && record.signedXdr) {delete record.signedXdr;this.save(record);}
     if(record && !terminal(record.view) && JSON.stringify(record.action)!==JSON.stringify(action)) throw new Error('An unfinished transaction must be reconciled first');
     if(record?.view && !terminal(record.view) && record.view.status!=='PREPARED') throw new Error('An unfinished transaction must be reconciled first');
     if(!record || terminal(record.view)) {
-      record={clientRequestId:crypto.randomUUID(),token:Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join(''),action};
+      record={clientRequestId:crypto.randomUUID(),token:Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join(''),action,...(fxBindingId?{fxBindingId}:{})};
       this.save(record,true);
     }
     if(!record.prepared) {
-      try{record.prepared=await this.api.prepare(this.actor,record.clientRequestId,record.action,record.token);this.save(record);}
+      try{record.prepared=await this.api.prepare(this.actor,record.clientRequestId,record.action,record.token,record.fxBindingId);this.save(record);}
       catch(error){
         // Only definitive pre-prepare validation/authorization rejections permit editing.
         // A timeout can hide a created intent and must retain the original key.
@@ -98,7 +100,7 @@ export class TransactionFlow {
   async reconcile():Promise<TransactionView|null> {
     const record=this.read();if(!record)return null;
     if(!record.prepared){
-      try {record.prepared=await this.api.prepare(this.actor,record.clientRequestId,record.action,record.token);this.save(record);}
+      try {record.prepared=await this.api.prepare(this.actor,record.clientRequestId,record.action,record.token,record.fxBindingId);this.save(record);}
       catch(error){
         if(error&&typeof error==='object'&&'status' in error&&[400,403,404,409,422].includes(Number(error.status))&&this.read()?.clientRequestId===record.clientRequestId){this.storage.removeItem(this.key());return null;}
         throw error;

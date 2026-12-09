@@ -10,3 +10,5 @@ export * from './trips';
 
 export * from './orders';
 export * from './reports';
+export * from './currencies';
+export * from './fx';

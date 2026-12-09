@@ -1,11 +1,19 @@
 import 'reflect-metadata';
 import {describe,it,expect,vi} from 'vitest';
-import {Asset,Account,Contract,Keypair,Networks,SorobanDataBuilder,TransactionBuilder,xdr,nativeToScVal,StrKey} from '@stellar/stellar-sdk';
+import {Asset,Account,Contract,Keypair,Networks,SorobanDataBuilder,TransactionBuilder,xdr,nativeToScVal,scValToNative,StrKey} from '@stellar/stellar-sdk';
 import {StellarGateway} from './stellar-gateway';
 const actor=Keypair.random().publicKey();
 const config={host:'127.0.0.1',port:3001,databaseUrl:'postgresql://localhost/test',feOrigin:'http://localhost:3000',networkPassphrase:Networks.TESTNET,rpcUrl:'https://soroban-testnet.stellar.org'};
 const contract='CB4FRAPOQGMPP7VNJZ2QWHYRFPB5HPAGITQSTREDI7FMOWYGNUO3I4LZ';
 describe('Circle USDC wallet operations',()=>{
+ it('commits an FX order digest as a contract argument with no transaction memo',async()=>{
+  const {gateway,simulation}=preflightFixture();const digest='a'.repeat(64);
+  Object.assign(gateway,{server:{getNetwork:async()=>({passphrase:Networks.TESTNET}),getAccount:async()=>new Account(actor,'1'),simulateTransaction:async()=>simulation}});
+  const action={action:'CREATE_ORDER' as const,input:{contractId:contract,orderId:'BKK-001',recipient:actor,amountAtomic:'30000000'}};
+  const tx=await gateway.prepare(actor,action,{fxBinding:{scope:{kind:'ORDER'},contractFxHash:digest} as never});
+  expect(tx.memo.type).toBe('none');const op=tx.operations[0]!;if(op.type!=='invokeHostFunction'||op.func.type!=='hostFunctionTypeInvokeContract')throw Error('contract call');
+  const call=op.func.invokeContract;expect(call.functionName.toString()).toBe('create_order_fx');expect(call.args).toHaveLength(5);expect(Buffer.from(scValToNative(call.args[4]!) as Uint8Array).toString('hex')).toBe(digest);
+ });
  const issuer='GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',sacId='CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
  const gateway=()=>new StellarGateway(config,{get:()=>({ready:true,assetCode:'USDC',networkPassphrase:Networks.TESTNET,issuer,sacId,merchantAddress:actor})});
  it('builds permission for the Circle asset, not a DEMOUSD asset under the Circle issuer',async()=>{

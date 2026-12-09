@@ -38,7 +38,7 @@ Với Node BE, khởi động lại BE sau sửa env. Không sửa NEXT_PUBLIC_A
 - Đăng nhập, đọc lại chuyến đi cũ, xem hóa đơn bằng phiên thành viên, số dư/contract ledger và lịch sử. Báo thiếu lịch sử vẫn phải hiện nếu metadata cũ chưa phục hồi.
 - Thử readiness sau restart BE/FE; dữ liệu PG và ảnh vẫn tồn tại. Không dùng `docker compose down -v`, `db push --force-reset` hay xóa `.local`/thư mục khóa để chạy lại.
 
-Artifact hiện tại: ABI6, contract `CANDOAYV5C7GZ5533NXPMOHKKFUHWVODMIDPT3IPAKRA4SO3NINUEX3I`, Wasm `71c1be72280ca1881d2c30cf26e33606f1fdff3bd09cb1dab3588cde983fb084`, SAC `CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5`. Registry và các deployment cũ ở `infrastructure/stellar/`; BE xác minh theo registry, không tự chấp nhận contract từ QR lạ. M9 giữ nguyên contract này và quỹ người dùng.
+Artifact M9 (lịch sử; bản đa tiền tệ hiện dùng ABI7, xem [runbook](multicurrency.md)): ABI6, contract `CANDOAYV5C7GZ5533NXPMOHKKFUHWVODMIDPT3IPAKRA4SO3NINUEX3I`, Wasm `71c1be72280ca1881d2c30cf26e33606f1fdff3bd09cb1dab3588cde983fb084`, SAC `CCQLO5SXR2P6M7TJD36P6RRHQB7DRATE7UL2LKKFIJM3K45NOVFQD2E5`. Registry và các deployment cũ ở `infrastructure/stellar/`; BE xác minh theo registry, không tự chấp nhận contract từ QR lạ. M9 giữ nguyên contract này và quỹ người dùng.
 
 ## Dừng và mở lại
 

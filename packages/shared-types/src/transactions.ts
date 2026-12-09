@@ -17,6 +17,6 @@ export type TripChainAction=FundAction|RequestAction|import('./settlements').Set
 export type ChainAction = TripChainAction | import('./orders').MerchantAction
   | { action:'ADD_TRUSTLINE'; input:Record<string,never> }
   | { action:'DEMO_TRANSFER'; input:{recipient:string;amountAtomic:string} };
-export interface PrepareIntentInput { actor:string; clientRequestId:string; action:ChainAction }
+export interface PrepareIntentInput { actor:string; clientRequestId:string; action:ChainAction;fxBindingId?:string }
 export interface DemoNetworkView { ready:boolean; networkPassphrase:string; assetCode:import('./assets').AssetCode; issuer:string|null; sacId:string|null; merchantAddress:string|null }
 export interface WalletBalanceView { address:string; funded:boolean; trustline:boolean; xlmBalance:string; assetCode?:import('./assets').AssetCode;assetBalance?:string;/** Legacy API alias for the configured asset balance. */demoUsdBalance:string }

@@ -16,7 +16,7 @@ export function AuthProvider({children}:{children:ReactNode}) {
   const [record,setRecord]=useState<{wallet:WalletSession|null;session:SessionView}|null>(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null);
   const previous=useRef<WalletSession|null>(null);
-  const clearPrivate=useCallback(()=>{privateScope.invalidate();for(const key of ['profile','notifications','history','reports','trips','trip','fund','expenses','requests','merchant-orders','merchant-config','order','qr-trips','qr-fund','settlement']){void client.cancelQueries({queryKey:[key]});client.removeQueries({queryKey:[key]});}},[client,privateScope]);
+  const clearPrivate=useCallback(()=>{privateScope.invalidate();for(const key of ['fx-binding','fx-policy','profile','notifications','history','reports','trips','trip','fund','expenses','requests','merchant-orders','merchant-config','order','qr-trips','qr-fund','settlement']){void client.cancelQueries({queryKey:[key]});client.removeQueries({queryKey:[key]});}},[client,privateScope]);
   useEffect(()=>{
     let active=true;const old=previous.current;previous.current=wallet;
     const changed=!!old&&old!==wallet;

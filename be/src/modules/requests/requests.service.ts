@@ -1,3 +1,5 @@
+import {FxBindingService} from '../fx/fx-binding.service';
+import {hasFxMarker} from '../fx/fx-binding';
 import {OrdersService} from '../merchants/orders.service';
 import {BadRequestException,ConflictException,ForbiddenException,Inject,Injectable,ServiceUnavailableException,Optional} from '@nestjs/common';
 import {nativeToScVal} from '@stellar/stellar-sdk';
@@ -13,7 +15,7 @@ import {decodeFund} from '../../blockchain/fund-decoder';
 import {authorizeRequestAction} from './request-rules';
 @Injectable()
 export class RequestsService {
-  constructor(@Inject(PrismaService) readonly db:PrismaClient,@Inject(TripsService) readonly trips:TripsService,@Inject(FundsService) readonly funds:FundsService,@Inject(FundReader) readonly reader:FundReader,@Optional() @Inject(OrdersService) readonly orders?:OrdersService){}
+  constructor(@Inject(PrismaService) readonly db:PrismaClient,@Inject(TripsService) readonly trips:TripsService,@Inject(FundsService) readonly funds:FundsService,@Inject(FundReader) readonly reader:FundReader,@Optional() @Inject(OrdersService) readonly orders?:OrdersService,@Optional() @Inject(FxBindingService) readonly fx?:FxBindingService){}
   async get(actor:TripActor,tripId:string,offset=0):Promise<RequestsContext>{
     if(!Number.isInteger(offset)||offset<0||offset>100)throw new BadRequestException('Trang yêu cầu không hợp lệ');
     const row=await this.trips.record(actor,tripId),context=await this.funds.synchronize(row);
@@ -30,7 +32,11 @@ export class RequestsService {
     const knownPayment=await this.db.paymentProjection.aggregate({where:{network:'testnet',contractId:d.contractId,fundId:fund.id},_max:{ledger:true}});
     if(knownPayment._max.ledger&&BigInt(fund.ledger)<knownPayment._max.ledger)throw new ServiceUnavailableException('Dữ liệu yêu cầu cũ hơn biên nhận thanh toán đã xác minh. Hãy làm mới.');
     const payments=await this.db.paymentProjection.findMany({where:{network:'testnet',contractId:d.contractId,fundId:fund.id,requestId:{in:requests.map(r=>r.id)}}});
-    return {contractId:d.contractId,fund,requests:requests.map(r=>({...r,txHash:payments.find(p=>p.requestId.toString()===r.id)?.txHash??null})),chainTimestamp:time.toString(),nextOffset:offset+requests.length<count?offset+requests.length:null};
+    return {contractId:d.contractId,fund,requests:await Promise.all(requests.map(async r=>({...r,fx:await this.metadata(tripId,d.contractId,r),txHash:payments.find(p=>p.requestId.toString()===r.id)?.txHash??null}))),chainTimestamp:time.toString(),nextOffset:offset+requests.length<count?offset+requests.length:null};
+  }
+  private async metadata(tripId:string,contractId:string,request:RequestView):Promise<import('@tourpay/shared-types').FxMetadataResult>{
+    if(!this.fx)return {status:hasFxMarker(request.input.memo)?'MISSING':'NONE'};
+    try{return await this.fx.verifyRequestMetadata({kind:'REQUEST',network:'testnet',tripId,contractId,fundId:request.fundId,requestId:request.id,requestVersion:request.version},request);}catch{return {status:'MISSING'};}
   }
   async authorize(address:string,action:RequestAction){
     const user=await this.db.user.findUnique({where:{walletAddress:address}});if(!user)throw new ForbiddenException('Đăng nhập bằng ví trước');
@@ -40,6 +46,7 @@ export class RequestsService {
     const result=await this.reader.query(row.owner.walletAddress,'get_request',[nativeToScVal(BigInt(context.fund.id),{type:'u64'}),nativeToScVal(BigInt(action.input.requestId),{type:'u64'})],d.contractId);
     const request:RequestView|null=result.value===null?null:decodeRequest(result.value,context.fund.id,d.sacId,context.fund.memberAddresses,d.contractVersion);
     authorizeRequestAction(address,action,context.fund,request,BigInt(context.chainTimestamp));
+    if(request&&['APPROVE_REQUEST','EXECUTE_REQUEST'].includes(action.action)){const fx=await this.metadata(action.input.tripId,d.contractId,request);if(fx.status!=='NONE'&&fx.status!=='VERIFIED')throw new ConflictException('Chưa xác minh được thông tin quy đổi. Chưa thể duyệt hoặc thanh toán.');}
     const qrCreate=action.action==='CREATE_QR_REQUEST';
     if(qrCreate||request?.kind==='QR'&&['APPROVE_REQUEST','EXECUTE_REQUEST','REVISE_REQUEST'].includes(action.action)){
       if(!this.orders||d.contractVersion<5)throw new ConflictException('Quỹ chưa hỗ trợ QR');const reference=qrCreate?action.input.orderRef:request!.orderRef!,input='request' in action.input?action.input.request:request!.input;await this.orders.payable(address,d.contractId,reference,input,qrCreate?undefined:request!.expiresAt);

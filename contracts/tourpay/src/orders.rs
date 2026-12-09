@@ -2,7 +2,7 @@ use crate::{
     Error, Order, OrderRef, Request, RequestInput, events::OrderChanged, requests, storage,
     types::DataKey,
 };
-use soroban_sdk::{Address, Env, String, Symbol};
+use soroban_sdk::{Address, BytesN, Env, String, Symbol};
 pub fn valid_id(id: &String) -> bool {
     let n = id.len();
     if n == 0 || n > 32 {
@@ -20,6 +20,7 @@ pub fn find(env: &Env, reference: &OrderRef) -> Option<Order> {
     let order = env.storage().persistent().get(&key);
     if order.is_some() {
         storage::extend(env, &key);
+        extend_fx(env, reference);
     }
     order
 }
@@ -27,6 +28,43 @@ fn save(env: &Env, o: &Order) {
     let key = DataKey::Order(o.merchant.clone(), o.order_id.clone());
     env.storage().persistent().set(&key, o);
     storage::extend(env, &key);
+    extend_fx(
+        env,
+        &OrderRef {
+            merchant: o.merchant.clone(),
+            order_id: o.order_id.clone(),
+        },
+    );
+}
+fn extend_fx(env: &Env, reference: &OrderRef) {
+    let key = DataKey::OrderFx(reference.merchant.clone(), reference.order_id.clone());
+    if env.storage().persistent().has(&key) {
+        storage::extend(env, &key);
+    }
+}
+pub fn fx_hash(env: &Env, reference: &OrderRef) -> Option<BytesN<32>> {
+    find(env, reference)?;
+    env.storage().persistent().get(&DataKey::OrderFx(
+        reference.merchant.clone(),
+        reference.order_id.clone(),
+    ))
+}
+pub fn create_fx(
+    env: &Env,
+    actor: Address,
+    order_id: String,
+    amount: i128,
+    recipient: Address,
+    fx_hash: BytesN<32>,
+) -> Result<Order, Error> {
+    if fx_hash == BytesN::from_array(env, &[0u8; 32]) {
+        return Err(Error::InvalidOrder);
+    }
+    let order = create(env, actor, order_id, amount, recipient)?;
+    let key = DataKey::OrderFx(order.merchant.clone(), order.order_id.clone());
+    env.storage().persistent().set(&key, &fx_hash);
+    storage::extend(env, &key);
+    Ok(order)
 }
 fn event(env: &Env, o: &Order, action: &str) {
     OrderChanged {

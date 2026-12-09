@@ -1,4 +1,6 @@
 import {SettlementsService} from '../modules/settlements/settlements.service';
+import {FxBindingService} from '../modules/fx/fx-binding.service';
+import {hasFxMarker} from '../modules/fx/fx-binding';
 import {isSettlementAction} from '@tourpay/shared-types';
 import {OrdersService} from '../modules/merchants/orders.service';
 import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
@@ -16,7 +18,7 @@ const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 const uuid=(value:unknown):value is string=>typeof value==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 @Injectable()
 export class TransactionIntentsService {
-  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort,@Optional() @Inject(FundsService) private readonly funds?:FundsService,@Optional() @Inject(RequestsService) private readonly requests?:RequestsService,@Optional() @Inject(OrdersService) private readonly orders?:OrdersService,@Optional() @Inject(SettlementsService) private readonly settlements?:SettlementsService) {}
+  constructor(@Inject(IntentRepository) private readonly repository:IntentRepository,@Inject(StellarGateway) private readonly gateway:GatewayPort,@Optional() @Inject(FundsService) private readonly funds?:FundsService,@Optional() @Inject(RequestsService) private readonly requests?:RequestsService,@Optional() @Inject(OrdersService) private readonly orders?:OrdersService,@Optional() @Inject(SettlementsService) private readonly settlements?:SettlementsService,@Optional() @Inject(FxBindingService) private readonly fx?:FxBindingService) {}
   private token(token:unknown):string {if(typeof token!=='string' || !/^[0-9a-f]{64}$/.test(token)) throw new BadRequestException('A 32-byte intent access token is required');return token;}
   private authorize(row:IntentRecord,token:string) {
     const expected=row.capabilityHash;
@@ -33,7 +35,9 @@ export class TransactionIntentsService {
     if(input.actor!==sessionActor)throw new ForbiddenException('Transaction actor must match the signed-in wallet');
     let action;
     try {action=validateAction(input.actor,input.action);} catch {throw new BadRequestException('Invalid or unsupported testnet action');}
-    const payloadHash=digest(JSON.stringify({actor:input.actor,action}));
+    if(input.fxBindingId!==undefined&&!uuid(input.fxBindingId))throw new BadRequestException('Invalid FX binding ID');
+    if(!input.fxBindingId&&'request'in action.input&&hasFxMarker(action.input.request.memo))throw new BadRequestException('FX marker requires an authorized binding');
+    const payloadHash=digest(JSON.stringify({actor:input.actor,action,...(input.fxBindingId?{fxBindingId:input.fxBindingId}:{})}));
     const existing=await this.repository.findByClientId(input.clientRequestId);
     if(existing) {
       this.authorize(existing,token);
@@ -46,8 +50,10 @@ export class TransactionIntentsService {
     if(isSettlementAction(action)){if(!this.settlements)throw new ForbiddenException('Settlement actions unavailable');await this.settlements.authorize(input.actor,action);}
     if('tripId' in action.input&&!isSettlementAction(action)){if(!this.funds)throw new ForbiddenException('Fund actions unavailable');await this.funds.authorize(input.actor,action as import('@tourpay/shared-types').TripChainAction);}
     if(action.action.endsWith('_REQUEST')){if(!this.requests)throw new ForbiddenException('Request actions unavailable');await this.requests.authorize(input.actor,action as import('@tourpay/shared-types').RequestAction);}
-    const tx=await this.gateway.prepare(input.actor,action);
-    const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action,...(action.action==='CREATE_ORDER'?{actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}:{}),...('tripId' in action.input?{tripId:action.input.tripId,actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}: {})};
+    if(input.fxBindingId&&!this.fx)throw new ForbiddenException('FX unavailable');
+    const binding=input.fxBindingId?await this.fx!.authorizeBinding(input.actor,action,input.fxBindingId,input.clientRequestId):undefined;
+    const tx=await this.gateway.prepare(input.actor,action,binding?{fxBinding:binding}:undefined);
+    const data={actor:input.actor,clientRequestId:input.clientRequestId,capabilityHash:digest(token),payloadHash,unsignedXdr:tx.toXDR(),txHash:Buffer.from(tx.hash()).toString('hex'),expiresAt:new Date(Number(tx.timeBounds?.maxTime ?? 0)*1000),action:action.action,...(input.fxBindingId?{fxBindingId:input.fxBindingId}:{}),...(action.action==='CREATE_ORDER'?{actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}:{}),...('tripId' in action.input?{tripId:action.input.tripId,actionInput:{...action.input} as import('../generated/prisma/client').Prisma.InputJsonObject}: {})};
     try {return this.prepared(await this.repository.create(data));}
     catch(error) {if(error && typeof error==='object' && 'code' in error && error.code==='P2002') throw new ConflictException('A concurrent transaction is already prepared for this wallet');throw error;}
   }
@@ -67,6 +73,11 @@ export class TransactionIntentsService {
     if(current.status==='CANCELLED')return this.view(current);
     throw new ConflictException('Chỉ bỏ được lượt ký chưa gửi. Giao dịch đã gửi hoặc chưa rõ kết quả phải được kiểm tra trạng thái.');
   }
+  private async authorizeSubmission(row:IntentRecord){
+    const actor=row.user.walletAddress;
+    if(row.fxBindingId){if(!this.fx||!row.actionInput||!row.clientRequestId)throw new ConflictException('FX snapshot unavailable');await this.fx.authorizeBinding(actor,validateAction(actor,{action:row.action,input:row.actionInput}),row.fxBindingId,row.clientRequestId);}
+    if(['APPROVE_REQUEST','EXECUTE_REQUEST'].includes(row.action)){if(!this.requests||!row.actionInput)throw new ConflictException('Request snapshot unavailable');await this.requests.authorize(actor,validateAction(actor,{action:row.action,input:row.actionInput}) as import('@tourpay/shared-types').RequestAction);}
+  }
   async submit(id:string,signedXdr:string,token:string,sessionActor:string):Promise<TransactionView> {
     const row=await this.get(id,token,sessionActor);
     if(!row.unsignedXdr || typeof signedXdr!=='string') throw new BadRequestException('Missing signed transaction');
@@ -75,6 +86,7 @@ export class TransactionIntentsService {
     if(row.status!=='PREPARED') return this.reconcileRow(row);
     if(row.expiresAt.getTime()<=Date.now()) {await this.repository.expirePrepared(row.user.walletAddress);return this.view((await this.repository.findById(id))!);}
     assertSubmissionTime(tx,row.expiresAt.getTime());
+    await this.authorizeSubmission(row);
     await this.gateway.preflight?.(tx);
     assertSubmissionTime(tx,row.expiresAt.getTime());
     const claimed=await this.repository.markBroadcast(id,tx.toXDR());
@@ -101,7 +113,9 @@ export class TransactionIntentsService {
       if(result.status==='NOT_FOUND' && result.oldestLedgerCloseTime!==undefined && result.latestLedgerCloseTime!==undefined && result.oldestLedgerCloseTime<=earliest && result.latestLedgerCloseTime>=expiry) {
         return this.view((await this.repository.update(row.id,{status:'EXPIRED',errorCode:'PROVEN_NOT_INCLUDED'}))!);
       }
-      if(row.signedXdr && row.expiresAt.getTime()-Date.now()>SUBMISSION_MARGIN_MS && await this.repository.claimRetry(row.id)) {
+      if(row.signedXdr && row.expiresAt.getTime()-Date.now()>SUBMISSION_MARGIN_MS) {
+        await this.authorizeSubmission(row);
+        if(!await this.repository.claimRetry(row.id))return this.view((await this.repository.findById(row.id))!);
         const tx=verifySignedEnvelope(row.unsignedXdr!,row.signedXdr,row.user.walletAddress);
         try {await this.gateway.broadcast(tx);await this.repository.update(row.id,{status:'PENDING',errorCode:null});}
         catch(error) {await this.repository.update(row.id,{status:'UNKNOWN',errorCode:submissionErrorCode(error)});}

@@ -17,7 +17,7 @@ export async function apiRequest<T>(path:string,options?:RequestInit):Promise<T>
 const headers=(token:string)=>({'Content-Type':'application/json','X-Intent-Token':token});
 export const intentApi:IntentApi={
   abandon:(id,token)=>apiRequest<TransactionView>(`/v1/transaction-intents/${id}/abandon`,{method:'POST',headers:headers(token)}),
-  prepare:(actor,clientRequestId,action,token)=>apiRequest<PreparedTransaction>('/v1/transaction-intents',{method:'POST',headers:headers(token),body:JSON.stringify({actor,clientRequestId,action})}),
+  prepare:(actor,clientRequestId,action,token,fxBindingId)=>apiRequest<PreparedTransaction>('/v1/transaction-intents',{method:'POST',headers:headers(token),body:JSON.stringify({actor,clientRequestId,action,...(fxBindingId?{fxBindingId}:{})})}),
   submit:(id,signedXdr,token)=>apiRequest<TransactionView>(`/v1/transaction-intents/${id}/submit`,{method:'POST',headers:headers(token),body:JSON.stringify({signedXdr})}),
   reconcile:(id,token)=>apiRequest<TransactionView>(`/v1/transactions/${id}`,{headers:headers(token)}),
 };

@@ -85,6 +85,23 @@ impl TourPay {
     ) -> Result<Order, Error> {
         orders::create(&env, actor, order_id, amount, recipient)
     }
+    pub fn create_order_fx(
+        env: Env,
+        actor: Address,
+        order_id: soroban_sdk::String,
+        amount: i128,
+        recipient: Address,
+        fx_hash: soroban_sdk::BytesN<32>,
+    ) -> Result<Order, Error> {
+        orders::create_fx(&env, actor, order_id, amount, recipient, fx_hash)
+    }
+    pub fn order_fx_hash(
+        env: Env,
+        merchant: Address,
+        order_id: soroban_sdk::String,
+    ) -> Option<soroban_sdk::BytesN<32>> {
+        orders::fx_hash(&env, &OrderRef { merchant, order_id })
+    }
     pub fn get_order(env: Env, merchant: Address, order_id: soroban_sdk::String) -> Option<Order> {
         orders::find(&env, &OrderRef { merchant, order_id })
     }
@@ -255,7 +272,7 @@ impl TourPay {
         storage::touch_instance(&env);
     }
     pub fn version() -> u32 {
-        6
+        7
     }
     pub fn asset(env: Env) -> Address {
         storage::token(&env)

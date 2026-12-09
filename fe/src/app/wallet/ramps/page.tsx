@@ -1,0 +1,1 @@
+import {TripShell} from '../../../features/trips/trip-shell';import {RampsClient} from '../../../features/ramps/ramps-client';export default function Page(){return <TripShell><RampsClient/></TripShell>;}

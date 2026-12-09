@@ -107,3 +107,5 @@ Các quỹ M9 giữ ABI6; bản đa tiền tệ cho chuyến đi mới dùng ABI
 ## Đa tiền tệ VND/THB
 
 [Luồng và vận hành đa tiền tệ](docs/runbooks/multicurrency.md) · [Nghiệm thu Gate A2](docs/milestones/fx-multicurrency.md). Chuyển tiền/quyết toán vẫn dùng USDC Testnet; nạp/rút ngân hàng mô phỏng thuộc giai đoạn B.
+
+Nạp USDC bằng tài khoản VND/THB mô phỏng (B1): [hướng dẫn vận hành](docs/runbooks/simulated-ramps.md). Feature mặc định tắt; operator chỉ ký/gửi với `--execute`, backend không giữ khóa reserve.

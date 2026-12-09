@@ -122,4 +122,17 @@ describe('wallet login with PostgreSQL and SEP-53 signatures',()=>{
     expect((await request('/fx/bindings',{method:'POST',body:'{}',headers:{Cookie:cookie}})).status).toBe(409);
     const policy=await request('/fx/policy',{headers});expect(policy.status).toBe(200);expect((await policy.json()).supportedCurrencies.map((c:{code:string})=>c.code)).toEqual(['VND','THB']);
   });
+  it('protects ramp/account routes and exposes no operator mutation endpoint',async()=>{
+    const key=Keypair.random(),{cookie}=await login(key),headers={Cookie:cookie,'X-TourPay-Wallet':key.publicKey()};
+    for(const path of ['/ramps','/ramps/config','/simulated-money/accounts']){
+      expect((await request(path)).status).toBe(401);
+      expect((await request(path,{headers:{Cookie:cookie}})).status).toBe(409);
+      expect((await request(path,{headers:{...headers,'X-TourPay-Wallet':recipient}})).status).toBe(409);
+    }
+    expect((await request('/ramps/config',{headers})).status).toBe(200);
+    expect((await request('/simulated-money/accounts',{headers})).status).toBe(503);
+    const hostile=await request('/ramps',{method:'POST',body:'{}',headers:{...headers,Origin:'https://evil.example','X-TourPay-Origin':'https://evil.example'}});expect(hostile.status).toBe(403);
+    expect((await request('/simulated-money/grant',{method:'POST',body:'{}',headers})).status).toBe(404);
+  });
+
 });

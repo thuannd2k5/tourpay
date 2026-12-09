@@ -12,3 +12,6 @@ export * from './orders';
 export * from './reports';
 export * from './currencies';
 export * from './fx';
+
+export * from './simulated-money';
+export * from './ramps';

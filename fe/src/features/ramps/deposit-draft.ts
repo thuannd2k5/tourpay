@@ -1,0 +1,6 @@
+import type {FxQuoteView,RampChannel} from '@tourpay/shared-types';import {quoteDeposit} from '@tourpay/validators';
+export interface DepositDraft {address:string;clientRequestId:string;state:'READY'|'SUBMITTING'|'UNCERTAIN'|'RESOLVED';channel:RampChannel;quote:FxQuoteView;rampId?:string}
+const key=(address:string)=>'tourpay:deposit-draft:v1:'+address;
+export function readDepositDraft(storage:Storage,address:string):DepositDraft|'CORRUPT'|null{try{const text=storage.getItem(key(address));if(!text)return null;if(text.length>100000)return 'CORRUPT';const d=JSON.parse(text) as DepositDraft;if(d.address!==address||!['READY','SUBMITTING','UNCERTAIN','RESOLVED'].includes(d.state)||!['BANK','MONEYGRAM'].includes(d.channel)||!/^([a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(d.clientRequestId)||d.quote.purpose!=='DEPOSIT'||d.quote.network!=='testnet'||d.quote.asset!=='USDC'||!Number.isFinite(Date.parse(d.quote.expiresAt))||quoteDeposit(d.quote.currency,d.quote.localMinor,d.quote.policy).usdcAtomic!==d.quote.usdcAtomic)return 'CORRUPT';return d;}catch{return 'CORRUPT';}}
+export function saveDepositDraft(storage:Storage,draft:DepositDraft){storage.setItem(key(draft.address),JSON.stringify(draft));}
+export function clearDepositDraft(storage:Storage,address:string){storage.removeItem(key(address));}

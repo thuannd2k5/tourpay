@@ -3,7 +3,7 @@ import type {AppConfig} from '../../config/env';
 import {BadRequestException,ConflictException,ForbiddenException,Inject,Injectable,Optional,NotFoundException,ServiceUnavailableException} from '@nestjs/common';
 import {createHash} from 'node:crypto';
 import {SUPPORTED_FIAT_CURRENCIES,type FxPolicy,type FxQuoteInput,type FxQuoteView} from '@tourpay/shared-types';
-import {quoteSpend,quoteDeposit} from '@tourpay/validators';
+import {quoteSpend,quoteDeposit,quoteWithdrawal} from '@tourpay/validators';
 import {PrismaService} from '../../database/prisma.service';
 import type {PrismaClient,Prisma} from '../../generated/prisma/client';
 import type {TripActor} from '../trips/trips.service';
@@ -20,13 +20,12 @@ export class FxQuotesService {
  async create(actor:TripActor,input:FxQuoteInput):Promise<FxQuoteView>{
   await this.assertActor(actor);
   if(!input||typeof input!=='object'||Array.isArray(input)||!fxUuid(input.clientRequestId)||!Object.hasOwn(SUPPORTED_FIAT_CURRENCIES,input.currency))throw new BadRequestException('Báo giá không hợp lệ');
-  if(input.purpose==='WITHDRAW')throw new ServiceUnavailableException('Rút mô phỏng sẽ mở ở giai đoạn tiếp theo');
-  if(input.purpose==='DEPOSIT'){const access=await this.db.simulationAccess.findUnique({where:{userId:actor.userId}});if(!this.config?.simulation?.enabled||!access?.enabled||actor.address===this.config.simulation.reserveAddress)throw new ForbiddenException('Ví chưa được cấp quyền nạp mô phỏng');}
-  if(!['SPEND','DEPOSIT'].includes(input.purpose)||Object.keys(input).some(k=>!['clientRequestId','purpose','currency','localMinor'].includes(k)))throw new BadRequestException('Sai mục đích hoặc nội dung báo giá');
-  const payloadHash=createHash('sha256').update(JSON.stringify({purpose:input.purpose,currency:input.currency,localMinor:input.localMinor})).digest('hex');
+  if(input.purpose==='DEPOSIT'||input.purpose==='WITHDRAW'){const access=await this.db.simulationAccess.findUnique({where:{userId:actor.userId}});if(!this.config?.simulation?.enabled||!access?.enabled||actor.address===this.config.simulation.reserveAddress)throw new ForbiddenException('Ví chưa được cấp quyền nạp mô phỏng');}
+  if(!['SPEND','DEPOSIT','WITHDRAW'].includes(input.purpose)||Object.keys(input).some(k=>!['clientRequestId','purpose','currency',input.purpose==='WITHDRAW'?'usdcAtomic':'localMinor'].includes(k)))throw new BadRequestException('Sai mục đích hoặc nội dung báo giá');
+  const payloadHash=createHash('sha256').update(JSON.stringify({purpose:input.purpose,currency:input.currency,...(input.purpose==='WITHDRAW'?{usdcAtomic:input.usdcAtomic}:{localMinor:input.localMinor})})).digest('hex');
   const key={ownerUserId:actor.userId,clientRequestId:input.clientRequestId},old=await this.db.fxQuote.findUnique({where:{ownerUserId_clientRequestId:key},include:{policy:true}});
   if(old){if(old.payloadHash!==payloadHash)throw new ConflictException('Mã thử lại đã dùng với nội dung khác');return this.view(old);}
-  const policy=await this.policy();let conversion;try{conversion=(input.purpose==='DEPOSIT'?quoteDeposit:quoteSpend)(input.currency,input.localMinor,policy);}catch{throw new BadRequestException('Số tiền quy đổi không hợp lệ');}
+  const policy=await this.policy();let conversion;try{conversion=input.purpose==='WITHDRAW'?quoteWithdrawal(input.currency,input.usdcAtomic,policy):(input.purpose==='DEPOSIT'?quoteDeposit:quoteSpend)(input.currency,input.localMinor,policy);if(input.purpose==='WITHDRAW'&&BigInt(conversion.usdcAtomic)>200000000n)throw Error('Withdrawal cap');}catch{throw new BadRequestException('Số tiền quy đổi không hợp lệ');}
   try{return this.view(await this.db.fxQuote.create({data:{...key,...conversion,payloadHash,purpose:input.purpose,policyId:policy.id,expiresAt:new Date(Date.now()+300_000)},include:{policy:true}}));}
   catch(error){if(error&&typeof error==='object'&&'code'in error&&error.code==='P2002'){const row=await this.db.fxQuote.findUniqueOrThrow({where:{ownerUserId_clientRequestId:key},include:{policy:true}});if(row.payloadHash!==payloadHash)throw new ConflictException('Mã thử lại đã dùng với nội dung khác');return this.view(row);}throw error;}
  }

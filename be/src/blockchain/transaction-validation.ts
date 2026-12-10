@@ -17,7 +17,12 @@ export function validateAction(actor:string,input:unknown):ChainAction {
     const a=value.action,keys=['tripId','fundId','contractId',...(!['START_SETTLEMENT','CLOSE_FUND'].includes(a)?['settlementId']:[]),...(a==='PAY_SETTLEMENT_DEBT'?['amountAtomic']:[])];
     if(Object.keys(data).length!==keys.length||Object.keys(data).some(k=>!keys.includes(k))||('settlementId' in data&&data.settlementId!=='1'))throw Error('Invalid settlement reference');validateAction(actor,{action:'CREATE_FUND',input:{tripId:data.tripId,fundId:data.fundId,contractId:data.contractId}});if(a==='PAY_SETTLEMENT_DEBT'&&(typeof data.amountAtomic!=='string'||BigInt(parseAtomicAmount(data.amountAtomic))<=0n))throw Error('Invalid debt amount');return {action:a,input:{...data}} as ChainAction;
   }
+  if(value.action==='RAMP_WITHDRAW'){
+    if(Object.keys(data).length!==3||Object.keys(data).some(k=>!['rampId','reserveAddress','amountAtomic'].includes(k))||typeof data.rampId!=='string'||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.rampId)||typeof data.reserveAddress!=='string'||!StrKey.isValidEd25519PublicKey(data.reserveAddress)||data.rampId!==data.rampId.toLowerCase()||data.reserveAddress===actor||typeof data.amountAtomic!=='string'||!/^[1-9][0-9]*$/.test(data.amountAtomic)||BigInt(data.amountAtomic)>200000000n||BigInt(data.amountAtomic)%100000n)throw Error('Invalid withdrawal');
+    return {action:'RAMP_WITHDRAW',input:{...data}} as ChainAction;
+  }
   if(value.action==='CREATE_ORDER'){
+
     if(Object.keys(data).length!==4||Object.keys(data).some(k=>!['contractId','orderId','amountAtomic','recipient'].includes(k))||typeof data.contractId!=='string'||!StrKey.isValidContract(data.contractId)||!validOrderId(data.orderId)||data.recipient!==actor||typeof data.amountAtomic!=='string'||BigInt(parseAtomicAmount(data.amountAtomic))<=0n)throw Error('Invalid merchant order');return {action:'CREATE_ORDER',input:{...data}} as ChainAction;
   }
   if(['CREATE_QR_REQUEST','CREATE_REIMBURSEMENT_REQUEST','CREATE_REQUEST','REVISE_REQUEST','APPROVE_REQUEST','REJECT_REQUEST','CANCEL_REQUEST','EXPIRE_REQUEST','EXECUTE_REQUEST'].includes(value.action as string)){

@@ -380,7 +380,8 @@ model RampOperation {
  channel String
  status String @default("AWAITING_OPERATOR")
  version Int @default(0)
- fiatHoldId String @unique @db.Uuid
+ fiatHoldId String? @unique @db.Uuid
+ providerScenario String @default("SUCCESS")
  errorCode String?
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
@@ -397,6 +398,7 @@ model ReserveReservation {
 }
 model RampTransferAttempt {
  id String @id @db.Uuid
+ intentId String? @unique @db.Uuid
  rampId String @unique @db.Uuid
  ramp RampOperation @relation(fields:[rampId],references:[id],onDelete:Restrict)
  source String

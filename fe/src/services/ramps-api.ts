@@ -10,3 +10,6 @@ export const cancelRamp=(address:string,id:string,operation:PrivateOperation)=>m
 export const reconcileRamp=(address:string,id:string,operation:PrivateOperation)=>mutate<RampView>(address,`/v1/ramps/${encodeURIComponent(id)}/reconcile`,{},operation);
 
 export const readRampByClientRequest=(address:string,id:string,signal?:AbortSignal)=>walletRequest<RampView>(address,'/v1/ramps/by-client-request/'+encodeURIComponent(id),{signal});
+
+export const withdrawalQuote=(address:string,currency:FiatCurrency,usdcAtomic:string,clientRequestId:string,operation:PrivateOperation)=>mutate<FxQuoteView>(address,'/v1/fx/quotes',{purpose:'WITHDRAW',currency,usdcAtomic,clientRequestId},operation);
+export const claimDemoCash=(address:string,id:string,operation:PrivateOperation)=>mutate<RampView>(address,'/v1/ramps/'+encodeURIComponent(id)+'/claim-cash',{},operation);

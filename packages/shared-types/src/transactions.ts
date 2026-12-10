@@ -14,7 +14,8 @@ export type RequestAction =
   | {action:'APPROVE_REQUEST'|'CANCEL_REQUEST'|'EXPIRE_REQUEST'|'EXECUTE_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number}}
   | {action:'REJECT_REQUEST';input:FundActionInput&{requestId:string;expectedVersion:number;reason:string}};
 export type TripChainAction=FundAction|RequestAction|import('./settlements').SettlementAction;
-export type ChainAction = TripChainAction | import('./orders').MerchantAction
+export type WithdrawalAction={action:'RAMP_WITHDRAW';input:{rampId:string;reserveAddress:string;amountAtomic:string}};
+export type ChainAction = WithdrawalAction | TripChainAction | import('./orders').MerchantAction
   | { action:'ADD_TRUSTLINE'; input:Record<string,never> }
   | { action:'DEMO_TRANSFER'; input:{recipient:string;amountAtomic:string} };
 export interface PrepareIntentInput { actor:string; clientRequestId:string; action:ChainAction;fxBindingId?:string }

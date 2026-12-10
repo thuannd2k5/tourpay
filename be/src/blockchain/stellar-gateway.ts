@@ -10,6 +10,7 @@ import {isSettlementAction} from '@tourpay/shared-types';
 import {settlementCall} from './settlement-call';
 import {requestCall} from './request-call';
 import type {RequestAction} from '@tourpay/shared-types';
+import {prepareWithdrawal} from '../modules/ramps/withdrawal-builder';
 import {readLegacyAsset} from './asset-config';
 export interface ChainResult {eventSnapshot?:string[]; status:'SUCCESS'|'FAILED'|'NOT_FOUND'; errorCode?:string; ledger?:string; oldestLedgerCloseTime?:number; latestLedgerCloseTime?:number }
 export interface GatewayPort { prepare(actor:string,action:ChainAction,context?:{fxBinding:VerifiedFxBinding}):Promise<Transaction>; preflight?(tx:Transaction):Promise<void>; broadcast(tx:Transaction):Promise<void>; result(hash:string):Promise<ChainResult> }
@@ -42,6 +43,10 @@ export class StellarGateway implements GatewayPort {
   }
   async prepare(actor:string,action:ChainAction,context?:{fxBinding:VerifiedFxBinding}):Promise<Transaction> {
     await this.network();
+    if(action.action==='RAMP_WITHDRAW'){
+      if(!this.config.simulation?.enabled||action.input.reserveAddress!==this.config.simulation.reserveAddress)throw new BadRequestException('Sai ví dự trữ Testnet');
+      return prepareWithdrawal(await this.server.getAccount(actor),action.input);
+    }
     const demo=this.demo.get();
     if(!demo.ready || !demo.issuer || !demo.sacId) throw new Error('Demo asset is not configured');
     const account=await this.server.getAccount(actor);

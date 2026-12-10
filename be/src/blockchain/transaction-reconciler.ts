@@ -11,7 +11,7 @@ export class TransactionReconciler implements OnModuleInit,OnModuleDestroy {
   private async tick() {
     if(this.running) return;
     this.running=true;
-    try {await this.repository.withReconciliationLock(async()=>{for(const row of await this.repository.listUnsettled()) await this.service.reconcileRow(row);});}
+    try {await this.repository.withReconciliationLock(async()=>{for(const row of await this.repository.listUnsettled()){try{await this.service.reconcileRow(row);}catch{/* A paused withdrawal must not starve unrelated transactions. */}}});}
     catch { /* The next bounded polling cycle retries database/RPC availability. */ }
     finally {this.running=false;}
   }

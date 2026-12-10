@@ -72,3 +72,25 @@ Sau nghiệm thu B1 mới commit. Không chuyển sang Mainnet hoặc nhận ti�
 ## Bộ ví nghiệm thu hiện tại
 
 Chủ dự án chọn ví dự trữ `GB7LONWWIM3CITS4IYHWO44FRMLQY2XHMSZYUVQP35XNGYB43AI57UHO`, alias `tourpay-simulation-reserve`, HD account 4 đã được chính chủ thêm bằng secure-store. Số dư ban đầu xác minh 40 USDC Circle Testnet; ba lượt nạp 5 làm pool còn 25 (phí XLM riêng). Không dùng account 0 `GBI72J…RD2D` để ký dự trữ. Không chuyển tự động từ ví kỹ thuật cũ.
+
+## B2 — Rút từ ví cá nhân về tiền mô phỏng
+
+Mở **Ví → Nạp/rút → Rút USDC**. Chọn VND hoặc THB, kênh ngân hàng/MoneyGram mô phỏng, nhập tối đa 20 USDC theo bước 0,01, xem báo giá rồi tạo yêu cầu. Ở trang chi tiết, kiểm tra ví dự trữ và ký bằng ví cá nhân. Phí mạng XLM do người rút trả; phí dịch vụ mô phỏng bằng 0. Không dùng tiền trong contract quỹ để rút trực tiếp.
+
+- **Ngân hàng mô phỏng:** xác minh classic payment Circle USDC Testnet đúng hash/source/recipient/amount/memo rồi cộng VND/THB một lần. 4 USDC → 100000 VND theo DEMO-FX-1.
+- **MoneyGram mô phỏng:** USDC về dự trữ trước; trạng thái CASH_READY hiển thị phiếu DEMO-MG-. Chính chủ bấm **Giả lập đã nhận tiền** mới cộng fiat. 3 USDC → 105,00 THB. Phiếu không có giá trị với MoneyGram thật.
+- Rút không cần bật worker ký dự trữ. Backend tự đọc bằng chứng mỗi 10 giây, không tự ký/gửi USDC của người dùng. Nút Đối soát cũng không broadcast. Worker nạp vẫn do chủ máy chủ động chạy.
+- Một yêu cầu rút chưa kết thúc mỗi người. Chưa có envelope có thể hủy ngay; đã chuẩn bị envelope thì CANCEL_REQUESTED giữ hash cho tới proof cuối. Timeout/404 chưa đủ chứng minh hủy. Late payment đúng envelope vẫn được ghi nhận một lần.
+- Khi payout tạm lỗi, giữ PAYOUT_RETRY, chỉ tiếp tục bút toán fiat. Không chuyển USDC lại hoặc hoàn USDC tự động.
+
+Kịch bản chỉ operator cục bộ được đổi, không có callback công khai báo thành công:
+
+```powershell
+npm.cmd run demo:ramps -- scenario <rampId> DELAY_PAYOUT --execute
+npm.cmd run demo:ramps -- scenario <rampId> SUCCESS --execute
+npm.cmd run demo:ramps -- reconcile <rampId> --execute
+```
+
+DELAY_PAYOUT giữ nguyên cho đến khi operator đổi SUCCESS. REJECT_BEFORE_TRANSFER chỉ hợp lệ khi chưa bắt đầu chuyển; với withdrawal đã chuẩn bị, yêu cầu hủy vẫn phải đối soát. Không xóa journal, không tạo operation mới để né trạng thái chưa rõ.
+
+Nghiệm thu B2: ghi lại số dư đầu của đúng ví; BANK 4 USDC→100000 VND; MONEYGRAM 3→105THB, trước bấm nhận fiat chưa tăng, sau bấm tăng đúng một lần. Reload và đối soát không trả trùng; thử Cancel trong ví, hủy yêu cầu, mất mạng/quay lại Varial, thiếu USDC/XLM và iPhone/PWA. Không reset starter grant; so sánh cùng địa chỉ ví. Phục hồi toàn hệ thống vào schema mới là gate C, B2 chỉ phục hồi cùng operation bằng bằng chứng durable đã xác minh.

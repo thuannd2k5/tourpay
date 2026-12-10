@@ -1,0 +1,6 @@
+import type {FxQuoteView,RampChannel} from '@tourpay/shared-types';import {quoteWithdrawal} from '@tourpay/validators';
+export interface WithdrawalDraft {address:string;clientRequestId:string;state:'READY'|'SUBMITTING'|'UNCERTAIN'|'REJECTED'|'RESOLVED';channel:RampChannel;quote:FxQuoteView;rampId?:string}
+const key=(address:string)=>'tourpay:withdrawal-draft:v1:'+address;
+export function readWithdrawalDraft(storage:Storage,address:string):WithdrawalDraft|'CORRUPT'|null{try{const text=storage.getItem(key(address));if(!text)return null;if(text.length>100000)return 'CORRUPT';const d=JSON.parse(text) as WithdrawalDraft;if(d.address!==address||!['READY','SUBMITTING','UNCERTAIN','REJECTED','RESOLVED'].includes(d.state)||!['BANK','MONEYGRAM'].includes(d.channel)||!/^([a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(d.clientRequestId)||d.quote.purpose!=='WITHDRAW'||d.quote.network!=='testnet'||d.quote.asset!=='USDC'||!Number.isFinite(Date.parse(d.quote.expiresAt))||quoteWithdrawal(d.quote.currency,d.quote.usdcAtomic,d.quote.policy).localMinor!==d.quote.localMinor)return 'CORRUPT';return d;}catch{return 'CORRUPT';}}
+export function saveWithdrawalDraft(storage:Storage,draft:WithdrawalDraft){storage.setItem(key(draft.address),JSON.stringify(draft));}
+export function clearWithdrawalDraft(storage:Storage,address:string){storage.removeItem(key(address));}

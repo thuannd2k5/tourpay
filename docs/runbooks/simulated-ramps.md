@@ -94,3 +94,7 @@ npm.cmd run demo:ramps -- reconcile <rampId> --execute
 DELAY_PAYOUT giữ nguyên cho đến khi operator đổi SUCCESS. REJECT_BEFORE_TRANSFER chỉ hợp lệ khi chưa bắt đầu chuyển; với withdrawal đã chuẩn bị, yêu cầu hủy vẫn phải đối soát. Không xóa journal, không tạo operation mới để né trạng thái chưa rõ.
 
 Nghiệm thu B2: ghi lại số dư đầu của đúng ví; BANK 4 USDC→100000 VND; MONEYGRAM 3→105THB, trước bấm nhận fiat chưa tăng, sau bấm tăng đúng một lần. Reload và đối soát không trả trùng; thử Cancel trong ví, hủy yêu cầu, mất mạng/quay lại Varial, thiếu USDC/XLM và iPhone/PWA. Không reset starter grant; so sánh cùng địa chỉ ví. Phục hồi toàn hệ thống vào schema mới là gate C, B2 chỉ phục hồi cùng operation bằng bằng chứng durable đã xác minh.
+
+## Nghiệm thu toàn vòng và phục hồi (C)
+
+Dùng [kịch bản C](../milestones/simulated-ramps-c.md) để đối chiếu pool P và khoản chi 105 THB. Thao tác sao lưu/diễn tập theo [runbook phục hồi](simulated-ramps-recovery.md); không chạy worker đồng thời với snapshot/restore.

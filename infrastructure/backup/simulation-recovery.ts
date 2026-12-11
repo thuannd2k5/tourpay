@@ -1,0 +1,40 @@
+import {canonicalJson} from '../../be/src/modules/fx/fx-binding';
+import {publicRecoveryProof} from '../../be/src/modules/ramps/recovery-public-proof';
+import 'reflect-metadata';
+import {execFileSync} from 'node:child_process';import {randomUUID} from 'node:crypto';import {mkdir,readFile,writeFile,unlink} from 'node:fs/promises';import {resolve} from 'node:path';
+import {rpc} from '@stellar/stellar-sdk';import {loadEnv} from '../../be/src/config/env';
+import {verifyRecoverySnapshot,assertRecoveryDestination,exportOfflineRecoverySnapshot} from '../../be/src/modules/ramps/recovery-snapshot';import {environmentFromConfig} from '../../be/src/modules/ramps/operator-target';
+import {SimulationRecoveryJournal} from '../../be/src/modules/ramps/recovery-journal';import {assertEventSubset,assertResumeRecord,assertJournalDestination,type ResumeRecord} from '../../be/src/modules/ramps/recovery-validation';
+import {ClassicPaymentProofReader} from '../../be/src/modules/ramps/classic-payment-proof';import {replayRecovery} from '../../be/src/modules/ramps/recovery-replay';
+import {withSimulationSourcePaused,withSimulationProducerPaused} from './simulation-source';import {restoreDemoBackup} from './backup';
+const option=(name:string)=>{const args=process.argv.slice(2),i=args.indexOf(name);return i>=0?args[i+1]:undefined;};
+let stage='INPUT',producerPaused:boolean|'UNKNOWN'='UNKNOWN',ownedRecord:string|undefined,affectedOperations:string[]=[];
+async function main(){
+ const command=process.argv[2];if(!['snapshot','restore','resume'].includes(command??'')||!process.argv.includes('--execute'))throw Error('Usage: snapshot [--offline] --execute | restore --archive FILE --snapshot FILE --sha256 HASH [--active-policy UUID] --execute | resume --record FILE --execute');
+ const config=loadEnv(),environment=environmentFromConfig(config);
+ if(command==='snapshot'){
+  const save=async(snapshot:{payload:string;sha256:string})=>{await mkdir(resolve('.local/backups'),{recursive:true});const path=resolve('.local/backups','journal-'+Date.now()+'-'+randomUUID()+'.json');await writeFile(path,snapshot.payload,{flag:'wx',mode:0o600});return {snapshot:path,sha256:snapshot.sha256,private:true,sourceUnchanged:true,workerStarted:false};};
+  const result=process.argv.includes('--offline')?await withSimulationProducerPaused(async()=>save(await exportOfflineRecoverySnapshot(new SimulationRecoveryJournal(config.simulation!.journalDir),environment))):await withSimulationSourcePaused(save);
+  console.log(JSON.stringify({...result,producerResumedToPreviousState:true}));return;
+ }
+ const reader=new ClassicPaymentProofReader(new rpc.Server('https://soroban-testnet.stellar.org'));
+ const recordFile=option('--record'),record=command==='resume'?JSON.parse(await readFile(resolve(recordFile??''),'utf8')) as ResumeRecord:undefined;
+ // All record and target checks precede migrations, mkdir and other writes.
+ if(record){stage='VALIDATE_OWNERSHIP';assertResumeRecord(record,resolve(recordFile!),config.databaseUrl,environment);await assertJournalDestination(config.simulation!.journalDir,record.targetJournalDir,record.targetDatabase);const owner=JSON.parse(await readFile(resolve('.local/backups','restore-'+record.targetDatabase.slice(16)+'.json'),'utf8'));if(owner.database!==record.targetDatabase||owner.objectPrefix!==record.objectPrefix||owner.status!=='VERIFIED_RETAINED')throw Error('Missing archive ownership proof');ownedRecord=resolve(recordFile!);let metadata;try{metadata=JSON.parse(await readFile(resolve(record.targetJournalDir,'..','recovery.json'),'utf8'));}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}if(metadata&&(metadata.sourceSha256!==record.sha256||canonicalJson(metadata.sourceEnvironment)!==canonicalJson(environment)||canonicalJson(metadata.targetEnvironment)!==canonicalJson({...environment,identity:record.targetIdentity,databaseName:record.targetDatabase,schemaName:'public'})))throw Error('Recovery provenance differs from owned resume record');}
+ const snapshotFile=resolve(record?.snapshotFile??option('--snapshot')??''),sha256=record?.sha256??option('--sha256')??'',payload=await readFile(snapshotFile,'utf8');stage='VALIDATE_PIN';const snapshot=verifyRecoverySnapshot(payload,sha256,environment);affectedOperations=snapshot.events.filter(e=>e.eventKey.startsWith('accept:')).map(e=>e.eventKey.slice(7));
+ await withSimulationProducerPaused(async()=>{
+  producerPaused=true;stage='RESTORE_ARCHIVE';const restored=record?undefined:await restoreDemoBackup(resolve(option('--archive')??''),false,false),database=record?.targetDatabase??restored!.database;
+  if(!/^tourpay_restore_[a-f0-9]{32}$/.test(database))throw Error('Refusing non-isolated restore target');
+  const targetUrl=new URL(config.databaseUrl);targetUrl.pathname='/'+database;targetUrl.searchParams.set('schema','public');const targetIdentity=record?.targetIdentity??randomUUID(),targetJournalDir=record?.targetJournalDir??resolve('.local/recovery',database,'journal');
+  assertRecoveryDestination(config.databaseUrl,targetUrl.toString(),environment.identity,targetIdentity);await assertJournalDestination(config.simulation!.journalDir,targetJournalDir,database);
+  ownedRecord=resolve('.local/recovery',database,'restore.json');await mkdir(resolve('.local/recovery',database),{recursive:true});
+  if(!record)await writeFile(ownedRecord,JSON.stringify({snapshotFile,sha256,targetDatabase:database,targetIdentity,targetJournalDir,sourceEnvironment:environment,objectPrefix:restored!.objectPrefix,checkpointJournal:restored!.simulationJournal,paused:true}),{flag:'wx',mode:0o600});
+  await writeFile(resolve('.local/recovery',database,'status.json'),JSON.stringify({ready:false,paused:true,stage:'VALIDATING',affectedOperations}),{mode:0o600});await unlink(resolve('.local/recovery',database,'public-proof.json')).catch(e=>{if(e.code!=='ENOENT')throw e;});
+  const checkpointJournal=record?.checkpointJournal??restored?.simulationJournal;if(checkpointJournal){stage='CHECK_ARCHIVE_JOURNAL';const older=verifyRecoverySnapshot(checkpointJournal.payload,checkpointJournal.sha256,environment);assertEventSubset(older.events,snapshot.events);}
+  stage='MIGRATE_ISOLATED_TARGET';execFileSync(process.execPath,[resolve('node_modules/prisma/build/index.js'),'migrate','deploy','--config',resolve('be/prisma.config.ts')],{env:{...process.env,DATABASE_URL:targetUrl.toString()},stdio:['pipe','pipe','pipe'],timeout:120000});
+  stage='REPLAY';const result=await replayRecovery({sourceUrl:config.databaseUrl,targetUrl:targetUrl.toString(),sourceEnvironment:environment,targetIdentity,sourceJournalDir:config.simulation!.journalDir,targetJournalDir,snapshotPayload:payload,expectedSnapshotSha256:sha256,lookup:reader.lookup.bind(reader),activePolicyId:option('--active-policy')});
+  if(result.ready)await writeFile(resolve('.local/recovery',database,'public-proof.json'),JSON.stringify(publicRecoveryProof(result),null,2)+'\n',{mode:0o600});
+  await writeFile(resolve('.local/recovery',database,'status.json'),JSON.stringify(result),{mode:0o600});stage='DONE';console.log(JSON.stringify({...result,record:ownedRecord,sourceProducerLeftPaused:true,workerStarted:false,appConfigurationChanged:false,requiresManualPromotion:true}));
+ },false);
+}
+void main().catch(async(error)=>{const identifiers=(error?.recovery?.operationIds??affectedOperations).filter((v:unknown)=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v));const report={ready:false,paused:true,stage:error?.recovery?.stage??stage,sourceProducerPaused:producerPaused,record:ownedRecord??null,affectedOperations:identifiers,manualResolutionRequired:true,transferSent:false,appConfigurationChanged:false};if(ownedRecord){await writeFile(resolve(ownedRecord,'..','status.json'),JSON.stringify(report),{mode:0o600}).catch(()=>{});await unlink(resolve(ownedRecord,'..','public-proof.json')).catch(()=>{});}console.error(JSON.stringify(report));console.error('Recovery stopped. Preserve the private owned records and resolve the listed stage/operations; do not start producers or replace the live database.');process.exitCode=1;});

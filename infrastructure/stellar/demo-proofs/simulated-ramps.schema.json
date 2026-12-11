@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TourPay verified simulation ramp proof (public subset)",
+  "type": "object", "additionalProperties": false,
+  "required": ["version", "network", "simulation", "scope", "asset", "paused", "manualAcceptance", "transfers"],
+  "properties": {
+    "version": {"const": 1}, "network": {"const": "testnet"}, "simulation": {"const": true},
+    "scope": {"const": "RAMPS_ONLY"}, "paused": {"const": true}, "manualAcceptance": {"const": false},
+    "asset": {"type": "object", "additionalProperties": false, "required": ["code", "issuer"], "properties": {"code": {"const": "USDC"}, "issuer": {"const": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"}}},
+    "transfers": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["direction", "txHash", "ledger", "usdcAtomic"], "properties": {"direction": {"enum": ["DEPOSIT", "WITHDRAW"]}, "txHash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "ledger": {"type": "string", "pattern": "^[1-9][0-9]{0,18}$"}, "usdcAtomic": {"type": "string", "pattern": "^[1-9][0-9]{0,18}$"}}}}
+  }
+}

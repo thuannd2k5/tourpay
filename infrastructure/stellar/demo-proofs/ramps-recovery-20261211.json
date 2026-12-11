@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "network": "testnet",
+  "simulation": true,
+  "scope": "RAMPS_ONLY",
+  "asset": {
+    "code": "USDC",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+  },
+  "paused": true,
+  "manualAcceptance": false,
+  "transfers": [
+    {
+      "direction": "WITHDRAW",
+      "txHash": "d6337f4861d5276c3adc7fdc8cf1f7996a726a51785e8820ac59dd9efc051f30",
+      "ledger": "6177168",
+      "usdcAtomic": "30000000"
+    },
+    {
+      "direction": "DEPOSIT",
+      "txHash": "62f55da037c80f91ca5524cee92cdb156d9f6955a278166338fb16965c659114",
+      "ledger": "6157496",
+      "usdcAtomic": "10000000"
+    },
+    {
+      "direction": "DEPOSIT",
+      "txHash": "a8b4cd9853eb9c060509b8295beb3a9dca8fce2bd49647ffd0e2bdb0a9d7a8f0",
+      "ledger": "6156934",
+      "usdcAtomic": "50000000"
+    },
+    {
+      "direction": "WITHDRAW",
+      "txHash": "67a17a3f2b08d2b5f0e812f7d8638d7d81e20159ff8a513ce099e47420849d40",
+      "ledger": "6177214",
+      "usdcAtomic": "40000000"
+    },
+    {
+      "direction": "DEPOSIT",
+      "txHash": "590937d3a2abe53f07f44f493f4cfd3862602f56571b1574ecf19117e23d4f85",
+      "ledger": "6157054",
+      "usdcAtomic": "50000000"
+    },
+    {
+      "direction": "DEPOSIT",
+      "txHash": "2699c3dafa5d03895575e238d90e6f5dc7f3aa846df2a3cacab290a97ae85004",
+      "ledger": "6157337",
+      "usdcAtomic": "50000000"
+    },
+    {
+      "direction": "WITHDRAW",
+      "txHash": "797d462befd17c5a4eeba6c38c298ddc17a2d24e21a0fed73737696515ff97df",
+      "ledger": "6177149",
+      "usdcAtomic": "40000000"
+    }
+  ]
+}

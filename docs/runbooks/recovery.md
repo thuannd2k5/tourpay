@@ -33,3 +33,7 @@ Lệnh vẫn tạo **DB và prefix mới**, không thay DB gốc và không tự
 ## Reset môi trường thử
 
 Ưu tiên tạo chuyến đi mới bằng các ví hoạt động được. Chỉ dùng `npm run demo:setup:new` khi muốn một môi trường tài sản/khóa vận hành mới trên Testnet; đọc [testnet setup](testnet-setup.md). Lệnh không khôi phục số dư quỹ môi trường cũ. Không dùng Mainnet, không chia sẻ seed và không xóa thư mục journal để cấp/chuyển lặp.
+
+## C: nhật ký độc lập mới hơn checkpoint
+
+Khi tính năng nạp/rút mô phỏng đã bật, xem [runbook chuyên biệt](simulated-ramps-recovery.md). Backup mới chứa snapshot journal mã hóa, nhưng chỉ bản DB/chứng từ vẫn chưa đủ để mở lại producer sau các giao dịch phát sinh muộn hơn. Phục hồi ramp yêu cầu snapshot mới nhất và SHA đã giữ riêng, tạo DB/journal mới và giữ paused cho tới đối soát; không sửa DB nguồn.

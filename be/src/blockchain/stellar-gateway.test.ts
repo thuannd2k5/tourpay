@@ -111,3 +111,13 @@ describe('QR recipient setup failures',()=>{
 });
 
 it('captures RPC contract event XDR alongside confirmed success',async()=>{const {gateway}=preflightFixture();Object.assign(gateway,{server:{getTransaction:async()=>({status:'SUCCESS',ledger:100,events:{contractEventsXdr:[[{toXDR:()=> 'verified-xdr'}]]}})}});expect((await gateway.result('a'.repeat(64))).eventSnapshot).toEqual(['verified-xdr']);});
+
+describe('fund creation resource fee drift',()=>{
+ it('includes bounded fee headroom before wallet signing so rent drift alone does not block the unchanged fund',async()=>{
+  const {gateway,simulation}=preflightFixture();let preflight=false;const initial='753595259',later='753623824';
+  const simulateTransaction=vi.fn(async()=>({...simulation,minResourceFee:preflight?later:initial,transactionData:new SorobanDataBuilder().setResources(1067102,0,848).setResourceFee(preflight?later:initial)}));
+  Object.assign(gateway,{server:{getNetwork:async()=>({passphrase:Networks.TESTNET}),getAccount:async()=>new Account(actor,'1'),simulateTransaction}});
+  const tx=await gateway.prepare(actor,{action:'CREATE_FUND',input:{tripId:'trip',fundId:'123',contractId:contract}}),unsigned=tx.toXDR();preflight=true;
+  await expect(gateway.preflight(tx)).resolves.toBeUndefined();expect(tx.toXDR()).toBe(unsigned);const envelope=tx.toEnvelope();if(envelope.type!=='envelopeTypeTx'||envelope.v1.tx.ext.type!=='sorobanData')throw Error('Soroban envelope');expect(envelope.v1.tx.ext.sorobanData.resourceFee).toBe(761131212n);expect(BigInt(tx.fee)).toBe(761131312n);expect(tx.sequence).toBe('2');expect(tx.signatures).toHaveLength(0);
+ });
+});

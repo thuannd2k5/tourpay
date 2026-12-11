@@ -24,8 +24,8 @@ export class SimulationRecoveryJournal {
  }
  stage(eventKey:string,snapshot:unknown){return this.write(eventKey,snapshot,'.stage.json');}
  async seal(eventKey:string,proof:unknown){const stage=await this.read(join(this.directory,this.name(eventKey)+'.stage.json'));return this.write(eventKey,{parentDigest:stage.digest,proof},'.commit.json');}
- async inspect():Promise<{events:JournalEvent[];orphanTemps:string[]}>{
-  await this.ready();const names=await readdir(this.directory),events:JournalEvent[]=[],orphanTemps=names.filter(n=>/^\.tmp-[a-f0-9-]+$/.test(n));
+ async inspect(createIfMissing=true):Promise<{events:JournalEvent[];orphanTemps:string[]}>{
+  if(createIfMissing)await this.ready();else{const info=await lstat(this.directory);if(info.isSymbolicLink()||!info.isDirectory())throw Error('Existing private journal directory is required');}const names=await readdir(this.directory),events:JournalEvent[]=[],orphanTemps=names.filter(n=>/^\.tmp-[a-f0-9-]+$/.test(n));
   if(names.length>20000||names.some(n=>!/^([a-f0-9]{64}\.(stage|commit)\.json|\.tmp-[a-f0-9-]+)$/.test(n)))throw Error('Unexpected journal inventory');
   for(const name of names.filter(n=>n.endsWith('.stage.json')).sort()){const path=join(this.directory,name),r=await this.read(path);if(this.name(r.eventKey)+'.stage.json'!==name)throw Error('Journal identity mismatch');const commitName=this.name(r.eventKey)+'.commit.json';let proof:unknown;const committed=names.includes(commitName);if(committed){const c=await this.read(join(this.directory,commitName)),s=c.snapshot as {parentDigest?:string;proof?:unknown};if(c.eventKey!==r.eventKey||s.parentDigest!==r.digest)throw Error('Unlinked journal commit');proof=s.proof;}events.push({eventKey:r.eventKey,digest:r.digest,path,snapshot:r.snapshot,committed,...committed?{proof}:{}});}
   if(names.filter(n=>n.endsWith('.commit.json')).length!==events.filter(e=>e.committed).length)throw Error('Orphan journal commit');return {events,orphanTemps};

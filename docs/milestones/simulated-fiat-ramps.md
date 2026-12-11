@@ -40,3 +40,10 @@ Chi tiết lệnh: [Hướng dẫn vận hành](../runbooks/simulated-ramps.md).
 - Đối chiếu sổ tiền: hai khoản ghi nợ thuộc hai ví, không có khoản cấp bù VND hoặc reset số dư.
 - Các trường hợp hết hạn/thiếu dự trữ/đồng thời/restore checkpoint được kiểm tự động; không ghi nhận nhầm là tất cả đã được chủ dự án thử trên mạng thật.
 - Chỉ chốt gateB1. Chưa mở rút/chi trả mô phỏng hoặc chuyển sang gateB2 tự động.
+
+
+B2 rút/chi trả đã được nghiệm thu ngày10/12/2026: [biên bản B2](simulated-ramps-b2.md). Phần B1 ở trên là ghi nhận lịch sử tại thời điểm triển khai.
+
+## Gate C
+
+[Phục hồi và nghiệm thu toàn vòng nạp → chi → rút](simulated-ramps-c.md). B1 ở trên được giữ làm biên bản lịch sử.

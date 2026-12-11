@@ -55,3 +55,16 @@ Proof mạng công khai: [demo M9](../infrastructure/stellar/demo-proofs/m9-2026
 | FX08: JSONB key order, tải lại bản xem lại trước ký; hồ sơ chính xác 7 số lẻ | fx-payments/profile-wallet-summary FE; browser responsive | iPhone PWA và máy tính |
 
 Các fixture không tự ký ví cá nhân và không thay bằng chứng giao dịch Testnet thật.
+
+## Nạp/rút mô phỏng — Gate C
+
+| Ca | Bằng chứng tự động | Phạm vi thủ công |
+| --- | --- | --- |
+| RC01: DB cũ + journal mới, replay lặp không cấp/chuyển/cộng trùng | ramp-recovery PG với schema riêng, grant/deposit/BANK/MoneyGram | diễn tập archive/chứng từ thật vào DB riêng |
+| RC02: UNKNOWN rồi có proof đúng hash, không ký/gửi mới | ramp-recovery PG/fake RPC | kiểm tra snapshot/pin và nguồn không thay |
+| RC03: grant stage chưa commit, snapshot mất đuôi/đổi checksum, đích live | recovery-snapshot + ramp-recovery | bảo quản snapshot mới nhất riêng với archive |
+| RC04: dừng producer, lock worker, giữ bản restore paused | recovery-maintenance unit + CLI | Docker stop/start và không mở thêm BE ngoài Docker |
+| RC05: public subset không lộ signed XDR/token | recovery-public-proof + encrypted backup-envelope | chỉ chia sẻ hash/ledger/số tiền công khai |
+| RC06: ba người nạp5, góp15, QR3, nhận4, rút và pool trở về P | regression B1/B2, quỹ/QR/quyết toán giữ nguyên | [toàn vòng trên máy tính và iPhone/PWA](milestones/simulated-ramps-c.md) |
+
+Không coi fixture là giao dịch thật hoặc nghiệm thu thủ công; Gate C chờ chủ dự án xác nhận.

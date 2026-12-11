@@ -1,3 +1,4 @@
+import {withResourceFeeHeadroom} from './resource-fee-budget';
 import { Inject, Injectable, BadRequestException, ConflictException } from '@nestjs/common';
 import {assertSubmissionTime,resultCode} from './submission-safety';
 import { Asset, Contract, Networks, Operation, rpc, Transaction, TransactionBuilder, nativeToScVal, scValToNative, StrKey } from '@stellar/stellar-sdk';
@@ -39,7 +40,7 @@ export class StellarGateway implements GatewayPort {
     // authorization in enforce mode before the wallet signs the immutable XDR.
     const enforced=await this.server.simulateTransaction(assembled,{cpuInstructions:100000},'enforce');
     if(!rpc.Api.isSimulationSuccess(enforced)||rpc.Api.isSimulationRestore(enforced))this.simulationFailure(enforced,'Chưa chuẩn bị được giao dịch để ký. Kiểm tra trạng thái và thử lại. Giao dịch chưa được gửi lên Stellar.');
-    return rpc.assembleTransaction(assembled,enforced).build();
+    return withResourceFeeHeadroom(rpc.assembleTransaction(assembled,enforced).build());
   }
   async prepare(actor:string,action:ChainAction,context?:{fxBinding:VerifiedFxBinding}):Promise<Transaction> {
     await this.network();

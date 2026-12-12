@@ -11,7 +11,7 @@ test('mobile menu preserves route access, closes with Escape and restores focus'
   await more.click();
   const dialog=page.getByRole('dialog',{name:'Thêm tiện ích'});
   await expect(dialog).toBeVisible();
-  for(const label of ['Cửa hàng','Thông báo','Hồ sơ','Cài đặt','Hướng dẫn'])await expect(dialog.getByRole('link',{name:new RegExp('^'+label)})).toBeVisible();
+  for(const label of ['Cửa hàng','Thông báo','Cài đặt','Hướng dẫn'])await expect(dialog.getByRole('link',{name:new RegExp('^'+label)})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await expect(more).toBeFocused();

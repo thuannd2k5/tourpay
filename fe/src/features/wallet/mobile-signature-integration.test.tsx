@@ -8,6 +8,7 @@ import {TESTNET_PASSPHRASE} from '../../services/wallet-adapter';
 import type {WcProvider,WcSession} from '../../services/walletconnect-port';
 import {WalletProvider,useWallet} from './wallet-provider';
 import {AuthProvider} from '../auth/auth-provider';
+import {WalletAccount} from './wallet-account';
 import {ConnectWallet} from './connect-wallet';
 vi.mock('../../services/walletconnect-provider',()=>({createWalletConnectProvider:vi.fn()}));
 vi.mock('../../services/varial-wallet-port',()=>({varialWalletPort:{disconnect:async()=>({})}}));
@@ -29,12 +30,12 @@ function fixture(){
     if(path==='/v1/auth/verify'){loggedIn=true;return Response.json(login);}
     if(path==='/v1/auth/logout'){loggedIn=false;return Response.json({});}
     if(path.endsWith('/demo/config'))return Response.json({ready:true,networkPassphrase:TESTNET_PASSPHRASE,assetCode:'DEMOUSD',merchantAddress:address});
-    if(path.endsWith('/balances'))return Response.json({funded:true,trustline:false,demoUsdBalance:'0.0000000',xlmBalance:'10000'});
+    if(path.endsWith('/balances'))return Response.json({address,funded:true,trustline:false,demoUsdBalance:'0.0000000',xlmBalance:'10000'});
     if(path==='/v1/transaction-intents')return Response.json({intentId:'intent',unsignedXdr:unsigned,networkPassphrase:TESTNET_PASSPHRASE,expiresAt:new Date(Date.now()+180000).toISOString()});
     if(path.endsWith('/submit'))submitted=true;return Response.json(view());
   });
   let wallet:ReturnType<typeof useWallet>|undefined;
-  function Probe(){wallet=useWallet();return null;}
+  function Probe(){wallet=useWallet();return wallet.session?<WalletAccount key={wallet.session.address} address={wallet.session.address}/>:null;}
   const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
   render(<QueryClientProvider client={client}><WalletProvider><AuthProvider><Probe/><ConnectWallet/></AuthProvider></WalletProvider></QueryClientProvider>);
   const sent=(index:number)=>{const q=requests[index]!;for(const cb of events.get('session_request_sent')??[])cb({topic:session.topic,chainId:'stellar:testnet',id:index+1,request:{method:q.method,params:q.params}});};

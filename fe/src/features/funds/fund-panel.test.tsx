@@ -54,3 +54,5 @@ describe('fund actions UI',()=>{
     await screen.findByText('400.00');await screen.findByText('ĐANG DIỄN RA');await screen.findByRole('heading',{name:'Thành viên · 3'});client.clear();
   });
 });
+
+it('starts Stellar activity collapsed and allows expanding it',async()=>{const data=context();data.history=[{kind:'contributed',txHash:'a'.repeat(64),amountAtomic:'10000000'}] as FundContext['history'];const client=mount(data);const title=await screen.findByText('Hoạt động trên Stellar');const details=title.closest('details');expect(details).not.toBeNull();expect(details!.open).toBe(false);await userEvent.click(title);expect(details!.open).toBe(true);await userEvent.click(title);expect(details!.open).toBe(false);client.clear();});

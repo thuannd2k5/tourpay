@@ -6,12 +6,11 @@ import {NotificationNav} from '../notifications/notifications-client';
 import {UiIcon,type IconName} from './ui-icon';
 
 const destinations:{href:string;label:string;icon:IconName}[]=[
-  {href:'/',label:'Ví cá nhân',icon:'wallet'},
+  {href:'/profile',label:'Hồ sơ',icon:'user'},
   {href:'/trips',label:'Chuyến đi',icon:'trip'},
   {href:'/pay/scan',label:'Quét QR',icon:'qr'},
   {href:'/merchant',label:'Cửa hàng',icon:'store'},
   {href:'/notifications',label:'Thông báo',icon:'bell'},
-  {href:'/profile',label:'Hồ sơ',icon:'user'},
   {href:'/settings',label:'Cài đặt',icon:'settings'},
   {href:'/onboarding',label:'Hướng dẫn',icon:'help'},
 ];
@@ -20,7 +19,7 @@ export function AppNavigation(){
   const pathname=usePathname();
   const dialog=useRef<HTMLDialogElement>(null);
   const [open,setOpen]=useState(false);
-  const active=(href:string)=>href==='/'?pathname==='/':pathname===href||pathname.startsWith(href+'/');
+  const active=(href:string)=>href==='/pay/scan'?pathname.startsWith('/pay/'):pathname===href||pathname.startsWith(href+'/');
   const links=(items:typeof destinations)=>items.map(item=>
     <div className="navigation-item" key={item.href} data-active={active(item.href)||undefined}>
       {item.href==='/notifications'?<NotificationNav current={active(item.href)}/>:<Link href={item.href} aria-current={active(item.href)?'page':undefined}><UiIcon name={item.icon}/><span>{item.label}</span></Link>}

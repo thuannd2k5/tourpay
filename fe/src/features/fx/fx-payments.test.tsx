@@ -1,3 +1,4 @@
+vi.mock('next/navigation',()=>({useRouter:()=>({push:vi.fn()})}));
 import {afterEach,describe,it,expect,vi} from 'vitest';
 import {cleanup,render,screen,fireEvent,waitFor,act} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
@@ -31,8 +32,8 @@ describe('frozen merchant and customer FX reviews',()=>{
   await screen.findByText('105,00 THB');expect(m.execute).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'Ký tạo đơn'}));await waitFor(()=>expect(m.execute).toHaveBeenCalledWith(expect.objectContaining({action:'CREATE_ORDER',input:expect.objectContaining({amountAtomic:'30000000'})}),'binding'));client.clear();
  });
  it('derives the customer binding from the order instead of asking for a current-rate quote',async()=>{
-  m.derive.mockImplementation(async(_a,_source,_s,action)=>binding(action));const client=mount(<QrPaymentFlow initialTrip="trip"/>);
-  fireEvent.click(screen.getByRole('button',{name:'Quét fixture'}));fireEvent.click(await screen.findByRole('button',{name:'Xem lại yêu cầu'}));await screen.findByRole('button',{name:'Ký tạo yêu cầu trả QR'});
+  m.derive.mockImplementation(async(_a,_source,_s,action)=>binding(action));const client=mount(<QrPaymentFlow initialTrip="trip" initialReference={{v:1,network:"testnet",contractId:m.contract,merchantAddress:m.address,orderId:"FX-1"}}/>);
+  fireEvent.click(await screen.findByRole('button',{name:'Xem lại yêu cầu'}));await screen.findByRole('button',{name:'Ký tạo yêu cầu trả QR'});
   expect(m.derive).toHaveBeenCalledWith(m.address,{orderRef:{merchantAddress:m.address,orderId:'FX-1'}},expect.objectContaining({requestKind:'QR'}),expect.anything(),expect.anything(),undefined);expect(m.quote).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'Ký tạo yêu cầu trả QR'}));await waitFor(()=>expect(m.execute).toHaveBeenCalledWith(expect.objectContaining({action:'CREATE_QR_REQUEST'}),'binding'));client.clear();
  });
